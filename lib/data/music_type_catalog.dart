@@ -31,7 +31,7 @@ class MusicTypeModule {
 /// The guide writes the main path as an empty string. C-Editor normalizes that
 /// legacy representation to `MainPath`, so the catalog does the same. Matching
 /// is case-insensitive so levels saved with older casing still resolve to the
-/// guide's canonical suffix (`modern`, `Mausoleum`, or `Ghostdom`).
+/// catalog's canonical suffix (`Modern`, `Mausoleum`, or `Ghostdom`).
 abstract final class MusicTypeCatalog {
   static const String mainPath = 'MainPath';
   static const String miniGameA = 'MiniGame_A';
@@ -190,11 +190,15 @@ abstract final class MusicTypeCatalog {
       ],
     ),
     MusicTypeModule(
-      suffix: 'modern',
+      suffix: 'Modern',
       choices: [
         _main,
         MusicTypeChoice(value: miniGameA, labelKey: 'musicTypeLabel_modernUb'),
         MusicTypeChoice(value: miniGameB, labelKey: 'musicTypeLabel_modernMg'),
+        MusicTypeChoice(
+          value: miniGameC,
+          labelKey: 'musicTypeLabel_modernFeastivus',
+        ),
       ],
     ),
     MusicTypeModule(
@@ -276,6 +280,10 @@ abstract final class MusicTypeCatalog {
         MusicTypeChoice(
           value: miniGameB,
           labelKey: 'musicTypeLabel_grazeTheRoof',
+        ),
+        MusicTypeChoice(
+          value: miniGameC,
+          labelKey: 'musicTypeLabel_grasswalkSymphonic',
         ),
       ],
     ),
@@ -371,6 +379,42 @@ abstract final class MusicTypeCatalog {
       noteKeys: ['musicTypeNote_regularBossNoIntro'],
     ),
     MusicTypeModule(
+      suffix: 'Pool',
+      choices: [
+        MusicTypeChoice(
+          value: mainPath,
+          labelKey: 'musicTypeLabel_wateryGraves',
+        ),
+        MusicTypeChoice(
+          value: miniGameA,
+          labelKey: 'musicTypeLabel_wateryGraves',
+        ),
+        MusicTypeChoice(
+          value: miniGameB,
+          labelKey: 'musicTypeLabel_wateryGraves',
+        ),
+      ],
+      noteKeys: ['musicTypeNote_regularBossNoIntro'],
+    ),
+    MusicTypeModule(
+      suffix: 'Fog',
+      choices: [
+        MusicTypeChoice(
+          value: mainPath,
+          labelKey: 'musicTypeLabel_rigorMormist',
+        ),
+        MusicTypeChoice(
+          value: miniGameA,
+          labelKey: 'musicTypeLabel_rigorMormist',
+        ),
+        MusicTypeChoice(
+          value: miniGameB,
+          labelKey: 'musicTypeLabel_rigorMormist',
+        ),
+      ],
+      noteKeys: ['musicTypeNote_regularBossNoIntro'],
+    ),
+    MusicTypeModule(
       suffix: 'TeamBoss',
       choices: [
         MusicTypeChoice(
@@ -443,15 +487,6 @@ abstract final class MusicTypeCatalog {
       noteKeys: ['musicTypeNote_undergroundRuler'],
     ),
     MusicTypeModule(
-      suffix: 'Sportz',
-      choices: [
-        MusicTypeChoice(value: mainPath, labelKey: 'musicTypeLabel_daveCup'),
-        MusicTypeChoice(value: miniGameA, labelKey: 'musicTypeLabel_blank'),
-        MusicTypeChoice(value: miniGameB, labelKey: 'musicTypeLabel_blank'),
-      ],
-      noteKeys: ['musicTypeNote_regularBossNoIntro'],
-    ),
-    MusicTypeModule(
       suffix: 'Roman',
       choices: [
         MusicTypeChoice(value: mainPath, labelKey: 'musicTypeLabel_romanGlory'),
@@ -465,6 +500,15 @@ abstract final class MusicTypeCatalog {
         ),
       ],
       noteKeys: ['musicTypeNote_romanBossWithIntro'],
+    ),
+    MusicTypeModule(
+      suffix: 'Sportz',
+      choices: [
+        MusicTypeChoice(value: mainPath, labelKey: 'musicTypeLabel_daveCup'),
+        MusicTypeChoice(value: miniGameA, labelKey: 'musicTypeLabel_blank'),
+        MusicTypeChoice(value: miniGameB, labelKey: 'musicTypeLabel_blank'),
+      ],
+      noteKeys: ['musicTypeNote_regularBossNoIntro'],
     ),
     MusicTypeModule(
       suffix: 'Halloween',

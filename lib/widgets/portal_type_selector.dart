@@ -154,6 +154,7 @@ class PortalTypeChooserGrid extends StatefulWidget {
     this.levelFile,
     this.onLevelChanged,
     this.allowCustomPortal = true,
+    this.listStyle = false,
   });
 
   final String selectedPortalType;
@@ -161,6 +162,7 @@ class PortalTypeChooserGrid extends StatefulWidget {
   final PvzLevelFile? levelFile;
   final VoidCallback? onLevelChanged;
   final bool allowCustomPortal;
+  final bool listStyle;
 
   @override
   State<PortalTypeChooserGrid> createState() => _PortalTypeChooserGridState();
@@ -253,6 +255,36 @@ class _PortalTypeChooserGridState extends State<PortalTypeChooserGrid> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.listStyle) {
+      final l10n = AppLocalizations.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final def in _definitions)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _PortalBaseSelectionCard(
+                key: ValueKey('portalTypeChoice_${def.typeCode}'),
+                def: def,
+                selected: def.typeCode == widget.selectedPortalType,
+                showTrailingArrow: false,
+                onTap: () => widget.onSelected(def),
+                onInfo: () => def.isCustom
+                    ? _editCustomPortal(def)
+                    : showPortalTypePreviewDialog(context, def),
+                infoIcon: def.isCustom ? Icons.edit : Icons.info_outline,
+                infoTooltip: def.isCustom
+                    ? l10n?.edit ?? 'Edit'
+                    : l10n?.zombiePreviewTooltip ?? 'Zombie preview',
+              ),
+            ),
+          if (widget.allowCustomPortal &&
+              widget.levelFile != null &&
+              !_hasCustomPortal)
+            _buildCreateCard(context, width: double.infinity),
+        ],
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         const spacing = 8.0;
@@ -436,12 +468,15 @@ class _CustomPortalBaseSelectionScreen extends StatelessWidget {
 
 class _PortalBaseSelectionCard extends StatelessWidget {
   const _PortalBaseSelectionCard({
+    super.key,
     required this.def,
     required this.onTap,
     this.displayName,
     this.onInfo,
     this.selected = false,
     this.showTrailingArrow = true,
+    this.infoIcon = Icons.info_outline,
+    this.infoTooltip,
   });
 
   final PortalWorldDef def;
@@ -450,6 +485,8 @@ class _PortalBaseSelectionCard extends StatelessWidget {
   final VoidCallback? onInfo;
   final bool selected;
   final bool showTrailingArrow;
+  final IconData infoIcon;
+  final String? infoTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -486,6 +523,12 @@ class _PortalBaseSelectionCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
+              if (def.isCustom) ...[
+                CustomResourceBadge(
+                  color: userCustomResourceBadgeColor(context),
+                ),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,8 +556,11 @@ class _PortalBaseSelectionCard extends StatelessWidget {
               if (onInfo != null)
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: l10n?.zombiePreviewTooltip ?? 'Zombie preview',
-                  icon: const Icon(Icons.info_outline),
+                  tooltip:
+                      infoTooltip ??
+                      l10n?.zombiePreviewTooltip ??
+                      'Zombie preview',
+                  icon: Icon(infoIcon),
                   onPressed: onInfo,
                 ),
               if (showTrailingArrow) const Icon(Icons.chevron_right),
@@ -577,11 +623,13 @@ class PortalTypeSelectionScreen extends StatelessWidget {
     required this.currentPortalType,
     this.levelFile,
     this.onLevelChanged,
+    this.listStyle = false,
   });
 
   final String currentPortalType;
   final PvzLevelFile? levelFile;
   final VoidCallback? onLevelChanged;
+  final bool listStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -600,6 +648,7 @@ class PortalTypeSelectionScreen extends StatelessWidget {
               child: SizedBox(
                 width: double.infinity,
                 child: PortalTypeChooserGrid(
+                  listStyle: listStyle,
                   selectedPortalType: currentPortalType,
                   onSelected: (def) => Navigator.pop(context, def.typeCode),
                   levelFile: levelFile,
@@ -621,6 +670,7 @@ class PortalTypeSingleSelectField extends StatelessWidget {
     this.levelFile,
     this.onLevelChanged,
     this.catalog = PortalTypeCatalog.regular,
+    this.useListPicker = false,
   });
 
   final String label;
@@ -630,6 +680,7 @@ class PortalTypeSingleSelectField extends StatelessWidget {
   final PvzLevelFile? levelFile;
   final VoidCallback? onLevelChanged;
   final PortalTypeCatalog catalog;
+  final bool useListPicker;
 
   Future<void> _pick(BuildContext context) async {
     final selected = await Navigator.push<String>(
@@ -638,6 +689,7 @@ class PortalTypeSingleSelectField extends StatelessWidget {
         builder: (ctx) => catalog == PortalTypeCatalog.zomboss
             ? ZombossPortalTypeSelectionScreen(currentPortalType: value)
             : PortalTypeSelectionScreen(
+                listStyle: useListPicker,
                 currentPortalType: value,
                 levelFile: levelFile,
                 onLevelChanged: onLevelChanged,
@@ -679,25 +731,26 @@ class PortalTypeSingleSelectField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(child: Text(label, style: theme.textTheme.titleSmall)),
-            if (editable)
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.add_circle_outline),
-                onPressed: () {
-                  _pick(context);
-                },
-              ),
-          ],
-        ),
+        Text(label, style: theme.textTheme.titleSmall),
         const SizedBox(height: 6),
         if (!hasValue)
-          Text(
-            l10n?.noPortalTypeSelected ?? 'No portal type selected',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          Material(
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.45,
+            ),
+            borderRadius: BorderRadius.circular(8),
+            child: ListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              title: Text(
+                l10n?.noPortalTypeSelected ?? 'No portal type selected',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              trailing: editable ? const Icon(Icons.chevron_right) : null,
+              onTap: editable ? () => _pick(context) : null,
             ),
           )
         else

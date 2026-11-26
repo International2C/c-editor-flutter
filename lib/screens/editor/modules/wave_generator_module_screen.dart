@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_editor/widgets/level_issue_banner.dart';
 import 'package:c_editor/widgets/camel_minigame_conflicts.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/registry/issue_registry.dart';
@@ -407,11 +408,10 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
             ),
             const SizedBox(height: 16),
             for (final warning in compatibilityWarnings) ...[
-              EditorWarningBanner(
+              LevelIssueBanner(
                 key: ValueKey(warning.id),
                 margin: EdgeInsets.zero,
-                title: warning.title,
-                message: warning.message,
+                issue: warning,
               ),
               const SizedBox(height: 16),
             ],

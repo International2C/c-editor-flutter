@@ -241,6 +241,8 @@ class ZombieDiscovery {
       'PumpkinHouseActionProps',
       'SpawnPumpkinScarecrowWaveActionProps',
       'SpawnEagleFlagsWaveActionProps',
+      'NewYearFireCrackerWaveActionProps',
+      'SummerFireworksWaveActionProps',
       'ThunderWaveActionProps',
       'ZombieAtlantisShellActionProps',
       'SpawnRocketLandingWaveActionProps',

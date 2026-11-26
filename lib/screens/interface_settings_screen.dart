@@ -6,6 +6,7 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/plugins/plugin_host_hooks.dart';
 import 'package:c_editor/plugins/interface_menu_plugin_actions.dart';
 import 'package:c_editor/plugins/plugin_manager.dart';
+import 'package:c_editor/plugins/plugin_autosave.dart';
 import 'package:c_editor/widgets/app_ui_scale.dart';
 import 'package:c_editor/widgets/dropdown_pointer_focus.dart';
 import 'package:c_editor/widgets/locale_flag_icon.dart';
@@ -353,9 +354,14 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
               PluginHostHooks.openPreviewImageGenerator != null,
         )
         .toList(growable: false);
-    final selectedCount = visibleTargets
-        .where(settings.autosaveTargets.contains)
+    final pluginTargets = activePluginAutosaveTargets();
+    final pluginSelectedCount = pluginTargets
+        .where((target) => settings.pluginAutosaveTargets.contains(target.key))
         .length;
+    final visibleCount = visibleTargets.length + pluginTargets.length;
+    final selectedCount =
+        pluginSelectedCount +
+        visibleTargets.where(settings.autosaveTargets.contains).length;
     final labels = <AutosaveTarget, String>{
       AutosaveTarget.level: l10n.autosaveSubtitle,
       AutosaveTarget.zombossAction: l10n.autosaveZombossAction,
@@ -378,17 +384,26 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
             tristate: true,
             value: selectedCount == 0
                 ? false
-                : selectedCount == visibleTargets.length
+                : selectedCount == visibleCount
                 ? true
                 : null,
             onChanged: (_) {
               final next = {...settings.autosaveTargets};
-              if (selectedCount == visibleTargets.length) {
+              if (selectedCount == visibleCount) {
                 next.removeAll(visibleTargets);
               } else {
                 next.addAll(visibleTargets);
               }
               updateTargets(next);
+              final pluginNext = {...settings.pluginAutosaveTargets};
+              if (selectedCount == visibleCount) {
+                pluginNext.removeAll(pluginTargets.map((target) => target.key));
+              } else {
+                pluginNext.addAll(pluginTargets.map((target) => target.key));
+              }
+              context.read<SettingsCubit>().setPluginAutosaveTargets(
+                pluginNext,
+              );
             },
             title: Text(l10n.selectAll),
             controlAffinity: ListTileControlAffinity.leading,
@@ -405,6 +420,21 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
                 updateTargets(next);
               },
               title: Text(labels[target]!),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+            ),
+          for (final target in pluginTargets)
+            CheckboxListTile(
+              key: ValueKey('interfaceSettingsPluginAutosave_${target.key}'),
+              value: settings.pluginAutosaveTargets.contains(target.key),
+              onChanged: (selected) {
+                final next = {...settings.pluginAutosaveTargets};
+                selected == true
+                    ? next.add(target.key)
+                    : next.remove(target.key);
+                context.read<SettingsCubit>().setPluginAutosaveTargets(next);
+              },
+              title: Text(target.resolvedTitle(context)),
               controlAffinity: ListTileControlAffinity.leading,
               contentPadding: EdgeInsets.zero,
             ),
@@ -448,7 +478,10 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
     AppLocalizations l10n,
     SettingsState settings,
   ) {
-    final allActions = settings.interfaceMenuActionsFor(_selectedSurface);
+    final savedActions = settings.interfaceMenuActionsFor(_selectedSurface);
+    final allActions = _selectedSurface == InterfaceMenuSurface.workspace
+        ? workspacePluginMenuActions(savedActions)
+        : savedActions;
     final actions = allActions
         .where((action) => _actionVisibleOnThisPlatform(action.id))
         .toList(growable: false);
@@ -588,6 +621,9 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
   }
 
   bool _actionVisibleOnThisPlatform(String id) {
+    if (isPluginInterfaceMenuActionId(id)) {
+      return workspacePluginMenuElement(id) != null;
+    }
     return switch (id) {
       InterfaceMenuActionIds.refresh ||
       InterfaceMenuActionIds.switchFolder => !kIsWeb,
@@ -601,6 +637,8 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
   }
 
   String _actionLabel(String id, AppLocalizations l10n) {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) return plugin.resolvedTitle(context);
     return switch (id) {
       InterfaceMenuActionIds.language => l10n.language,
       InterfaceMenuActionIds.theme => l10n.toggleTheme,
@@ -630,6 +668,8 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
   }
 
   IconData _actionIcon(String id) {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) return plugin.icon;
     return switch (id) {
       InterfaceMenuActionIds.language => Icons.language,
       InterfaceMenuActionIds.theme => Icons.brightness_6_outlined,

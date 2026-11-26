@@ -6,7 +6,10 @@ import 'package:flutter/material.dart';
 /// `IconData(codePoint, fontFamily: 'MaterialIcons')` alone does **not** keep
 /// the glyph in Flutter's icon tree-shaker, so a wrong icon (often a check)
 /// can appear. Mapping back to const [Icons] references fixes that.
-IconData pluginMaterialIcon(int? codePoint, {IconData fallback = Icons.extension}) {
+IconData pluginMaterialIcon(
+  int? codePoint, {
+  IconData fallback = Icons.extension,
+}) {
   if (codePoint == null) return fallback;
   for (final icon in _pluginMaterialIcons) {
     if (icon.codePoint == codePoint) return icon;
@@ -20,6 +23,8 @@ IconData pluginMaterialIcon(int? codePoint, {IconData fallback = Icons.extension
 /// Keep this list referenced so glyphs ship in release builds.
 const List<IconData> _pluginMaterialIcons = <IconData>[
   Icons.extension,
+  Icons.description,
+  Icons.casino,
   Icons.settings,
   Icons.remove_red_eye,
   Icons.image,

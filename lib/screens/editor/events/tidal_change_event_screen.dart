@@ -158,7 +158,10 @@ class _TidalChangeEventScreenState extends State<TidalChangeEventScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       children: [
-                        Icon(editorErrorIcon, color: theme.colorScheme.error),
+                        Icon(
+                          editorErrorIcon,
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -169,7 +172,7 @@ class _TidalChangeEventScreenState extends State<TidalChangeEventScreen> {
                                     'Missing tide module',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.error,
+                                  color: theme.colorScheme.onErrorContainer,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -177,7 +180,7 @@ class _TidalChangeEventScreenState extends State<TidalChangeEventScreen> {
                                 l10n?.levelHasNoTideProperties ??
                                     'Level has no TideProperties. This event may not work.',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.error,
+                                  color: theme.colorScheme.onErrorContainer,
                                 ),
                               ),
                             ],

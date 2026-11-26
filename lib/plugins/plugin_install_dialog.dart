@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/plugins/c_plugin_validator.dart';
+import 'package:c_editor/plugins/plugin_description_text.dart';
 import 'package:c_editor/plugins/plugin_kind.dart';
 import 'package:c_editor/plugins/plugin_manager.dart';
 import 'package:c_editor/plugins/plugin_storage.dart';
@@ -84,7 +85,7 @@ Future<bool> showCpluginInstallDialog(
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              Text(
+              PluginDescriptionText(
                 description.isEmpty ? l10n.pluginNoDescription : description,
                 style: theme.textTheme.bodyMedium,
               ),

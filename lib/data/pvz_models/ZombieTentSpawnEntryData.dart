@@ -11,21 +11,40 @@ class ZombieTentSpawnEntryData extends PvzModel {
   String zombieTypeName;
   num weight;
   int level;
+  final Map<String, dynamic> _extraData = {};
 
   factory ZombieTentSpawnEntryData.fromJson(Map<String, dynamic> json) {
     return ZombieTentSpawnEntryData(
-      zombieTypeName: json['ZombieTypeName'] as String? ?? '',
-      weight: _parseNum(json['Weight']) ?? 10,
-      level: _parseInt(json['Level']) ?? 0,
-    );
+        zombieTypeName: json['ZombieTypeName'] as String? ?? '',
+        weight: _parseNum(json['Weight']) ?? 10,
+        level: _parseInt(json['Level']) ?? 0,
+      )
+      .._extraData.addAll(
+        Map<String, dynamic>.from(json)
+          ..remove('ZombieTypeName')
+          ..remove('Weight')
+          ..remove('Level'),
+      );
   }
 
   @override
   Map<String, dynamic> toJson() => {
+    ..._extraData,
     'ZombieTypeName': zombieTypeName,
     'Weight': weight,
     'Level': level,
   };
+
+  ZombieTentSpawnEntryData copyWith({
+    String? zombieTypeName,
+    num? weight,
+    int? level,
+  }) => ZombieTentSpawnEntryData.fromJson({
+    ...toJson(),
+    'ZombieTypeName': zombieTypeName ?? this.zombieTypeName,
+    'Weight': weight ?? this.weight,
+    'Level': level ?? this.level,
+  });
 
   static int? _parseInt(dynamic value) {
     if (value == null) return null;

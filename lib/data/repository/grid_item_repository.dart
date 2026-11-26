@@ -74,6 +74,10 @@ class GridItemRepository {
     'ArmrackNunchaku': 'ArmrackNunchaku.webp',
     'ArmrackTorch': 'ArmrackTorch.webp',
     'energyGrid': 'energyGrid.webp',
+    // These require per-placement damage in their dedicated wave events.
+    // Resolve their artwork without offering unconfigured preset items.
+    'firecracker': 'firecracker.webp',
+    'summerfireworks': 'summerfireworks.webp',
     'radiation_meteor_ore': 'radiation_meteor_ore.webp',
     'SmokeManhole': 'SmokeManhole.webp',
     'steam_down': 'steam_down.webp',

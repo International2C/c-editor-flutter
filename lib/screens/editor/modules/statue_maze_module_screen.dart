@@ -12,6 +12,7 @@ import 'package:c_editor/widgets/editor_components.dart'
         HelpSectionData,
         showEditorHelpDialog;
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 
 class StatueMazeModuleScreen extends StatefulWidget {
   const StatueMazeModuleScreen({
@@ -570,11 +571,13 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
 
   Widget _buildParameterBoxes(AppLocalizations? l10n) {
     return Row(
+      key: ObjectKey(_currentSet),
       children: [
         Expanded(
           child: _buildParamBox(
+            'DisplayTime',
             l10n?.statueMazeDisplayTime ?? 'Display time (s)',
-            _currentSet.displayTime.toString(),
+            _currentSet.displayTime,
             (v) {
               final n = double.tryParse(v);
               if (n != null && n > 0) {
@@ -587,8 +590,9 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
         const SizedBox(width: 8),
         Expanded(
           child: _buildParamBox(
+            'TargetNum',
             l10n?.statueMazeTargetNum ?? 'Target count',
-            _currentSet.targetNum.toString(),
+            _currentSet.targetNum,
             (v) {
               final n = int.tryParse(v);
               if (n != null && n >= 0) {
@@ -601,8 +605,9 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
         const SizedBox(width: 8),
         Expanded(
           child: _buildParamBox(
+            'BonusLife',
             l10n?.statueMazeBonusLife ?? 'Bonus life',
-            _currentSet.bonusLife.toString(),
+            _currentSet.bonusLife,
             (v) {
               final n = int.tryParse(v);
               if (n != null && n >= 0) {
@@ -617,16 +622,18 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
   }
 
   Widget _buildParamBox(
+    String field,
     String label,
-    String value,
+    num value,
     ValueChanged<String> onChanged,
   ) {
     return EditorResponsiveInputField(
       label: label,
       labelSpacing: 4,
-      builder: (context, decoration) => TextField(
-        controller: TextEditingController(text: value),
-        keyboardType: TextInputType.number,
+      builder: (context, decoration) => EditorNumericTextField(
+        key: ValueKey('statueMaze$field'),
+        value: value,
+        keyboardType: TextInputType.numberWithOptions(decimal: value is double),
         decoration: decoration.copyWith(
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
@@ -814,6 +821,12 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
               final info = _currentSet.matrixInfos[index];
               final cw = info.type == 'c';
               final active = _animatingRotationIndex == index;
+              final deleting = _longPressedRotationIndex == index;
+              final directionColor = deleting
+                  ? theme.colorScheme.onErrorContainer
+                  : cw
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.tertiary;
               return GestureDetector(
                 onTap: () => _editRotationParams(index),
                 onLongPressStart: (_) =>
@@ -825,25 +838,24 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
                 onLongPressCancel: () =>
                     setState(() => _longPressedRotationIndex = -1),
                 child: AnimatedContainer(
+                  key: ValueKey('statueMazeRotation-$index'),
                   duration: const Duration(milliseconds: 200),
                   width: cardWidth,
                   height: cardHeight,
                   decoration: BoxDecoration(
-                    color: _longPressedRotationIndex == index
+                    color: deleting
                         ? theme.colorScheme.errorContainer
                         : active
                         ? theme.colorScheme.primary.withValues(alpha: 0.2)
                         : theme.colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: _longPressedRotationIndex == index
-                          ? theme.colorScheme.error
+                      color: deleting
+                          ? theme.colorScheme.onErrorContainer
                           : active
                           ? theme.colorScheme.primary
                           : theme.colorScheme.outline.withValues(alpha: 0.3),
-                      width: _longPressedRotationIndex == index || active
-                          ? 2
-                          : 1,
+                      width: deleting || active ? 2 : 1,
                     ),
                   ),
                   child: Column(
@@ -854,9 +866,7 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
                         child: Icon(
                           cw ? Icons.rotate_right : Icons.rotate_left,
                           size: 22,
-                          color: cw
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.tertiary,
+                          color: directionColor,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -865,9 +875,7 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: cw
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.tertiary,
+                          color: directionColor,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -875,7 +883,9 @@ class _StatueMazeModuleScreenState extends State<StatueMazeModuleScreen>
                         '${info.waitDuration}s / ${info.rotateTime}s',
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontSize: 8,
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: deleting
+                              ? theme.colorScheme.onErrorContainer
+                              : theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],

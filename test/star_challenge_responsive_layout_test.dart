@@ -145,8 +145,9 @@ void main() {
     expect(find.text('[KILL_DESC]'), findsOneWidget);
     expect(
       find.text(
-        'The default [KILL_DESC] displays ‘Use ... to defeat ... zombies’; '
-        'direct Chinese input is not supported.',
+        lookupAppLocalizations(
+          const Locale('en'),
+        ).plantDefeatZombieDescriptionHint,
       ),
       findsOneWidget,
     );

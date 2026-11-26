@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'dart:convert';
 import 'package:flutter/widgets.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'character_favorites.dart';
 import 'package:c_editor/data/asset_loader.dart';
 import 'package:c_editor/data/tag_assets.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
@@ -11,8 +12,10 @@ const String _kToBeContinuedIconPath =
 enum ZombieCategory { main, size, other, collection }
 
 extension ZombieCategoryExtension on ZombieCategory {
-  String getLabel(BuildContext context) {
-    final s = AppLocalizations.of(context)!;
+  String getLabel(BuildContext context) =>
+      localizedLabel(AppLocalizations.of(context)!);
+
+  String localizedLabel(AppLocalizations s) {
     switch (this) {
       case ZombieCategory.main:
         return s.zombieCategoryMain;
@@ -84,8 +87,10 @@ const List<ZombieTag> zombieWorldTagOrder = [
 ];
 
 extension ZombieTagExtension on ZombieTag {
-  String getLabel(BuildContext context) {
-    final s = AppLocalizations.of(context)!;
+  String getLabel(BuildContext context) =>
+      localizedLabel(AppLocalizations.of(context)!);
+
+  String localizedLabel(AppLocalizations s) {
     switch (this) {
       case ZombieTag.all:
         return s.zombieTagAll;
@@ -249,7 +254,9 @@ class ZombieRepository {
   ZombieRepository._internal();
 
   List<ZombieInfo> _allZombies = [];
-  final List<String> _favoriteIds = [];
+  final CharacterFavorites _favorites = CharacterFavorites('favorite_zombies');
+  List<String> get _favoriteIds => _favorites.ids;
+  ValueListenable<int> get favoritesRevision => _favorites.revision;
   bool _isLoaded = false;
   final Set<String> _uiConfiguredAliases = {};
 
@@ -259,7 +266,7 @@ class ZombieRepository {
 
   Future<void> init() async {
     if (_isLoaded) return;
-    await _loadFavorites();
+    await loadFavorites();
     try {
       final jsonString = await loadJsonString('assets/resources/Zombies.json');
       final List<dynamic> jsonList = json.decode(jsonString);
@@ -310,14 +317,8 @@ class ZombieRepository {
     }
   }
 
-  Future<void> _loadFavorites() async {
-    final prefs = await SharedPreferences.getInstance();
-    final favorites = prefs.getStringList('favorite_zombies');
-    if (favorites != null) {
-      _favoriteIds.clear();
-      _favoriteIds.addAll(favorites);
-    }
-  }
+  /// Loads only shared preferences; does not initialize the catalogue.
+  Future<void> loadFavorites() => _favorites.load();
 
   /// Returns the name key for localization (e.g. "zombie_mummy").
   /// Use ResourceNames.lookup(context, getName(id)) for display.
@@ -373,13 +374,5 @@ class ZombieRepository {
         .toList();
   }
 
-  Future<void> toggleFavorite(String id) async {
-    if (_favoriteIds.contains(id)) {
-      _favoriteIds.remove(id);
-    } else {
-      _favoriteIds.add(id);
-    }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('favorite_zombies', _favoriteIds);
-  }
+  Future<void> toggleFavorite(String id) => _favorites.toggle(id);
 }

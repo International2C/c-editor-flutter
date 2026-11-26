@@ -933,7 +933,7 @@ class _CustomZombossMechActionEditorScreenState
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: zombossMechAccent(context),
-          foregroundColor: Colors.white,
+          foregroundColor: Theme.of(context).colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: _confirmExit,
@@ -947,7 +947,7 @@ class _CustomZombossMechActionEditorScreenState
             IconButton(
               onPressed: _saveAndExit,
               tooltip: l10n?.save ?? 'Save',
-              icon: const Icon(Icons.save, color: Colors.white),
+              icon: const Icon(Icons.save),
             ),
           ],
         ),

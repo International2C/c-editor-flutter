@@ -98,6 +98,7 @@ class InvalidEventScreen extends StatelessWidget {
                   ),
                   style: FilledButton.styleFrom(
                     backgroundColor: theme.colorScheme.error,
+                    foregroundColor: theme.colorScheme.onError,
                   ),
                 ),
               ),

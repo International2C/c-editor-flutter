@@ -1,5 +1,6 @@
 import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/firework_event_data.dart';
 import 'package:c_editor/data/repository/grid_item_repository.dart';
 import 'package:c_editor/data/grid_override_module_utils.dart';
 import 'package:c_editor/screens/common/level_preview_grid_helpers.dart';
@@ -74,6 +75,14 @@ class GridItemDiscovery {
     };
 
     for (final obj in levelFile.objects) {
+      for (final kind in FireworkEventKind.values) {
+        if (obj.objClass == kind.objClass && obj.objData is Map) {
+          final placements = (obj.objData as Map)[kind.listKey];
+          if (placements is List && placements.whereType<Map>().isNotEmpty) {
+            addItem(kind.iconType);
+          }
+        }
+      }
       if (gridModules.contains(obj.objClass)) {
         scan(obj.objData);
       }

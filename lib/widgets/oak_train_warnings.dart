@@ -4,6 +4,7 @@ import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/registry/issue_registry.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/widgets/editor_components.dart';
+import 'package:c_editor/widgets/level_issue_banner.dart';
 
 class OakTrainWarnings extends StatelessWidget {
   const OakTrainWarnings({super.key, required this.levelFile, this.event});
@@ -24,6 +25,7 @@ class OakTrainWarnings extends StatelessWidget {
     final issues = LevelIssueRegistry.forLevel(context, levelFile).where(
       (i) =>
           i.id == 'oakTrainTutorialIntroWarning' ||
+          i.id == 'oakTrainNonMechBossWarning' ||
           i.id == 'oakTrainUnderwaterWarning' ||
           i.id == 'targetZombieInWaveManagerWarning',
     );
@@ -32,10 +34,7 @@ class OakTrainWarnings extends StatelessWidget {
         for (final issue in issues)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: EditorWarningBanner(
-              title: issue.title,
-              message: issue.message,
-            ),
+            child: LevelIssueBanner(key: ValueKey(issue.id), issue: issue),
           ),
       ],
     );

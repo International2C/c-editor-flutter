@@ -21,36 +21,26 @@ class WebFolderImport {
   final List<String> paths;
 }
 
-enum LevelSortMode {
-  name,
-  created,
-  modified,
-  size,
-  type,
-}
+enum LevelSortMode { name, created, modified, size, type }
 
 class LibraryItem {
-  LibraryItem({
-    required this.path,
-    required this.displayName,
-    this.bookmark,
-  });
+  LibraryItem({required this.path, required this.displayName, this.bookmark});
 
   final String path;
   final String displayName;
   final String? bookmark;
 
   Map<String, dynamic> toJson() => {
-        'path': path,
-        'displayName': displayName,
-        if (bookmark != null) 'bookmark': bookmark,
-      };
+    'path': path,
+    'displayName': displayName,
+    if (bookmark != null) 'bookmark': bookmark,
+  };
 
   factory LibraryItem.fromJson(Map<String, dynamic> json) => LibraryItem(
-        path: json['path'] as String,
-        displayName: json['displayName'] as String,
-        bookmark: json['bookmark'] as String?,
-      );
+    path: json['path'] as String,
+    displayName: json['displayName'] as String,
+    bookmark: json['bookmark'] as String?,
+  );
 }
 
 class FileItem {
@@ -87,6 +77,12 @@ class FileItem {
 }
 
 abstract class LevelRepositoryBase {
+  /// Optional recognition supplied by the active plugin manager. Kept outside
+  /// repository instances so native and web enumeration share the same policy.
+  static bool Function(String fileName)? pluginFileNameMatcher;
+
+  static bool isPluginOwnedFileName(String name) =>
+      pluginFileNameMatcher?.call(name) ?? false;
   static const favoriteLevelPathsPrefsKey = 'favorite_level_file_paths';
 
   static const Set<String> levelExtensions = {
@@ -109,7 +105,6 @@ abstract class LevelRepositoryBase {
 
   /// Plugin packages shown in the level library (installable archives).
   static const Set<String> pluginExtensions = {'.cplugin'};
-
 
   Future<String?> getSavedFolderPath();
   Future<void> setSavedFolderPath(String path);
@@ -199,6 +194,7 @@ abstract class LevelRepositoryBase {
   }) async {
     return 0;
   }
+
   Future<bool> createLevelFromTemplate(
     String currentDirPath,
     String newFileName,
@@ -316,7 +312,8 @@ abstract class LevelRepositoryBase {
   bool isSupportedLibraryFileName(String name) =>
       isSupportedLevelFileName(name) ||
       isSupportedImageFileName(name) ||
-      isSupportedPluginFileName(name);
+      isSupportedPluginFileName(name) ||
+      isPluginOwnedFileName(name);
 
   String baseNameWithoutLevelExtension(String name) {
     final lower = name.toLowerCase();
@@ -380,7 +377,12 @@ abstract class LevelRepositoryBase {
         lower.endsWith,
         orElse: () => imageExtensions.firstWhere(
           lower.endsWith,
-          orElse: () => '.json',
+          orElse: () {
+            if (isPluginOwnedFileName(fileName)) {
+              return fileName.substring(fileName.lastIndexOf('.'));
+            }
+            return '.json';
+          },
         ),
       ),
     );

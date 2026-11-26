@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/halloween_content.dart';
+import 'package:c_editor/data/firework_event_data.dart';
 import '../pvz_models.dart';
 
 enum EventCategory { zombieSpawn, gridItemSpawn, environmental, other }
@@ -534,6 +535,40 @@ class EventRegistry {
         } catch (_) {
           return '';
         }
+      },
+    ),
+    'NewYearFireCrackerWaveActionProps': EventMetadata(
+      titleKey: 'eventTitle_NewYearFireCrackerWaveActionProps',
+      descriptionKey: 'eventDesc_NewYearFireCrackerWaveActionProps',
+      icon: Icons.celebration,
+      color: const Color(0xFFE53935),
+      darkColor: const Color(0xFFEF9A9A),
+      category: EventCategory.gridItemSpawn,
+      defaultAlias: 'FirecrackerEvent',
+      defaultObjClass: 'NewYearFireCrackerWaveActionProps',
+      initialDataFactory: () =>
+          FireworkEventData(kind: FireworkEventKind.springFirecrackers),
+      summaryProvider: (obj) {
+        final data = obj.objData;
+        final items = data is Map ? data['FireCrackers'] : null;
+        return items is List ? '${items.length}' : '';
+      },
+    ),
+    'SummerFireworksWaveActionProps': EventMetadata(
+      titleKey: 'eventTitle_SummerFireworksWaveActionProps',
+      descriptionKey: 'eventDesc_SummerFireworksWaveActionProps',
+      icon: Icons.celebration,
+      color: const Color(0xFF8E24AA),
+      darkColor: const Color(0xFFCE93D8),
+      category: EventCategory.gridItemSpawn,
+      defaultAlias: 'SummerFireworksEvent',
+      defaultObjClass: 'SummerFireworksWaveActionProps',
+      initialDataFactory: () =>
+          FireworkEventData(kind: FireworkEventKind.summertimeFireworks),
+      summaryProvider: (obj) {
+        final data = obj.objData;
+        final items = data is Map ? data['SummerFireworksGroup'] : null;
+        return items is List ? '${items.length}' : '';
       },
     ),
     'WaveActionZombieTentProps': EventMetadata(

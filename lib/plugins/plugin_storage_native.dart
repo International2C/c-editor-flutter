@@ -33,8 +33,16 @@ class NativePluginStorage implements PluginStorage {
   }
 
   Future<Directory> _pluginDir(String id) async {
+    if (!RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]*$').hasMatch(id) ||
+        id.contains('..')) {
+      throw ArgumentError('Invalid plugin id');
+    }
     final root = await _pluginsRoot();
-    return Directory(p.join(root.path, id));
+    final target = p.normalize(p.absolute(p.join(root.path, id)));
+    if (!p.isWithin(p.normalize(p.absolute(root.path)), target)) {
+      throw ArgumentError('Invalid plugin directory');
+    }
+    return Directory(target);
   }
 
   @override
@@ -73,7 +81,9 @@ class NativePluginStorage implements PluginStorage {
       }
     }
 
-    result.sort((a, b) => a.localizedName('en').compareTo(b.localizedName('en')));
+    result.sort(
+      (a, b) => a.localizedName('en').compareTo(b.localizedName('en')),
+    );
     return result;
   }
 
@@ -86,8 +96,9 @@ class NativePluginStorage implements PluginStorage {
     if (!await manifestFile.exists() || !await evcFile.exists()) {
       return null;
     }
-    final manifest =
-        CPluginManifest.fromJsonString(await manifestFile.readAsString());
+    final manifest = CPluginManifest.fromJsonString(
+      await manifestFile.readAsString(),
+    );
     final evcBytes = await evcFile.readAsBytes();
     final assets = <String, Uint8List>{};
     final assetsDir = Directory(p.join(dir.path, 'assets'));
@@ -120,10 +131,12 @@ class NativePluginStorage implements PluginStorage {
     }
     await dir.create(recursive: true);
 
-    await File(p.join(dir.path, 'manifest.json'))
-        .writeAsString(package.manifest.toJsonString());
-    await File(p.join(dir.path, 'plugin.evc'))
-        .writeAsBytes(package.evcBytes, flush: true);
+    await File(
+      p.join(dir.path, 'manifest.json'),
+    ).writeAsString(package.manifest.toJsonString());
+    await File(
+      p.join(dir.path, 'plugin.evc'),
+    ).writeAsBytes(package.evcBytes, flush: true);
 
     if (package.assets.isNotEmpty) {
       final assetsDir = Directory(p.join(dir.path, 'assets'));
@@ -135,8 +148,9 @@ class NativePluginStorage implements PluginStorage {
       }
     }
 
-    await File(p.join(dir.path, 'package.cplugin'))
-        .writeAsBytes(package.rawZipBytes, flush: true);
+    await File(
+      p.join(dir.path, 'package.cplugin'),
+    ).writeAsBytes(package.rawZipBytes, flush: true);
 
     final ids = await enabledIds();
     if (enabled) {
@@ -165,7 +179,7 @@ class NativePluginStorage implements PluginStorage {
       if (await dir.exists()) {
         await dir.delete(recursive: true);
       }
-    } catch (_) {
+    } on StateError {
       // Library may be unset; still clear enabled flag.
     }
     final ids = await enabledIds();

@@ -157,14 +157,14 @@ class _ZombieSunDropModuleScreenState extends State<ZombieSunDropModuleScreen> {
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.surface,
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: widget.onBack,
         ),
         backgroundColor: appBarColor,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.surface,
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),
@@ -252,7 +252,7 @@ class _ZombieSunDropModuleScreenState extends State<ZombieSunDropModuleScreen> {
           });
         },
         backgroundColor: appBarColor,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.surface,
         child: const Icon(Icons.add),
       ),
     );

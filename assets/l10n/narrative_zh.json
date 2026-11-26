@@ -51,6 +51,7 @@
     "sectionMemorySeason30": "第30赛季",
     "sectionMemorySeason31": "第31赛季",
     "sectionMemorySeason32": "第32赛季",
+    "sectionMemorySeason33": "第33赛季",
     "sectionSecretRealm": "时空秘境",
     "sectionPvpMode": "对战模式",
     "sectionCardClash": "牌面纷争",
@@ -16458,7 +16459,7 @@
       "number": "2.6.17",
       "tag": "mainWorlds",
       "icon": "assets/images/round_icons/Stage_Atlantis.webp",
-      "title": "海底世界 - 第17天（海胆投手僵尸）",
+      "title": "海底世界 - 第17天（海胆投手僵尸介绍）",
       "characters": [
         "crazydave",
         "winnie"
@@ -17588,7 +17589,7 @@
       "number": "3.1.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第1关：精打细算",
+      "title": "回忆之旅第27赛季困难模式 - 第1关：精打细算",
       "characters": [
         "winnie",
         "crazydave"
@@ -17628,7 +17629,7 @@
       "number": "3.1.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第2关：火力全开",
+      "title": "回忆之旅第27赛季困难模式 - 第2关：火力全开",
       "characters": [
         "crazydave",
         "winnie"
@@ -17669,7 +17670,7 @@
       "number": "3.1.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第3关：全力反击",
+      "title": "回忆之旅第27赛季困难模式 - 第3关：全力反击",
       "characters": [
         "winnie",
         "crazydave"
@@ -17716,7 +17717,7 @@
       "number": "3.1.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第4关：机械洪流",
+      "title": "回忆之旅第27赛季困难模式 - 第4关：机械洪流",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -17783,7 +17784,7 @@
       "number": "3.1.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第5关：云顶之袭",
+      "title": "回忆之旅第27赛季困难模式 - 第5关：云顶之袭",
       "characters": [
         "crazydave",
         "winnie"
@@ -17830,7 +17831,7 @@
       "number": "3.1.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第6关：疏散演习",
+      "title": "回忆之旅第27赛季困难模式 - 第6关：疏散演习",
       "characters": [
         "winnie",
         "crazydave"
@@ -17905,7 +17906,7 @@
       "number": "3.1.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第7关：备用能源",
+      "title": "回忆之旅第27赛季困难模式 - 第7关：备用能源",
       "characters": [
         "crazydave",
         "winnie"
@@ -17952,7 +17953,7 @@
       "number": "3.1.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第8关：适者生存",
+      "title": "回忆之旅第27赛季困难模式 - 第8关：适者生存",
       "characters": [
         "crazydave",
         "winnie"
@@ -17999,7 +18000,7 @@
       "number": "3.1.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第9关：地球往事",
+      "title": "回忆之旅第27赛季困难模式 - 第9关：地球往事",
       "characters": [
         "crazydave",
         "winnie"
@@ -18046,7 +18047,7 @@
       "number": "3.1.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第10关：移形换影",
+      "title": "回忆之旅第27赛季困难模式 - 第10关：移形换影",
       "characters": [
         "crazydave",
         "winnie"
@@ -18100,7 +18101,7 @@
       "number": "3.1.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第11关：黑暗森林",
+      "title": "回忆之旅第27赛季困难模式 - 第11关：黑暗森林",
       "characters": [
         "winnie",
         "crazydave"
@@ -18147,7 +18148,7 @@
       "number": "3.1.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第12关：物竞天择",
+      "title": "回忆之旅第27赛季困难模式 - 第12关：物竞天择",
       "characters": [
         "winnie",
         "crazydave"
@@ -18195,7 +18196,7 @@
       "number": "3.1.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第13关：死神永生",
+      "title": "回忆之旅第27赛季困难模式 - 第13关：死神永生",
       "characters": [
         "crazydave",
         "winnie"
@@ -18242,7 +18243,7 @@
       "number": "3.1.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第14关：疾风迅雷",
+      "title": "回忆之旅第27赛季困难模式 - 第14关：疾风迅雷",
       "characters": [
         "winnie",
         "crazydave"
@@ -18289,7 +18290,7 @@
       "number": "3.1.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第15关：雪影随行",
+      "title": "回忆之旅第27赛季困难模式 - 第15关：雪影随行",
       "characters": [
         "winnie",
         "crazydave"
@@ -18336,7 +18337,7 @@
       "number": "3.1.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "回忆之旅第27赛季 - 第16关：惊魂之夜",
+      "title": "回忆之旅第27赛季困难模式 - 第16关：惊魂之夜",
       "characters": [
         "crazydave",
         "winnie",
@@ -18396,7 +18397,7 @@
       "number": "3.2.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第1关：重核裂变",
+      "title": "回忆之旅第28赛季困难模式 - 第1关：重核裂变",
       "characters": [
         "crazydave",
         "winnie"
@@ -18443,7 +18444,7 @@
       "number": "3.2.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第2关：天体风暴",
+      "title": "回忆之旅第28赛季困难模式 - 第2关：天体风暴",
       "characters": [
         "winnie",
         "crazydave"
@@ -18490,7 +18491,7 @@
       "number": "3.2.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第3关：流星毁灭",
+      "title": "回忆之旅第28赛季困难模式 - 第3关：流星毁灭",
       "characters": [
         "winnie",
         "crazydave"
@@ -18544,7 +18545,7 @@
       "number": "3.2.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第4关：华丽收场",
+      "title": "回忆之旅第28赛季困难模式 - 第4关：华丽收场",
       "characters": [
         "zombossicon",
         "winnie",
@@ -18605,7 +18606,7 @@
       "number": "3.2.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第5关：末日裁决",
+      "title": "回忆之旅第28赛季困难模式 - 第5关：末日裁决",
       "characters": [
         "winnie"
       ],
@@ -18651,7 +18652,7 @@
       "number": "3.2.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第6关：全面冰封",
+      "title": "回忆之旅第28赛季困难模式 - 第6关：全面冰封",
       "characters": [
         "crazydave",
         "winnie"
@@ -18699,7 +18700,7 @@
       "number": "3.2.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第7关：聚光灯下",
+      "title": "回忆之旅第28赛季困难模式 - 第7关：聚光灯下",
       "characters": [
         "crazydave",
         "winnie"
@@ -18746,7 +18747,7 @@
       "number": "3.2.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第8关：万有引力",
+      "title": "回忆之旅第28赛季困难模式 - 第8关：万有引力",
       "characters": [
         "crazydave",
         "winnie",
@@ -18807,7 +18808,7 @@
       "number": "3.2.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第9关：不进则退",
+      "title": "回忆之旅第28赛季困难模式 - 第9关：不进则退",
       "characters": [
         "winnie",
         "crazydave"
@@ -18854,7 +18855,7 @@
       "number": "3.2.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第10关：眼花缭乱",
+      "title": "回忆之旅第28赛季困难模式 - 第10关：眼花缭乱",
       "characters": [
         "winnie",
         "crazydave"
@@ -18901,7 +18902,7 @@
       "number": "3.2.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第11关：混乱时空",
+      "title": "回忆之旅第28赛季困难模式 - 第11关：混乱时空",
       "characters": [
         "crazydave",
         "winnie"
@@ -18956,7 +18957,7 @@
       "number": "3.2.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第12关：背水一战",
+      "title": "回忆之旅第28赛季困难模式 - 第12关：背水一战",
       "characters": [
         "crazydave",
         "winnie"
@@ -19012,7 +19013,7 @@
       "number": "3.2.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第13关：炙热之心",
+      "title": "回忆之旅第28赛季困难模式 - 第13关：炙热之心",
       "characters": [
         "winnie",
         "crazydave"
@@ -19066,7 +19067,7 @@
       "number": "3.2.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第14关：防不胜防",
+      "title": "回忆之旅第28赛季困难模式 - 第14关：防不胜防",
       "characters": [
         "crazydave",
         "winnie"
@@ -19113,7 +19114,7 @@
       "number": "3.2.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第15关：碧海狂潮",
+      "title": "回忆之旅第28赛季困难模式 - 第15关：碧海狂潮",
       "characters": [
         "crazydave",
         "winnie"
@@ -19168,7 +19169,7 @@
       "number": "3.2.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "回忆之旅第28赛季 - 第16关：履霜坚冰",
+      "title": "回忆之旅第28赛季困难模式 - 第16关：履霜坚冰",
       "characters": [
         "zombossicon",
         "winnie",
@@ -19242,7 +19243,7 @@
       "number": "3.3.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第1关：恶狼前进",
+      "title": "回忆之旅第29赛季困难模式 - 第1关：恶狼前进",
       "characters": [
         "crazydave",
         "winnie"
@@ -19290,7 +19291,7 @@
       "number": "3.3.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第2关：小行星带",
+      "title": "回忆之旅第29赛季困难模式 - 第2关：小行星带",
       "characters": [
         "crazydave",
         "winnie"
@@ -19344,7 +19345,7 @@
       "number": "3.3.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第3关：乌鸦坐飞机",
+      "title": "回忆之旅第29赛季困难模式 - 第3关：乌鸦坐飞机",
       "characters": [
         "crazydave",
         "winnie"
@@ -19391,7 +19392,7 @@
       "number": "3.3.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第4关：龙卷风摧毁停车场",
+      "title": "回忆之旅第29赛季困难模式 - 第4关：龙卷风摧毁停车场",
       "characters": [
         "zombossicon",
         "winnie",
@@ -19451,7 +19452,7 @@
       "number": "3.3.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第5关：抛体运动",
+      "title": "回忆之旅第29赛季困难模式 - 第5关：抛体运动",
       "characters": [
         "winnie",
         "crazydave"
@@ -19491,7 +19492,7 @@
       "number": "3.3.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第6关：界碑新拓",
+      "title": "回忆之旅第29赛季困难模式 - 第6关：界碑新拓",
       "characters": [
         "crazydave",
         "winnie"
@@ -19532,7 +19533,7 @@
       "number": "3.3.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第7关：拒敌千里",
+      "title": "回忆之旅第29赛季困难模式 - 第7关：拒敌千里",
       "characters": [
         "crazydave",
         "winnie"
@@ -19579,7 +19580,7 @@
       "number": "3.3.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第8关：诸相同辉",
+      "title": "回忆之旅第29赛季困难模式 - 第8关：诸相同辉",
       "characters": [
         "winnie",
         "crazydave"
@@ -19619,7 +19620,7 @@
       "number": "3.3.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第9关：绝岸防线",
+      "title": "回忆之旅第29赛季困难模式 - 第9关：绝岸防线",
       "characters": [
         "crazydave",
         "winnie"
@@ -19666,7 +19667,7 @@
       "number": "3.3.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第10关：束手束脚",
+      "title": "回忆之旅第29赛季困难模式 - 第10关：束手束脚",
       "characters": [
         "crazydave",
         "winnie"
@@ -19713,7 +19714,7 @@
       "number": "3.3.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第11关：龙脊震野",
+      "title": "回忆之旅第29赛季困难模式 - 第11关：龙脊震野",
       "characters": [
         "winnie",
         "crazydave"
@@ -19760,7 +19761,7 @@
       "number": "3.3.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第12关：定时炸弹",
+      "title": "回忆之旅第29赛季困难模式 - 第12关：定时炸弹",
       "characters": [
         "winnie",
         "crazydave"
@@ -19808,7 +19809,7 @@
       "number": "3.3.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第13关：百宝奇兵",
+      "title": "回忆之旅第29赛季困难模式 - 第13关：百宝奇兵",
       "characters": [
         "winnie",
         "crazydave"
@@ -19848,7 +19849,7 @@
       "number": "3.3.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第14关：防微杜渐",
+      "title": "回忆之旅第29赛季困难模式 - 第14关：防微杜渐",
       "characters": [
         "winnie",
         "crazydave"
@@ -19895,7 +19896,7 @@
       "number": "3.3.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第15关：有的放矢",
+      "title": "回忆之旅第29赛季困难模式 - 第15关：有的放矢",
       "characters": [
         "winnie",
         "crazydave"
@@ -19942,7 +19943,7 @@
       "number": "3.3.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "回忆之旅第29赛季 - 第16关：君王将相",
+      "title": "回忆之旅第29赛季困难模式 - 第16关：君王将相",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -20002,7 +20003,7 @@
       "number": "3.4.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第1关：电磁感应",
+      "title": "回忆之旅第30赛季困难模式 - 第1关：电磁感应",
       "characters": [
         "crazydave",
         "winnie"
@@ -20049,7 +20050,7 @@
       "number": "3.4.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第2关：冰火交融",
+      "title": "回忆之旅第30赛季困难模式 - 第2关：冰火交融",
       "characters": [
         "winnie",
         "crazydave"
@@ -20096,7 +20097,7 @@
       "number": "3.4.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第3关：推进运动",
+      "title": "回忆之旅第30赛季困难模式 - 第3关：推进运动",
       "characters": [
         "winnie",
         "crazydave"
@@ -20144,7 +20145,7 @@
       "number": "3.4.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第5关：驱虎吞狼",
+      "title": "回忆之旅第30赛季困难模式 - 第5关：驱虎吞狼",
       "characters": [
         "winnie",
         "crazydave"
@@ -20191,7 +20192,7 @@
       "number": "3.4.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第6关：引僵入阵",
+      "title": "回忆之旅第30赛季困难模式 - 第6关：引僵入阵",
       "characters": [
         "winnie",
         "crazydave"
@@ -20238,7 +20239,7 @@
       "number": "3.4.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第7关：孤注一掷",
+      "title": "回忆之旅第30赛季困难模式 - 第7关：孤注一掷",
       "characters": [
         "winnie",
         "crazydave"
@@ -20285,7 +20286,7 @@
       "number": "3.4.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第8关：以僵制僵",
+      "title": "回忆之旅第30赛季困难模式 - 第8关：以僵制僵",
       "characters": [
         "winnie",
         "crazydave"
@@ -20325,7 +20326,7 @@
       "number": "3.4.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第9关：雾都奇案",
+      "title": "回忆之旅第30赛季困难模式 - 第9关：雾都奇案",
       "characters": [
         "winnie",
         "crazydave"
@@ -20372,7 +20373,7 @@
       "number": "3.4.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第10关：以爆制暴",
+      "title": "回忆之旅第30赛季困难模式 - 第10关：以爆制暴",
       "characters": [
         "crazydave",
         "winnie"
@@ -20420,7 +20421,7 @@
       "number": "3.4.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第11关：斗破苍穹",
+      "title": "回忆之旅第30赛季困难模式 - 第11关：斗破苍穹",
       "characters": [
         "winnie",
         "crazydave"
@@ -20467,7 +20468,7 @@
       "number": "3.4.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第12关：泰坦之躯",
+      "title": "回忆之旅第30赛季困难模式 - 第12关：泰坦之躯",
       "characters": [
         "crazydave",
         "zbcommander"
@@ -20541,7 +20542,7 @@
       "number": "3.4.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第13关：旁敲侧击",
+      "title": "回忆之旅第30赛季困难模式 - 第13关：旁敲侧击",
       "characters": [
         "crazydave",
         "winnie"
@@ -20588,7 +20589,7 @@
       "number": "3.4.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第14关：不足回旋",
+      "title": "回忆之旅第30赛季困难模式 - 第14关：不足回旋",
       "characters": [
         "winnie",
         "crazydave"
@@ -20635,7 +20636,7 @@
       "number": "3.4.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第15关：弹弹不休",
+      "title": "回忆之旅第30赛季困难模式 - 第15关：弹弹不休",
       "characters": [
         "crazydave",
         "winnie"
@@ -20682,7 +20683,7 @@
       "number": "3.4.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "回忆之旅第30赛季 - 第16关：怒风狂澜",
+      "title": "回忆之旅第30赛季困难模式 - 第16关：怒风狂澜",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -20742,7 +20743,7 @@
       "number": "3.5.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第1关：巨人危机",
+      "title": "回忆之旅第31赛季困难模式 - 第1关：巨人危机",
       "characters": [
         "winnie",
         "crazydave"
@@ -20796,7 +20797,7 @@
       "number": "3.5.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第2关：第一乐章",
+      "title": "回忆之旅第31赛季困难模式 - 第2关：第一乐章",
       "characters": [
         "crazydave",
         "winnie"
@@ -20843,7 +20844,7 @@
       "number": "3.5.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第3关：众矢之的",
+      "title": "回忆之旅第31赛季困难模式 - 第3关：众矢之的",
       "characters": [
         "crazydave",
         "winnie"
@@ -20890,7 +20891,7 @@
       "number": "3.5.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第5关：冰冻三尺",
+      "title": "回忆之旅第31赛季困难模式 - 第5关：冰冻三尺",
       "characters": [
         "crazydave",
         "winnie"
@@ -20937,7 +20938,7 @@
       "number": "3.5.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第6关：净化之火",
+      "title": "回忆之旅第31赛季困难模式 - 第6关：净化之火",
       "characters": [
         "crazydave",
         "winnie"
@@ -20977,7 +20978,7 @@
       "number": "3.5.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第7关：改造计划",
+      "title": "回忆之旅第31赛季困难模式 - 第7关：改造计划",
       "characters": [
         "crazydave",
         "winnie"
@@ -21017,7 +21018,7 @@
       "number": "3.5.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第8关：运动盛宴",
+      "title": "回忆之旅第31赛季困难模式 - 第8关：运动盛宴",
       "characters": [
         "zombossicon",
         "crazydave"
@@ -21069,7 +21070,7 @@
       "number": "3.5.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第9关：化敌为友",
+      "title": "回忆之旅第31赛季困难模式 - 第9关：化敌为友",
       "characters": [
         "crazydave",
         "winnie"
@@ -21116,7 +21117,7 @@
       "number": "3.5.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第10关：寒冰守卫",
+      "title": "回忆之旅第31赛季困难模式 - 第10关：寒冰守卫",
       "characters": [
         "winnie",
         "crazydave"
@@ -21163,7 +21164,7 @@
       "number": "3.5.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第11关：终焉之行",
+      "title": "回忆之旅第31赛季困难模式 - 第11关：终焉之行",
       "characters": [
         "crazydave",
         "winnie"
@@ -21210,7 +21211,7 @@
       "number": "3.5.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第12关：冥府之门",
+      "title": "回忆之旅第31赛季困难模式 - 第12关：冥府之门",
       "characters": [
         "crazydave",
         "winnie"
@@ -21250,7 +21251,7 @@
       "number": "3.5.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第13关：光影交锋",
+      "title": "回忆之旅第31赛季困难模式 - 第13关：光影交锋",
       "characters": [
         "crazydave",
         "winnie"
@@ -21297,7 +21298,7 @@
       "number": "3.5.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第14关：无菇之夜",
+      "title": "回忆之旅第31赛季困难模式 - 第14关：无菇之夜",
       "characters": [
         "crazydave",
         "winnie"
@@ -21344,7 +21345,7 @@
       "number": "3.5.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第15关：羊入虎口",
+      "title": "回忆之旅第31赛季困难模式 - 第15关：羊入虎口",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -21404,7 +21405,7 @@
       "number": "3.5.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "回忆之旅第31赛季 - 第16关：双管齐下",
+      "title": "回忆之旅第31赛季困难模式 - 第16关：双管齐下",
       "characters": [
         "crazydave",
         "winnie",
@@ -21471,7 +21472,7 @@
       "number": "3.6.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第2关：冷若冰霜",
+      "title": "回忆之旅第32赛季困难模式 - 第2关：冷若冰霜",
       "characters": [
         "winnie",
         "crazydave"
@@ -21518,7 +21519,7 @@
       "number": "3.6.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第3关：寒风焰影",
+      "title": "回忆之旅第32赛季困难模式 - 第3关：寒风焰影",
       "characters": [
         "crazydave",
         "winnie"
@@ -21565,7 +21566,7 @@
       "number": "3.6.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第4关：高能预警",
+      "title": "回忆之旅第32赛季困难模式 - 第4关：高能预警",
       "characters": [
         "zombossicon"
       ],
@@ -21611,7 +21612,7 @@
       "number": "3.6.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第5关：倍增计划",
+      "title": "回忆之旅第32赛季困难模式 - 第5关：倍增计划",
       "characters": [
         "crazydave"
       ],
@@ -21658,7 +21659,7 @@
       "number": "3.6.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第6关：一汐之间",
+      "title": "回忆之旅第32赛季困难模式 - 第6关：一汐之间",
       "characters": [
         "winnie",
         "crazydave"
@@ -21712,7 +21713,7 @@
       "number": "3.6.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第7关：完美搭档",
+      "title": "回忆之旅第32赛季困难模式 - 第7关：完美搭档",
       "characters": [
         "crazydave",
         "winnie"
@@ -21766,7 +21767,7 @@
       "number": "3.6.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第8关：落子无悔",
+      "title": "回忆之旅第32赛季困难模式 - 第8关：落子无悔",
       "characters": [
         "winnie",
         "crazydave"
@@ -21813,7 +21814,7 @@
       "number": "3.6.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第9关：因敌取资",
+      "title": "回忆之旅第32赛季困难模式 - 第9关：因敌取资",
       "characters": [
         "winnie",
         "crazydave"
@@ -21860,7 +21861,7 @@
       "number": "3.6.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第10关：牛仔很忙",
+      "title": "回忆之旅第32赛季困难模式 - 第10关：牛仔很忙",
       "characters": [
         "winnie",
         "crazydave"
@@ -21907,7 +21908,7 @@
       "number": "3.6.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第11关：兵临城下",
+      "title": "回忆之旅第32赛季困难模式 - 第11关：兵临城下",
       "characters": [
         "crazydave",
         "winnie"
@@ -21954,7 +21955,7 @@
       "number": "3.6.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第12关：侧身避锋",
+      "title": "回忆之旅第32赛季困难模式 - 第12关：侧身避锋",
       "characters": [
         "winnie",
         "crazydave"
@@ -22001,7 +22002,7 @@
       "number": "3.6.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第13关：浮空城市",
+      "title": "回忆之旅第32赛季困难模式 - 第13关：浮空城市",
       "characters": [
         "crazydave",
         "winnie"
@@ -22048,7 +22049,7 @@
       "number": "3.6.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第14关：命悬一线",
+      "title": "回忆之旅第32赛季困难模式 - 第14关：命悬一线",
       "characters": [
         "winnie",
         "crazydave"
@@ -22095,7 +22096,7 @@
       "number": "3.6.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第15关：祸从天降",
+      "title": "回忆之旅第32赛季困难模式 - 第15关：祸从天降",
       "characters": [
         "crazydave",
         "winnie"
@@ -22142,7 +22143,7 @@
       "number": "3.6.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "回忆之旅第32赛季 - 第16关：同归于尽",
+      "title": "回忆之旅第32赛季困难模式 - 第16关：同归于尽",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -22192,6 +22193,38 @@
           "key": "NARRATIVE_PVZ1_S32_16_H_INTRO_4",
           "kind": "stage",
           "text": "（僵尸博士、疯狂戴夫、潘妮离场。）"
+        }
+      ]
+    },
+    {
+      "value": "S34_060_KLOTSKI_HINT",
+      "id": "S34_060_KLOTSKI_HINT",
+      "groupId": "S34_060_KLOTSKI_HINT",
+      "number": "3.8.1",
+      "tag": "memoryLane",
+      "icon": "assets/images/round_icons/Mode_MemoryLaneS33.webp",
+      "title": "回忆之旅第33赛季第八周 - 第4关：汽车华容道",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_1",
+          "kind": "speech",
+          "text": "拖动场上的车辆可以推动轮胎。",
+          "speaker": "疯狂戴夫",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_2",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
         }
       ]
     },

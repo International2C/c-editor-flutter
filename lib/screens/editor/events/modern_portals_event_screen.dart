@@ -138,7 +138,7 @@ class _ModernPortalsEventScreenState extends State<ModernPortalsEventScreen> {
             onPressed: () => showEditorHelpDialog(
               context,
               isEvent: true,
-              title: l10n?.eventTimeRift ?? 'Time rift event',
+              title: l10n?.eventTimeRift ?? 'Spacetime Portal event',
               sections: [
                 HelpSectionData(
                   title: l10n?.overview ?? 'Overview',

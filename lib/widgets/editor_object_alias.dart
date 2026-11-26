@@ -134,6 +134,7 @@ class EditorAliasInputField extends StatefulWidget {
 class _EditorAliasInputFieldState extends State<EditorAliasInputField> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
+  late final ScrollController _scrollController;
   bool _commitInProgress = false;
 
   @override
@@ -141,6 +142,9 @@ class _EditorAliasInputFieldState extends State<EditorAliasInputField> {
     super.initState();
     _controller = TextEditingController(text: widget.alias);
     _focusNode = FocusNode()..addListener(_handleFocusChange);
+    // An enclosing keyed list owns its vertical PageStorage offset. A field's
+    // horizontal text position must never read or overwrite that same entry.
+    _scrollController = ScrollController(keepScrollOffset: false);
   }
 
   @override
@@ -156,6 +160,7 @@ class _EditorAliasInputFieldState extends State<EditorAliasInputField> {
   void dispose() {
     _focusNode.removeListener(_handleFocusChange);
     _focusNode.dispose();
+    _scrollController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -287,6 +292,7 @@ class _EditorAliasInputFieldState extends State<EditorAliasInputField> {
       builder: (context, responsiveDecoration) => TextField(
         controller: _controller,
         focusNode: _focusNode,
+        scrollController: _scrollController,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _commit(),
         decoration: responsiveDecoration,

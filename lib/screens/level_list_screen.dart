@@ -22,12 +22,14 @@ import 'package:c_editor/plugins/plugin_constants.dart';
 import 'package:c_editor/plugins/plugin_install_dialog.dart';
 import 'package:c_editor/plugins/interface_menu_plugin_actions.dart';
 import 'package:c_editor/plugins/plugin_manager.dart';
+import 'package:c_editor/plugins/plugin_screen_registry.dart';
 import 'package:c_editor/plugins/plugin_ui_host.dart';
 import 'package:c_editor/screens/level_list_platform.dart';
 import 'package:c_editor/screens/image_viewer_screen.dart';
 import 'package:c_editor/screens/interface_settings_screen.dart';
 import 'package:c_editor/screens/level_overview/level_overview.dart';
 import 'package:c_editor/widgets/app_message.dart';
+import 'package:c_editor/widgets/file_rename_dialog.dart';
 import 'package:c_editor/widgets/autosave_settings_dialog.dart';
 import 'package:c_editor/widgets/editor_components.dart'
     show
@@ -409,6 +411,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
   late bool _listScrollAtTop;
   bool _showUploadFabAfterLevelReturn = false;
   String? _pendingReturnLevelPath;
+  String _pluginExtensionsSignature = '';
   final GlobalKey _levelListHeaderKey = GlobalKey(
     debugLabel: 'levelListHeader',
   );
@@ -429,6 +432,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
 
   /// Extension to use when the user omits one (matches [LevelRepository] level files).
   String _levelExtensionFromFileName(String fileName) {
+    final custom = _pluginFileType(fileName);
+    if (custom != null) return custom.extension;
     final lower = fileName.toLowerCase();
     if (lower.endsWith('.hujson')) return '.hujson';
     if (lower.endsWith('.rton')) return '.rton';
@@ -440,7 +445,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
   String _ensureLevelExtension(String inputName, String referenceFileName) {
     final trimmed = inputName.trim();
     final lower = trimmed.toLowerCase();
-    if (lower.endsWith('.json') ||
+    if (_pluginFileType(trimmed) != null ||
+        lower.endsWith('.json') ||
         lower.endsWith('.hujson') ||
         lower.endsWith('.rton') ||
         lower.endsWith('.zlib') ||
@@ -504,6 +510,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
         widget.showUploadAfterLevelReturn && _pendingReturnLevelPath != null;
     _listScrollController.addListener(_onListScroll);
     if (PluginManager.isInitialized) {
+      _pluginExtensionsSignature = _registeredExtensionsSignature();
       PluginManager.instance.addListener(_onPluginsChanged);
     }
     _seedRootFromStartupCache();
@@ -553,7 +560,38 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   void _onPluginsChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final signature = _registeredExtensionsSignature();
+    final changed = signature != _pluginExtensionsSignature;
+    _pluginExtensionsSignature = signature;
+    setState(() {});
+    if (changed && _rootFolderPath != null) _loadCurrentDirectory();
+  }
+
+  PluginRegisteredFileType? _pluginFileType(String name) =>
+      PluginManager.isInitialized
+      ? PluginManager.instance.fileTypeFor(name)
+      : null;
+
+  String _registeredExtensionsSignature() {
+    if (!PluginManager.isInitialized) return '';
+    final extensions =
+        PluginManager.instance.fileTypes.map((type) => type.extension).toList()
+          ..sort();
+    return extensions.join('|');
+  }
+
+  Future<void> _openPluginFile(FileItem item) async {
+    // Resolve again on activation so an unloaded plugin's old row cannot run.
+    final type = _pluginFileType(item.name);
+    if (type == null || !mounted) return;
+    try {
+      await type.onOpen(context, item.name, item.path);
+    } catch (_) {
+      if (mounted) _showWarningMessage(AppLocalizations.of(context)!.error);
+    } finally {
+      if (mounted) await _loadCurrentDirectory();
+    }
   }
 
   void _onListScroll() {
@@ -704,9 +742,13 @@ class _LevelListScreenState extends State<LevelListScreen> {
   /// Web-only: pick one or more level files and add them to the virtual workspace.
   Future<void> _pickAndAddFile() async {
     final l10n = AppLocalizations.of(context)!;
-    final picked = await LevelRepository.pickWebFilesForImport(
-      _webImportFileExtensions,
-    );
+    final picked = await LevelRepository.pickWebFilesForImport([
+      ..._webImportFileExtensions,
+      if (PluginManager.isInitialized)
+        ...PluginManager.instance.fileTypes.map(
+          (type) => type.extension.substring(1),
+        ),
+    ]);
     if (!mounted || picked == null) return;
 
     if (picked.isEmpty) {
@@ -1322,6 +1364,10 @@ class _LevelListScreenState extends State<LevelListScreen> {
         return l10n.templateOldStyleExample;
       case 12:
         return l10n.templateCustomLawnExample;
+      case 13:
+        return l10n.templateMummyMemoryExample;
+      case 14:
+        return l10n.templateCannonsAwayExample;
       default:
         return LevelTemplateUtils.defaultLevelName(filename);
     }
@@ -1600,6 +1646,9 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   bool _workspaceActionAvailable(String id) {
+    if (isPluginInterfaceMenuActionId(id)) {
+      return workspacePluginMenuElement(id) != null;
+    }
     return switch (id) {
       InterfaceMenuActionIds.sort => _viewMode == LevelViewMode.all,
       InterfaceMenuActionIds.refresh ||
@@ -1618,6 +1667,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
     SettingsState settings,
     String id,
   ) {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) return plugin.resolvedTitle(context);
     return switch (id) {
       InterfaceMenuActionIds.language => l10n.language,
       InterfaceMenuActionIds.theme => l10n.toggleTheme,
@@ -1642,6 +1693,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   IconData _workspaceActionIcon(String id, SettingsState settings) {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) return plugin.icon;
     return switch (id) {
       InterfaceMenuActionIds.language => Icons.language,
       InterfaceMenuActionIds.theme =>
@@ -1667,6 +1720,12 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   Future<void> _handleWorkspaceAction(String id) async {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) {
+      final opened = await openPluginUiElement(context, plugin);
+      if (mounted && opened) await _loadCurrentDirectory();
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     switch (id) {
       case InterfaceMenuActionIds.sort:
@@ -1704,7 +1763,10 @@ class _LevelListScreenState extends State<LevelListScreen> {
         widget.onAboutClick();
       case InterfaceMenuActionIds.levelTestingMod:
         final element = workspacePluginMenuElement(id);
-        if (element != null) openPluginUiElement(context, element);
+        if (element != null) {
+          final opened = await openPluginUiElement(context, element);
+          if (mounted && opened) await _loadCurrentDirectory();
+        }
     }
   }
 
@@ -1779,10 +1841,12 @@ class _LevelListScreenState extends State<LevelListScreen> {
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final bool useCompactActions = screenWidth < 540;
-    final configuredActions = settings
-        .interfaceMenuActionsFor(InterfaceMenuSurface.workspace)
-        .where((action) => _workspaceActionAvailable(action.id))
-        .toList(growable: false);
+    final configuredActions =
+        workspacePluginMenuActions(
+              settings.interfaceMenuActionsFor(InterfaceMenuSurface.workspace),
+            )
+            .where((action) => _workspaceActionAvailable(action.id))
+            .toList(growable: false);
     final requestedToolbarActions = configuredActions
         .where((action) => action.placement == InterfaceMenuPlacement.toolbar)
         .toList(growable: false);
@@ -1835,7 +1899,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
               ),
             ],
             onSelected: (value) async {
-              if (value.startsWith('plugin:')) {
+              if (value.startsWith('plugin:') &&
+                  !isPluginInterfaceMenuActionId(value)) {
                 handlePluginOverflowSelection(
                   context,
                   value: value,
@@ -1985,6 +2050,9 @@ class _LevelListScreenState extends State<LevelListScreen> {
                                   },
                                   itemBuilder: (context, index) {
                                     final item = filteredItems[index];
+                                    final pluginFileType = item.isDirectory
+                                        ? null
+                                        : _pluginFileType(item.name);
                                     final isMovingMode = _itemToMove != null;
                                     final isSelfMoving =
                                         isMovingMode && _itemToMove == item;
@@ -1997,6 +2065,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
                                           : 1,
                                       child: _FileItemRow(
                                         item: item,
+                                        pluginFileType: pluginFileType,
                                         l10n: l10n,
                                         rootFolderPath: _rootFolderPath,
                                         onTap: () async {
@@ -2024,6 +2093,15 @@ class _LevelListScreenState extends State<LevelListScreen> {
                                               item.name,
                                             )) {
                                               await _openCpluginInstall(item);
+                                            } else if (_pluginFileType(
+                                                  item.name,
+                                                ) !=
+                                                null) {
+                                              await _openPluginFile(item);
+                                            } else if (!LevelRepository.isSupportedLevelFileName(
+                                              item.name,
+                                            )) {
+                                              return;
                                             } else {
                                               final returnScrollOffset =
                                                   _listScrollController
@@ -2194,6 +2272,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
                                               },
                                         onConvert:
                                             actionsDisabled ||
+                                                pluginFileType != null ||
                                                 item.isDirectory ||
                                                 item.name
                                                     .toLowerCase()
@@ -2208,6 +2287,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
                                             : () => _showConvertMenuFor(item),
                                         onToggleFavorite:
                                             actionsDisabled ||
+                                                pluginFileType != null ||
                                                 item.isDirectory ||
                                                 LevelRepository.isSupportedImageFileName(
                                                   item.name,
@@ -2235,6 +2315,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
                                             : () => _openCpluginInstall(item),
                                         onLevelOverview:
                                             actionsDisabled ||
+                                                pluginFileType != null ||
                                                 item.isDirectory ||
                                                 LevelRepository.isSupportedImageFileName(
                                                   item.name,
@@ -2412,40 +2493,21 @@ class _LevelListScreenState extends State<LevelListScreen> {
     );
   }
 
-  void _showRenameDialog() {
+  Future<void> _showRenameDialog() async {
     final item = _itemToRename;
     if (item == null || !mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    final ctrl = TextEditingController(text: _renameInput);
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.rename),
-        content: TextField(
-          controller: ctrl,
-          decoration: InputDecoration(labelText: l10n.newName),
-          onChanged: (v) => _renameInput = v,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              setState(() => _itemToRename = null);
-              Navigator.pop(ctx);
-            },
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () async {
-              _renameInput = ctrl.text;
-              Navigator.pop(ctx);
-              await _handleRenameConfirm();
-            },
-            child: Text(l10n.confirm),
-          ),
-        ],
-      ),
+    final name = await showFileRenameDialog(
+      context,
+      initialName: _renameInput,
+      onChanged: (value) => _renameInput = value,
     );
+    if (!mounted) return;
+    if (name == null) {
+      setState(() => _itemToRename = null);
+      return;
+    }
+    _renameInput = name;
+    await _handleRenameConfirm();
   }
 
   void _showDeleteDialog() {
@@ -3027,9 +3089,11 @@ class _FileItemRow extends StatelessWidget {
     this.onShare,
     this.onInstallPlugin,
     this.onLevelOverview,
+    this.pluginFileType,
   });
 
   final FileItem item;
+  final PluginRegisteredFileType? pluginFileType;
   final AppLocalizations l10n;
   final VoidCallback onTap;
   final VoidCallback onRename;
@@ -3412,15 +3476,16 @@ class _FileItemRow extends StatelessWidget {
                     child: Icon(
                       item.isDirectory
                           ? Icons.folder
-                          : (isResourceFile
-                                ? Icons.inventory_2_outlined
-                                : (isPluginFile
-                                      ? Icons.extension
-                                      : (isImageFile
-                                            ? (isGifFile
-                                                  ? Icons.gif_box_outlined
-                                                  : Icons.image_outlined)
-                                            : Icons.description))),
+                          : pluginFileType?.icon ??
+                                (isResourceFile
+                                    ? Icons.inventory_2_outlined
+                                    : (isPluginFile
+                                          ? Icons.extension
+                                          : (isImageFile
+                                                ? (isGifFile
+                                                      ? Icons.gif_box_outlined
+                                                      : Icons.image_outlined)
+                                                : Icons.description))),
                       size: iconSize,
                       color: item.isDirectory
                           ? const Color(0xFFFFC107)
@@ -3457,14 +3522,15 @@ class _FileItemRow extends StatelessWidget {
                                 if (!item.isDirectory) ...[
                                   const SizedBox(height: 2),
                                   Text(
-                                    isRsbSmf
-                                        ? '.rsb.smf'
-                                        : (isSmfFile
-                                              ? '.smf'
-                                              : p
-                                                    .extension(item.name)
-                                                    .replaceFirst('.', '')
-                                                    .toUpperCase()),
+                                    pluginFileType?.resolvedTitle(context) ??
+                                        (isRsbSmf
+                                            ? '.rsb.smf'
+                                            : (isSmfFile
+                                                  ? '.smf'
+                                                  : p
+                                                        .extension(item.name)
+                                                        .replaceFirst('.', '')
+                                                        .toUpperCase())),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),

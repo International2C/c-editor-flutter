@@ -10,6 +10,7 @@ import 'package:c_editor/data/registry/module_registry.dart';
 import 'package:c_editor/data/registry/object_order_registry.dart';
 import 'package:c_editor/data/repository/zombie_properties_repository.dart';
 import 'package:c_editor/data/repository/zombie_repository.dart';
+import 'package:c_editor/data/repository/gladiator_row_config_repository.dart';
 import 'package:c_editor/data/zombie_discovery.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
@@ -35,16 +36,26 @@ List<Map<String, dynamic>> _fixtures() =>
             as List)
         .cast<Map<String, dynamic>>();
 
-PvzLevelFile _level([int fixture = 0]) => PvzLevelFile(
-  objects: [
-    PvzObject(
-      aliases: ['LevelDefinition'],
-      objClass: 'LevelDefinition',
-      objData: LevelDefinitionData(modules: [_rtid]).toJson(),
-    ),
-    PvzObject.fromJson(_fixtures()[fixture]['module'] as Map<String, dynamic>),
-  ],
+PvzObject _runtimeModule(PvzLevelFile level) => level.objects.firstWhere(
+  (object) => object.aliases?.contains('GladiatorRowModule') == true,
 );
+
+PvzLevelFile _level([int fixture = 0]) {
+  final level = PvzLevelFile(
+    objects: [
+      PvzObject(
+        aliases: ['LevelDefinition'],
+        objClass: 'LevelDefinition',
+        objData: LevelDefinitionData(modules: [_rtid]).toJson(),
+      ),
+      PvzObject.fromJson(
+        _fixtures()[fixture]['module'] as Map<String, dynamic>,
+      ),
+    ],
+  );
+  autocorrectGladiatorBaseConfig(level, _runtimeModule(level));
+  return level;
+}
 
 Widget _app(Widget home, {String locale = 'en', double scale = 1}) =>
     MaterialApp(
@@ -121,7 +132,223 @@ void main() {
       ResourceNames.ensureLoaded(),
       ZombieRepository().init(),
       ZombiePropertiesRepository.init(),
+      GladiatorRowConfigRepository.init(),
     ]);
+  });
+
+  testWidgets(
+    'local BaseConfig drives globals and receives edits independently',
+    (tester) async {
+      final level = _level(1);
+      final module = _runtimeModule(level);
+      final config = gladiatorBaseConfigObject(level, module)!;
+      config.objData['ArenaDuration'] = 47.5;
+      config.objData['PlantWinPlantfoodCount'] = 6;
+      config.objData['FutureConfigField'] = {'preserved': true};
+      // Configuration objects have the same class, and may precede the module.
+      level.objects.remove(config);
+      level.objects.insert(1, config);
+      final encounters = jsonEncode(module.objData['Encounters']);
+      var changes = 0;
+      await tester.pumpWidget(_app(_editor(level, changed: () => changes++)));
+      await tester.pumpAndSettle();
+      expect(changes, 0);
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('gladiator-global-ArenaDuration')),
+            )
+            .controller!
+            .text,
+        '47.5',
+      );
+      await _enter(tester, 'global-ArenaDuration', '52');
+      await _enter(tester, 'global-PlantWinPlantfoodCount', '9');
+      await _enter(tester, 'punishment-0-Weight', '17');
+      expect(config.objData['ArenaDuration'], 52);
+      expect(config.objData['PlantWinPlantfoodCount'], 9);
+      expect(config.objData['ZombieWinPunishmentZombiePool'][0]['Weight'], 17);
+      expect(config.objData['FutureConfigField'], {'preserved': true});
+      expect(jsonEncode(module.objData['Encounters']), encounters);
+      expect((module.objData as Map).containsKey('ArenaDuration'), isFalse);
+      expect(
+        (module.objData as Map).containsKey('ZombieWinPunishmentZombiePool'),
+        isFalse,
+      );
+      expect(readGladiatorRowModuleData(level)!.encounters.length, 2);
+      expect(readGladiatorRowModuleData(level)!.option('ArenaDuration'), 52);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'opening legacy inline globals autocorrects once without data loss',
+    (tester) async {
+      final module = PvzObject.fromJson(
+        _fixtures().first['module'] as Map<String, dynamic>,
+      );
+      module.objData['ArenaDuration'] = 28.5;
+      module.objData['PlantWinPlantfoodCount'] = 4;
+      module.objData['FutureModuleField'] = [1, 2, 3];
+      module.objData['ZombieWinPunishmentZombiePool'][0]['FuturePoolField'] =
+          true;
+      final encounters = jsonEncode(module.objData['Encounters']);
+      final level = PvzLevelFile(
+        objects: [
+          PvzObject(
+            aliases: ['LevelDefinition'],
+            objClass: 'LevelDefinition',
+            objData: LevelDefinitionData(modules: [_rtid]).toJson(),
+          ),
+          module,
+          PvzObject(
+            aliases: ['GladiatorRowConfig'],
+            objClass: 'UnrelatedObject',
+            objData: {},
+          ),
+        ],
+      );
+      final stock = GladiatorRowConfigRepository.config(
+        'DefaultGladiatorRowConfig',
+      )!;
+      var changes = 0;
+      await tester.pumpWidget(_app(_editor(level, changed: () => changes++)));
+      await tester.pumpAndSettle();
+      final config = gladiatorBaseConfigObject(level, module)!;
+      expect(config.aliases, ['GladiatorRowConfig1']);
+      expect(
+        module.objData['BaseConfig'],
+        'RTID(GladiatorRowConfig1@CurrentLevel)',
+      );
+      expect(config.objData['ArenaDuration'], 28.5);
+      expect(config.objData['PlantWinPlantfoodCount'], 4);
+      expect(config.objData['CagePopAnim'], stock['CagePopAnim']);
+      expect(
+        config.objData['ZombieWinPunishmentZombiePool'][0]['FuturePoolField'],
+        isTrue,
+      );
+      expect(jsonEncode(module.objData['Encounters']), encounters);
+      expect(module.objData['GameplayVersion'], 1);
+      expect(module.objData['FutureModuleField'], [1, 2, 3]);
+      for (final field
+          in GladiatorRowModulePropertiesData.optionDefaults.keys) {
+        expect((module.objData as Map).containsKey(field), isFalse);
+      }
+      expect(changes, 1);
+      final corrected = jsonEncode(level.toJson());
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_app(_editor(level, changed: () => changes++)));
+      await tester.pumpAndSettle();
+      expect(jsonEncode(level.toJson()), corrected);
+      expect(changes, 1);
+      expect(
+        GladiatorRowConfigRepository.config('DefaultGladiatorRowConfig'),
+        stock,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'editing inherited globals creates a complete local config only when needed',
+    (tester) async {
+      final level = _level(1);
+      final module = _runtimeModule(level);
+      level.objects.remove(gladiatorBaseConfigObject(level, module));
+      module.objData['BaseConfig'] =
+          'RTID(DefaultGladiatorRowConfig@PropertySheets)';
+      final stock = GladiatorRowConfigRepository.config(
+        'DefaultGladiatorRowConfig',
+      )!;
+      await tester.pumpWidget(_app(_editor(level)));
+      await tester.pumpAndSettle();
+      expect(gladiatorBaseConfigObject(level, module), isNull);
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('gladiator-custom-config')),
+            )
+            .value,
+        isFalse,
+      );
+      expect(
+        find.byKey(const ValueKey('gladiator-global-ArenaDuration')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('gladiator-add-punishment')),
+        findsNothing,
+      );
+      await _tap(tester, find.byKey(const ValueKey('gladiator-custom-config')));
+      final config = gladiatorBaseConfigObject(level, module)!;
+      expect(config.objData, stock);
+      await _enter(tester, 'global-ArenaDuration', '41');
+      expect(config.objData, {...stock, 'ArenaDuration': 41});
+      expect((module.objData as Map).containsKey('ArenaDuration'), isFalse);
+      expect((config.objData as Map).containsKey('Encounters'), isFalse);
+      expect(
+        GladiatorRowConfigRepository.config('DefaultGladiatorRowConfig'),
+        stock,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('disabling custom globals preserves their config and encounters', (
+    tester,
+  ) async {
+    final level = _level(1);
+    final module = _runtimeModule(level);
+    final config = gladiatorBaseConfigObject(level, module)!;
+    config.objData['ArenaDuration'] = 47.5;
+    config.objData['FutureConfigField'] = {'retained': true};
+    final saved = jsonEncode(config.objData);
+    final encounters = jsonEncode(module.objData['Encounters']);
+    final customRtid = module.objData['BaseConfig'];
+    // Shared configurations must remain available to the other runtime module.
+    level.objects.add(
+      PvzObject(
+        aliases: ['OtherGladiatorModule'],
+        objClass: _class,
+        objData: {'BaseConfig': customRtid, 'Encounters': []},
+      ),
+    );
+    await tester.pumpWidget(_app(_editor(level)));
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('gladiator-custom-config'));
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await _tap(tester, toggle);
+    expect(
+      module.objData['BaseConfig'],
+      GladiatorRowModulePropertiesData.defaultBaseConfig,
+    );
+    expect(jsonEncode(module.objData['Encounters']), encounters);
+    expect(level.objects, contains(config));
+    expect(jsonEncode(config.objData), saved);
+    expect(
+      find.byKey(const ValueKey('gladiator-global-ArenaDuration')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('gladiator-add-punishment')),
+      findsNothing,
+    );
+    expect(readGladiatorRowModuleData(level)!.option('ArenaDuration'), 35);
+    final objectCount = level.objects.length;
+    await _tap(tester, toggle);
+    expect(module.objData['BaseConfig'], customRtid);
+    expect(level.objects.length, objectCount);
+    expect(jsonEncode(config.objData), saved);
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey('gladiator-global-ArenaDuration')),
+          )
+          .controller!
+          .text,
+      '47.5',
+    );
+    expect(tester.takeException(), isNull);
   });
 
   for (final locale in ['zh', 'en', 'ru']) {
@@ -129,18 +356,18 @@ void main() {
       tester,
     ) async {
       final level = _level();
-      level.objects.last.objData['Encounters'] = [
+      _runtimeModule(level).objData['Encounters'] = [
         for (final wave in [2, 8, 12])
           GladiatorEncounterData(wave: wave).toJson(),
       ];
-      final original = jsonEncode(level.objects.last.objData);
+      final original = jsonEncode(_runtimeModule(level).objData);
       final l10n = lookupAppLocalizations(Locale(locale));
       final hint = find.byKey(const ValueKey('gladiator-duplicate-wave-hint'));
       await tester.pumpWidget(_app(_editor(level), locale: locale));
       await tester.pumpAndSettle();
       await _tap(tester, find.text(l10n.groupN(3)));
       expect(hint, findsNothing);
-      expect(jsonEncode(level.objects.last.objData), original);
+      expect(jsonEncode(_runtimeModule(level).objData), original);
 
       await _enter(tester, 'encounter-Wave', '2');
       expect(find.text(l10n.gladiatorDuplicateWaveHint(1)), findsOneWidget);
@@ -381,7 +608,7 @@ void main() {
       'imported GameplayVersion $version is preserved until explicitly switching to trophy mode',
       (tester) async {
         final level = _level(1);
-        final data = level.objects.last.objData as Map;
+        final data = _runtimeModule(level).objData as Map;
         if (version == null) {
           data.remove('GameplayVersion');
         } else {
@@ -398,7 +625,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.byType(GladiatorRowPreview), findsNothing);
-        expect(jsonEncode(level.objects.last.objData), original);
+        expect(jsonEncode(_runtimeModule(level).objData), original);
         await showPreview(tester, level);
         expect(find.byType(GladiatorRowPreview), findsNothing);
         Navigator.of(tester.element(find.byType(Dialog))).pop();
@@ -408,7 +635,7 @@ void main() {
           find.byKey(const ValueKey('gladiator-use-trophy-mode')),
         );
         expect(readGladiatorRowModuleData(level)!.usesTrophyMode, isTrue);
-        expect(level.objects.last.objData, {...data, 'GameplayVersion': 1});
+        expect(_runtimeModule(level).objData, {...data, 'GameplayVersion': 1});
         expect(find.byType(GladiatorRowPreview), findsOneWidget);
         expect(
           find.byKey(const ValueKey('gladiatorLegacyModeWarning')),
@@ -422,7 +649,11 @@ void main() {
   test(
     'editing preserves inheritance, additional fields and original resource groups',
     () {
-      final data = readGladiatorRowModuleData(_level())!;
+      final data = GladiatorRowModulePropertiesData.fromJson(
+        Map<String, dynamic>.from(
+          _fixtures().first['module']['objdata'] as Map,
+        ),
+      );
       data.values['FutureOption'] = {'value': 7};
       data.encounters.first.values['FutureEncounterOption'] = true;
       data.encounters.first.spawns.first.values['FutureSpawnOption'] = 3.5;
@@ -482,7 +713,7 @@ void main() {
         GladiatorPunishmentZombieData(zombieType: 'disabled_pool')
           ..values['Weight'] = 0,
       );
-      level.objects.last.objData = data.toJson();
+      _runtimeModule(level).objData = data.toJson();
       expect(
         ZombieDiscovery.discoverZombies(level, LevelParser.parseLevel(level)),
         {
@@ -555,13 +786,13 @@ void main() {
     'editor edits the selected wave, row, cage parameters and rewards without altering other groups',
     (tester) async {
       final level = _level(1);
-      final original = jsonEncode(level.objects.last.objData);
+      final original = jsonEncode(_runtimeModule(level).objData);
       var changes = 0;
       await tester.pumpWidget(
         _app(_editor(level, wave: 12, changed: () => changes++)),
       );
       await tester.pumpAndSettle();
-      expect(jsonEncode(level.objects.last.objData), original);
+      expect(jsonEncode(_runtimeModule(level).objData), original);
       expect(changes, 0);
       expect(
         tester
@@ -640,7 +871,7 @@ void main() {
       final level = PvzLevelFile(objects: []);
       await tester.pumpWidget(_app(_editor(level)));
       await tester.pumpAndSettle();
-      expect(level.objects.single.objClass, _class);
+      expect(_runtimeModule(level).objClass, _class);
       await _tap(
         tester,
         find.byKey(const ValueKey('addGridOverrideWaveGroup')),
@@ -658,9 +889,10 @@ void main() {
         'roman_shield_top',
       );
       expect(
-        level.objects.single.objData['ResourceGroupNames'],
+        _runtimeModule(level).objData['ResourceGroupNames'],
         contains('ZombieRomanTopShieldGroup'),
       );
+      await _tap(tester, find.byKey(const ValueKey('gladiator-custom-config')));
       await _tap(
         tester,
         find.byKey(const ValueKey('gladiator-add-punishment')),
@@ -674,7 +906,7 @@ void main() {
         'roman_healer',
       );
       expect(
-        level.objects.single.objData['ResourceGroupNames'],
+        _runtimeModule(level).objData['ResourceGroupNames'],
         contains('ZombieRomanHealerGroup'),
       );
       await _tap(
@@ -726,13 +958,14 @@ void main() {
       );
       expect(changes, changesBefore + 1);
       expect(
-        level.objects.single.objData['ResourceGroupNames'],
+        _runtimeModule(level).objData['ResourceGroupNames'],
         containsAll([
           'GladiatorRow',
           'ZombieRomanTopShieldGroup',
           'ZombieRomanHealerGroup',
         ]),
       );
+      await _tap(tester, find.byKey(const ValueKey('gladiator-custom-config')));
       await _tap(
         tester,
         find.byKey(const ValueKey('gladiator-add-punishment')),
@@ -778,7 +1011,7 @@ void main() {
                     waveCount: 14,
                     waves: List.generate(14, (_) => []),
                   ),
-                  objectMap: {'GladiatorRowModule': level.objects.last},
+                  objectMap: {'GladiatorRowModule': _runtimeModule(level)},
                 ),
                 onChanged: () {},
                 onEditEvent: (_, _) async {},

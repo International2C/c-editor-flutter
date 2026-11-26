@@ -164,6 +164,14 @@ class EventSelectionScreen extends StatefulWidget {
           return isTitle
               ? l10n.eventTitle_SpawnPumpkinScarecrowWaveActionProps
               : l10n.eventDesc_SpawnPumpkinScarecrowWaveActionProps;
+        case 'NewYearFireCrackerWaveActionProps':
+          return isTitle
+              ? l10n.eventTitle_NewYearFireCrackerWaveActionProps
+              : l10n.eventDesc_NewYearFireCrackerWaveActionProps;
+        case 'SummerFireworksWaveActionProps':
+          return isTitle
+              ? l10n.eventTitle_SummerFireworksWaveActionProps
+              : l10n.eventDesc_SummerFireworksWaveActionProps;
         case 'WaveActionZombieTentProps':
           return isTitle
               ? l10n.eventTitle_WaveActionZombieTentProps

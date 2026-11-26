@@ -491,6 +491,12 @@ class _GridItemSpawnEventScreenState extends State<GridItemSpawnEventScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   color: isValid ? null : theme.colorScheme.errorContainer,
                   child: ListTile(
+                    textColor: isValid
+                        ? null
+                        : theme.colorScheme.onErrorContainer,
+                    iconColor: isValid
+                        ? null
+                        : theme.colorScheme.onErrorContainer,
                     leading: PresetAwareGridItemIcon(
                       typeName: displayTypeName,
                       size: 40,
@@ -507,10 +513,17 @@ class _GridItemSpawnEventScreenState extends State<GridItemSpawnEventScreen> {
                     }()),
                     subtitle: Text(
                       displayTypeName,
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: isValid
+                            ? null
+                            : theme.colorScheme.onErrorContainer,
+                      ),
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete),
+                      color: isValid
+                          ? null
+                          : theme.colorScheme.onErrorContainer,
                       tooltip: l10n?.delete ?? 'Delete',
                       onPressed: () => _removeGridType(idx),
                     ),

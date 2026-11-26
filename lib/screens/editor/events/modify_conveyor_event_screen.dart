@@ -351,13 +351,18 @@ class _ModifyConveyorEventScreenState extends State<ModifyConveyorEventScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       children: [
-                        Icon(editorErrorIcon, color: theme.colorScheme.error),
+                        Icon(
+                          editorErrorIcon,
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             l10n?.modifyConveyorMissingModule ??
                                 'Level has no conveyor module. This event may not work.',
-                            style: TextStyle(color: theme.colorScheme.error),
+                            style: TextStyle(
+                              color: theme.colorScheme.onErrorContainer,
+                            ),
                           ),
                         ),
                       ],

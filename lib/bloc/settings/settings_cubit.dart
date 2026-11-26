@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:c_editor/utils/document_lang.dart';
 import 'package:c_editor/data/interface_menu_config.dart';
+import 'package:c_editor/plugins/plugin_preferences.dart' as plugin_preferences;
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,15 +22,26 @@ enum AutosaveTarget {
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
+  static const pluginAutosaveTargetsPreferenceKey =
+      plugin_preferences.pluginAutosaveTargetsPreferenceKey;
   static const promptForAliasOnCreatePreferenceKey =
       'prompt_for_alias_on_create';
   static const checkForUpdatesPreferenceKey = 'check_for_updates';
 
   SettingsCubit(this._prefs) : super(_initialState(_prefs)) {
+    _pluginCleanupSubscription = plugin_preferences.pluginPreferencePurges
+        .listen(forgetPluginPreferences);
     setDocumentLanguage(state.locale.languageCode);
   }
 
   final SharedPreferences _prefs;
+  late final StreamSubscription<String> _pluginCleanupSubscription;
+
+  @override
+  Future<void> close() async {
+    await _pluginCleanupSubscription.cancel();
+    await super.close();
+  }
 
   static SettingsState _initialState(SharedPreferences prefs) {
     final savedLocale = prefs.getString('locale');
@@ -74,6 +88,9 @@ class SettingsCubit extends Cubit<SettingsState> {
         for (final target in AutosaveTarget.values)
           if (prefs.getBool(target.preferenceKey) ?? false) target,
       }),
+      pluginAutosaveTargets: Set.unmodifiable(
+        prefs.getStringList(pluginAutosaveTargetsPreferenceKey) ?? const [],
+      ),
       promptForAliasOnCreate:
           prefs.getBool(promptForAliasOnCreatePreferenceKey) ?? false,
       checkForUpdates: prefs.getBool(checkForUpdatesPreferenceKey) ?? true,
@@ -116,6 +133,33 @@ class SettingsCubit extends Cubit<SettingsState> {
     emit(state.copyWith(autosaveTargets: Set.unmodifiable(targets)));
     for (final target in AutosaveTarget.values) {
       _prefs.setBool(target.preferenceKey, targets.contains(target));
+    }
+  }
+
+  void setPluginAutosaveTargets(Set<String> targets) {
+    emit(state.copyWith(pluginAutosaveTargets: Set.unmodifiable(targets)));
+    _prefs.setStringList(
+      pluginAutosaveTargetsPreferenceKey,
+      targets.toList()..sort(),
+    );
+  }
+
+  /// Refreshes live settings after an explicitly confirmed plugin uninstall.
+  void forgetPluginPreferences(String pluginId) {
+    setPluginAutosaveTargets(
+      plugin_preferences.withoutPluginAutosaveTargets(
+        state.pluginAutosaveTargets,
+        pluginId,
+      ),
+    );
+    for (final surface in InterfaceMenuSurface.values) {
+      setInterfaceMenuActions(
+        surface,
+        plugin_preferences.withoutPluginMenuActions(
+          state.interfaceMenuActionsFor(surface),
+          pluginId,
+        ),
+      );
     }
   }
 
@@ -163,6 +207,15 @@ class SettingsCubit extends Cubit<SettingsState> {
               action.id == id ? action.copyWith(placement: placement) : action,
         )
         .toList(growable: false);
+    if (!actions.any((action) => action.id == id) &&
+        surface == InterfaceMenuSurface.workspace &&
+        isPluginInterfaceMenuActionId(id)) {
+      setInterfaceMenuActions(surface, [
+        ...actions,
+        InterfaceMenuActionPreference(id: id, placement: placement),
+      ]);
+      return;
+    }
     setInterfaceMenuActions(surface, actions);
   }
 

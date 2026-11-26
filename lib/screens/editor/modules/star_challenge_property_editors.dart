@@ -311,8 +311,6 @@ class _ApplyZombieConditionsChallengeEditorState
 
   void _ensureDefaults() {
     _data.putIfAbsent('ConditionToInflict', () => <String>[]);
-    _data.putIfAbsent('IncludeBurnedToAsh', () => true);
-    _data.putIfAbsent('IncludeElectrified', () => true);
     _data.putIfAbsent('NumZombieConditionsToApply', () => 5);
   }
 
@@ -383,7 +381,7 @@ class _ApplyZombieConditionsChallengeEditorState
             _objClass,
             'IncludeBurnedToAsh',
           ),
-          value: _data['IncludeBurnedToAsh'] as bool? ?? true,
+          value: _data['IncludeBurnedToAsh'] == true,
           onChanged: (v) {
             setState(() {
               _data['IncludeBurnedToAsh'] = v;
@@ -397,7 +395,7 @@ class _ApplyZombieConditionsChallengeEditorState
             _objClass,
             'IncludeElectrified',
           ),
-          value: _data['IncludeElectrified'] as bool? ?? true,
+          value: _data['IncludeElectrified'] == true,
           onChanged: (v) {
             setState(() {
               _data['IncludeElectrified'] = v;

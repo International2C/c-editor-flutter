@@ -130,11 +130,47 @@ abstract class AppLocalizations {
   /// **'Speed-Up Tiles are covered by tiles placed by Underground Palace Pathways or Expedition Tiles and will not work. Do not use these modules together.'**
   String get speedUpTileCompatibilityWarning;
 
+  /// No description provided for @levelTestPackageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Due to changes to the game\'s compression format and resource loading system in version 4.2.9 and later, the original level testing mod feature can no longer function properly and is therefore no longer available.\nFor now, if you need to test levels, we recommend editing an already approved level on the official upload website, or replacing a level using a hot-update JSON file.'**
+  String get levelTestPackageUnavailable;
+
+  /// No description provided for @updateUnsavedLevelGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your level has unsaved changes. Save the level before updating.'**
+  String get updateUnsavedLevelGuidance;
+
+  /// No description provided for @updateUnsavedJsonGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your JSON has unsaved changes. Save the JSON before updating.'**
+  String get updateUnsavedJsonGuidance;
+
+  /// No description provided for @updateUnsavedPreviewGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your preview image has not been exported. Export any preview image you want to keep before updating.'**
+  String get updateUnsavedPreviewGuidance;
+
+  /// No description provided for @updatePreviewExportingGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'A preview image is being exported. Wait for the export to finish before updating.'**
+  String get updatePreviewExportingGuidance;
+
   /// No description provided for @updateSaveWorkGuidance.
   ///
   /// In en, this message translates to:
-  /// **'Automatic saving applies when leaving supported editors normally. Browser refresh or closure may skip it. Before updating, verify that your level and JSON are saved and all test packages and preview images have finished exporting. This dialog does not save or restart anything.'**
+  /// **'Automatic saving runs when you leave the corresponding editor normally.'**
   String get updateSaveWorkGuidance;
+
+  /// No description provided for @webUpdateAutosaveGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing or closing the page may skip automatic saving. Save the work listed above first.'**
+  String get webUpdateAutosaveGuidance;
 
   /// No description provided for @jsonDiscardEditsBody.
   ///
@@ -145,7 +181,7 @@ abstract class AppLocalizations {
   /// No description provided for @webUpdateSaveAndRefresh.
   ///
   /// In en, this message translates to:
-  /// **'A new version of the editor is available. Save your work, then refresh this page to load it.'**
+  /// **'Refresh this page to load the new editor version. This dialog will not refresh the page automatically.'**
   String get webUpdateSaveAndRefresh;
 
   /// No description provided for @error.
@@ -991,8 +1027,20 @@ abstract class AppLocalizations {
   /// No description provided for @pluginUninstallConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove {name} from this device?'**
+  /// **'Uninstall {name}?'**
   String pluginUninstallConfirm(String name);
+
+  /// No description provided for @pluginUninstallDataWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The plugin and its local settings, records, browsing positions and feature preferences will be deleted permanently.'**
+  String get pluginUninstallDataWarning;
+
+  /// No description provided for @pluginUninstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall failed: {error}'**
+  String pluginUninstallFailed(String error);
 
   /// No description provided for @pluginLoadError.
   ///
@@ -2464,6 +2512,18 @@ abstract class AppLocalizations {
   /// **'Custom lawn level template'**
   String get templateCustomLawnExample;
 
+  /// No description provided for @templateMummyMemoryExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Mummy Memory level template'**
+  String get templateMummyMemoryExample;
+
+  /// No description provided for @templateCannonsAwayExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannons Away level template'**
+  String get templateCannonsAwayExample;
+
   /// No description provided for @unsavedChanges.
   ///
   /// In en, this message translates to:
@@ -3403,7 +3463,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeModuleConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove this module? Local custom modules (@CurrentLevel) and their data will be deleted permanently.'**
+  /// **'Remove this module?'**
   String get removeModuleConfirm;
 
   /// No description provided for @confirmRemove.
@@ -4303,19 +4363,19 @@ abstract class AppLocalizations {
   /// No description provided for @conflictDesc_CowboyIntro.
   ///
   /// In en, this message translates to:
-  /// **'Not OK Corral conflicts with the Intro Animation module. Using them together will cause the zombie preview and transition effect at the start of the level to behave incorrectly.'**
+  /// **'Not OK Corral conflicts with intro modules. Using them together will cause the zombie preview and transition effect at the start of the level to behave incorrectly.'**
   String get conflictDesc_CowboyIntro;
 
   /// No description provided for @conflictDesc_SingleHandedIntro.
   ///
   /// In en, this message translates to:
-  /// **'All by Oneself conflicts with the Intro Animation module. Using them together will cause the transition effect at the start of the level to behave incorrectly.'**
+  /// **'All by Oneself conflicts with intro modules. Using them together will cause the transition effect at the start of the level to behave incorrectly.'**
   String get conflictDesc_SingleHandedIntro;
 
   /// No description provided for @conflictDesc_SingleHandedTutorialIntro.
   ///
   /// In en, this message translates to:
-  /// **'The All by Oneself Tutorial conflicts with the Intro Animation module. Using them together will cause the transition effect at the start of the level to behave incorrectly.'**
+  /// **'The All by Oneself Tutorial conflicts with intro modules. Using them together will cause the transition effect at the start of the level to behave incorrectly.'**
   String get conflictDesc_SingleHandedTutorialIntro;
 
   /// No description provided for @conflictDesc_EvilDaveZombieDrop.
@@ -4411,7 +4471,7 @@ abstract class AppLocalizations {
   /// No description provided for @conflictDesc_CamelMinigameIntro.
   ///
   /// In en, this message translates to:
-  /// **'Mummy Memory conflicts with the Standard Intro module. Using both causes abnormal transition effects at the start of the level.'**
+  /// **'Mummy Memory conflicts with intro modules. Using them together causes abnormal transition effects at the start of the level.'**
   String get conflictDesc_CamelMinigameIntro;
 
   /// No description provided for @targetZombieInWaveManagerWarningTitle.
@@ -5776,6 +5836,72 @@ abstract class AppLocalizations {
   /// **'Grid items existing on the lawn at the start'**
   String get moduleDesc_InitialGridItemProperties;
 
+  /// No description provided for @initialPlacementHelpCoordinatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid coordinates'**
+  String get initialPlacementHelpCoordinatesTitle;
+
+  /// No description provided for @initialPlantEntryHelpOverviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This module places plants on the lawn before the level starts. You can set each plant\'s level and whether it wears its primary costume.'**
+  String get initialPlantEntryHelpOverviewBody;
+
+  /// No description provided for @initialPlantEntryHelpCoordinatesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant positions are shown as grid coordinates. Multiple plants can be stacked in the same cell.'**
+  String get initialPlantEntryHelpCoordinatesBody;
+
+  /// No description provided for @initialZombieEntryHelpOverviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This module places zombies on the lawn before the level starts. In main story levels, it is commonly used to place frozen zombies in {world}.'**
+  String initialZombieEntryHelpOverviewBody(String world);
+
+  /// No description provided for @initialZombieEntryHelpCoordinatesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Zombie positions are shown as grid coordinates. Multiple zombies can be stacked in the same cell.'**
+  String get initialZombieEntryHelpCoordinatesBody;
+
+  /// No description provided for @initialZombieEntryHelpConditionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset state'**
+  String get initialZombieEntryHelpConditionTitle;
+
+  /// No description provided for @initialZombieEntryHelpConditionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets the zombies\' initial state. Without a state that restricts movement, such as frozen or stunned, zombies may move too early and cause the level to fail. Enable Manual input to enter a standard state codename.'**
+  String get initialZombieEntryHelpConditionBody;
+
+  /// No description provided for @initialGridItemEntryHelpOverviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Places gravestones and other grid items on the lawn when the level starts.'**
+  String get initialGridItemEntryHelpOverviewBody;
+
+  /// No description provided for @initialGridItemEntryHelpCoordinatesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid item positions are shown as grid coordinates. Multiple grid items can be stacked in the same cell.'**
+  String get initialGridItemEntryHelpCoordinatesBody;
+
+  /// No description provided for @initialGridItemEntryHelpLilyPadsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lily Pad placement'**
+  String get initialGridItemEntryHelpLilyPadsTitle;
+
+  /// No description provided for @initialGridItemEntryHelpLilyPadsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial Lily Pads in {world} are usually placed with the Preset Grid Items module.'**
+  String initialGridItemEntryHelpLilyPadsBody(String world);
+
   /// No description provided for @moduleTitle_ProtectThePlantChallengeProperties.
   ///
   /// In en, this message translates to:
@@ -6373,7 +6499,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventDesc_WaveActionZombieTentProps.
   ///
   /// In en, this message translates to:
-  /// **'Spawns zombie tents at set positions and configure the zombies they summon'**
+  /// **'Spawns zombie tents at specified positions and configures their parameters'**
   String get eventDesc_WaveActionZombieTentProps;
 
   /// No description provided for @eventTitle_SpawnGravestonesWaveActionProps.
@@ -7773,6 +7899,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The number of waves a dinosaur remains on the lawn. The dinosaur will leave after staying for the specified number of waves or after interacting with a certain number of zombies. When set to 0, there is no wave limit, and the dinosaur will leave after completing its interactions by default.'**
   String get eventHelpDinoWaveDuration;
+
+  /// No description provided for @unknownModuleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown module'**
+  String get unknownModuleName;
+
+  /// No description provided for @unknownModuleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This module type is not yet recognized by the editor.'**
+  String get unknownModuleDescription;
 
   /// No description provided for @unknownModuleTitle.
   ///
@@ -13446,7 +13584,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardCauldronHelpUsage.
   ///
   /// In en, this message translates to:
-  /// **'Click an empty cell to place a Wizard Cauldron, with at most one cauldron per cell.\nAfter placing a cauldron, you can customize its health, boiling time after Plant Food, explosion damage to plants and zombies, venom duration, and venom damage per second.'**
+  /// **'Click an empty cell to place a Wizard Cauldron. Use Continue adding to place multiple cauldrons in the same cell.\nAfter placing a cauldron, you can customize its health, boiling time after Plant Food, explosion damage to plants and zombies, venom duration, and venom damage per second.'**
   String get wizardCauldronHelpUsage;
 
   /// No description provided for @wizardCauldronPositions.
@@ -13896,7 +14034,7 @@ abstract class AppLocalizations {
   /// No description provided for @seeingStarsCompatibilityWarningTitle.
   ///
   /// In en, this message translates to:
-  /// **'Module compatibility warning'**
+  /// **'Module logic conflict'**
   String get seeingStarsCompatibilityWarningTitle;
 
   /// No description provided for @seeingStarsCompatibilityWarning.
@@ -16374,7 +16512,7 @@ abstract class AppLocalizations {
   /// No description provided for @waveGeneratorWaveSpawnTimeHint.
   ///
   /// In en, this message translates to:
-  /// **'The minimum wait between the previous wave’s spawns and this wave’s spawns. Only applies with Rise from Ground (IsRiseFromGroundMode) enabled. After the previous wave finishes spawning, the game starts a countdown using this wave’s delay. This wave spawns when the countdown ends.\nIf WaitUntilAllZombiesDie is also enabled, both conditions must be met. A Spacetime Black Hole at the end of the previous wave overrides this delay; the next spawning steps begin about 8 seconds after the black hole triggers.'**
+  /// **'The minimum wait between the previous wave’s spawns and this wave’s spawns. Only applies with Rise from Ground (IsRiseFromGroundMode) enabled. After the previous wave finishes spawning, the game starts a countdown using this wave’s delay. This wave spawns when the countdown ends.\nIf WaitUntilAllZombiesDie is also enabled, both conditions must be met. A Black Hole at the end of the previous wave overrides this delay; the next spawning steps begin about 8 seconds after the black hole triggers.'**
   String get waveGeneratorWaveSpawnTimeHint;
 
   /// No description provided for @waveGeneratorZombieTargetValidTime.
@@ -16560,13 +16698,13 @@ abstract class AppLocalizations {
   /// No description provided for @waveGeneratorBlackHoleFieldHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter a column count to summon a spacetime black hole at the end of this wave and pull all plants to the right.\nThe black hole appears only when this is not the level\'s final wave and Wait until all zombies from the previous wave are defeated before spawning this wave (WaitUntilAllZombiesDie) is enabled.'**
+  /// **'Enter a column count to summon a Black Hole at the end of this wave and pull all plants to the right.\nThe Black Hole appears only when this is not the level\'s final wave and Wait until all zombies from the previous wave are defeated before spawning this wave (WaitUntilAllZombiesDie) is enabled.'**
   String get waveGeneratorBlackHoleFieldHint;
 
   /// No description provided for @waveGeneratorBlackHoleWaveHint.
   ///
   /// In en, this message translates to:
-  /// **'A spacetime black hole appears at the end of this wave and pulls plants {cols} columns to the right'**
+  /// **'A Black Hole appears at the end of this wave and pulls plants {cols} columns to the right'**
   String waveGeneratorBlackHoleWaveHint(int cols);
 
   /// No description provided for @waveGeneratorCurrentPool.
@@ -16740,7 +16878,7 @@ abstract class AppLocalizations {
   /// No description provided for @waveGeneratorWaveSettingsBlackHoleSummary.
   ///
   /// In en, this message translates to:
-  /// **'Spacetime black hole · {cols} columns'**
+  /// **'Black Hole · {cols} columns'**
   String waveGeneratorWaveSettingsBlackHoleSummary(int cols);
 
   /// No description provided for @waveGeneratorExpectationTapHint.
@@ -17738,6 +17876,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Global duel, reward and penalty settings'**
   String get gladiatorSettings;
+
+  /// No description provided for @gladiatorDefaultConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: system default (DefaultGladiatorRowConfig@PropertySheets)'**
+  String get gladiatorDefaultConfig;
 
   /// No description provided for @gladiatorArenaDuration.
   ///
@@ -19026,8 +19170,853 @@ abstract class AppLocalizations {
   /// No description provided for @startupPluginResources.
   ///
   /// In en, this message translates to:
-  /// **'Plugin resources {completed}/{total}'**
+  /// **'Built-in plugin resources {completed}/{total}'**
   String startupPluginResources(int completed, int total);
+
+  /// No description provided for @moduleTitle_TimeEnergyModuleProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Spacetime Energy'**
+  String get moduleTitle_TimeEnergyModuleProperties;
+
+  /// No description provided for @moduleDesc_TimeEnergyModuleProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Triggers special events when Spacetime Energy falls to a specified value'**
+  String get moduleDesc_TimeEnergyModuleProperties;
+
+  /// No description provided for @timeEnergyValueMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum Spacetime Energy (TimeEnergyValueMax)'**
+  String get timeEnergyValueMax;
+
+  /// No description provided for @timeEnergyTriggers.
+  ///
+  /// In en, this message translates to:
+  /// **'Special events (TimeEnergyTriggers)'**
+  String get timeEnergyTriggers;
+
+  /// No description provided for @timeEnergyAddTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Add special event'**
+  String get timeEnergyAddTrigger;
+
+  /// No description provided for @timeEnergyTriggerWormhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Wormhole'**
+  String get timeEnergyTriggerWormhole;
+
+  /// No description provided for @timeEnergyTriggerPortal.
+  ///
+  /// In en, this message translates to:
+  /// **'Spacetime Portal'**
+  String get timeEnergyTriggerPortal;
+
+  /// No description provided for @timeEnergyTriggerBlackhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Black Hole'**
+  String get timeEnergyTriggerBlackhole;
+
+  /// No description provided for @timeEnergyTriggerCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Trigger interval (Cooldown; seconds)'**
+  String get timeEnergyTriggerCooldown;
+
+  /// No description provided for @timeEnergyTriggerRangeMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum trigger range (TriggerRange.Min)'**
+  String get timeEnergyTriggerRangeMin;
+
+  /// No description provided for @timeEnergyTriggerRangeMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum trigger range (TriggerRange.Max)'**
+  String get timeEnergyTriggerRangeMax;
+
+  /// No description provided for @timeEnergyRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter values from 0 to 1. The minimum must not exceed the maximum.'**
+  String get timeEnergyRangeError;
+
+  /// No description provided for @timeEnergyWormholePropertyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wormholes have no customizable parameters (WormHoleProperty).'**
+  String get timeEnergyWormholePropertyHint;
+
+  /// No description provided for @timeEnergyPortalPositions.
+  ///
+  /// In en, this message translates to:
+  /// **'Spacetime Portal positions (PortalPos)'**
+  String get timeEnergyPortalPositions;
+
+  /// No description provided for @timeEnergyBlackholeDragColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns to move plants (ColNumsPlantIsDrag)'**
+  String get timeEnergyBlackholeDragColumns;
+
+  /// No description provided for @timeEnergyUnknownTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown event'**
+  String get timeEnergyUnknownTrigger;
+
+  /// No description provided for @timeEnergyHelpOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds a Spacetime Energy bar to the level, commonly used in Memory Lane. Spacetime Energy steadily decreases during play. Special events can trigger when it enters a specified range.\nThree types of special events are available: Wormhole, Spacetime Portal, and Black Hole. A Wormhole teleports plants or zombies to random positions; a Spacetime Portal spawns a specified type of special zombie; a Black Hole forcibly moves all plants forward.'**
+  String get timeEnergyHelpOverview;
+
+  /// No description provided for @timeEnergyHelpParametersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter Description'**
+  String get timeEnergyHelpParametersTitle;
+
+  /// No description provided for @timeEnergyHelpParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum Spacetime Energy (TimeEnergyValueMax) is both the initial amount at the start of the level and the cap when energy is restored. The number to the left of the bar is calculated as min(99, floor(current energy ÷ maximum energy × 100)). With a maximum of 300, 300 displays 99, 240 displays 80, and 2 displays 00. Each displayed point takes about 3 seconds of game time to decrease.\nTriggerRange sets the energy range for each event as a fraction of the maximum, including both endpoints. For example, 0.7–0.8 means 70%–80%. An event can trigger only while energy is in its range and the trigger interval has elapsed.\nCooldown determines how long the entire module waits after an event before it can trigger another. If multiple events match the current energy range, the event listed first takes priority, and the interval configured for that event starts the next waiting period.'**
+  String get timeEnergyHelpParameters;
+
+  /// No description provided for @timeEnergyHelpEndConditionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End Conditions'**
+  String get timeEnergyHelpEndConditionTitle;
+
+  /// No description provided for @timeEnergyHelpEndCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'When Spacetime Energy runs out, the level is lost and a \"Spacetime Energy depleted\" results screen appears. When using the Courtyard module, leaving this results screen automatically restarts the level.'**
+  String get timeEnergyHelpEndCondition;
+
+  /// No description provided for @timeEnergyHelpTipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Friendly Reminder'**
+  String get timeEnergyHelpTipsTitle;
+
+  /// No description provided for @timeEnergyHelpTips.
+  ///
+  /// In en, this message translates to:
+  /// **'At some resolutions, the Spacetime Energy bar may overlap the level progress bar or Creative Courtyard toolbar. This does not affect functionality, but may affect the overall look of the level.\nEach Spacetime Plant Food restores energy equal to 5% of the maximum. However, this effect relies on the Memory Lane Results module, which is incompatible with the Courtyard module, so Spacetime Plant Food cannot restore energy in Creative Courtyard.'**
+  String get timeEnergyHelpTips;
+
+  /// No description provided for @eventTitle_NewYearFireCrackerWaveActionProps.
+  ///
+  /// In en, this message translates to:
+  /// **'Firecracker Spawn'**
+  String get eventTitle_NewYearFireCrackerWaveActionProps;
+
+  /// No description provided for @eventDesc_NewYearFireCrackerWaveActionProps.
+  ///
+  /// In en, this message translates to:
+  /// **'Spawns Spring Firecrackers at specified positions and configures their parameters'**
+  String get eventDesc_NewYearFireCrackerWaveActionProps;
+
+  /// No description provided for @eventTitle_SummerFireworksWaveActionProps.
+  ///
+  /// In en, this message translates to:
+  /// **'Firework Spawn'**
+  String get eventTitle_SummerFireworksWaveActionProps;
+
+  /// No description provided for @eventDesc_SummerFireworksWaveActionProps.
+  ///
+  /// In en, this message translates to:
+  /// **'Spawns Summertime Fireworks at specified positions and configures their parameters'**
+  String get eventDesc_SummerFireworksWaveActionProps;
+
+  /// No description provided for @springFirecrackersHelpOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'An event commonly used in Memory Lane. Spring Firecrackers fall from the sky and are forcibly placed on specified tiles. Fire attacks, or sharing a tile with certain fire zombies such as Explorer Zombie, Kongfu Torch Zombie, Monk Torch Zombie, and Lion Dancer Zombie, ignite their fuses. After a short time, they explode and damage plants, zombies, and grid items in the surrounding 3×3 area. Some freezing, chilling, and water effects can extinguish the fuse, which can then be lit again.\nA firecracker\'s explosion is also a fire attack, so it can ignite other firecrackers within that 3×3 area and cause chain explosions.'**
+  String get springFirecrackersHelpOverview;
+
+  /// No description provided for @summertimeFireworksHelpOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'An event commonly used in Memory Lane. Summertime Fireworks fall from the sky and are forcibly placed on specified tiles. Fire attacks, or sharing a tile with certain fire zombies such as Explorer Zombie, Kongfu Torch Zombie, Monk Torch Zombie, and Lion Dancer Zombie, ignite the fireworks. After a short time, they explode and damage plants, zombies, and grid items in the surrounding 3×3 area. Some freezing, chilling, and water effects can extinguish the fireworks, which can then be lit again.\nA firework\'s explosion is also a fire attack, so it can ignite other fireworks within that 3×3 area and cause chain explosions.'**
+  String get summertimeFireworksHelpOverview;
+
+  /// No description provided for @fireworkHelpParametersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use'**
+  String get fireworkHelpParametersTitle;
+
+  /// No description provided for @fireworkHelpParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an empty tile to place an item. Multiple items can share a tile, each with its own hitpoints and explosion damage.\nWhen editing JSON manually, Column and Row both start at 1. For example, \"Column\": 9 means the ninth column.'**
+  String get fireworkHelpParameters;
+
+  /// No description provided for @fireworkExplosionDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Explosion damage (ExplodeDamageAmount)'**
+  String get fireworkExplosionDamage;
+
+  /// No description provided for @continueAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue adding'**
+  String get continueAdding;
+
+  /// No description provided for @timeEnergyTrajectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy Timeline'**
+  String get timeEnergyTrajectory;
+
+  /// No description provided for @timeEnergyTrajectoryAssumptions.
+  ///
+  /// In en, this message translates to:
+  /// **'The energy curve starts at full energy and estimates a natural drain of 1 energy point per second, using game time.\nThe game continuously checks event conditions. An event can trigger whenever the current energy is within its specified range and the time since the last event exceeds its configured interval; energy does not need to reach a range endpoint. All events share one interval timer. When multiple events qualify, the event higher in the list takes priority. Energy depletion is checked for defeat before events are triggered.\nThe preview estimates results using different frequencies for checking trigger conditions. When an event interval ends very close to the moment energy reaches the lower limit of a trigger range, small differences in check timing can change whether an event triggers, affecting the number and order of later events. Dots and remaining interval times show only one estimate; actual gameplay may differ.\nThe preview excludes energy restored by Spacetime Plant Food and any additional energy consumption.'**
+  String get timeEnergyTrajectoryAssumptions;
+
+  /// No description provided for @timeEnergyDrainRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Base drain: 1 energy per second'**
+  String get timeEnergyDrainRate;
+
+  /// No description provided for @timeEnergyDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy depleted after {seconds} seconds'**
+  String timeEnergyDuration(String seconds);
+
+  /// No description provided for @timeEnergyPercentStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Each 1% of energy lasts about {seconds} seconds'**
+  String timeEnergyPercentStep(String seconds);
+
+  /// No description provided for @timeEnergyCurrentEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Theoretical energy: {value}; theoretical display: {hud}'**
+  String timeEnergyCurrentEnergy(String value, String hud);
+
+  /// No description provided for @timeEnergyElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} seconds'**
+  String timeEnergyElapsed(String seconds);
+
+  /// No description provided for @timeEnergyTrajectoryEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Theoretical energy consumption'**
+  String get timeEnergyTrajectoryEnergy;
+
+  /// No description provided for @timeEnergyTrajectoryEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Timeline'**
+  String get timeEnergyTrajectoryEvents;
+
+  /// No description provided for @timeEnergyTrajectoryWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Eligible at {start}–{end} seconds ({min}%–{max}% energy, endpoints included)'**
+  String timeEnergyTrajectoryWindow(
+    String start,
+    String end,
+    String min,
+    String max,
+  );
+
+  /// No description provided for @timeEnergyTrajectoryCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Trigger interval: {seconds} seconds'**
+  String timeEnergyTrajectoryCooldown(String seconds);
+
+  /// No description provided for @timeEnergyTrajectoryFires.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated activations: {count}'**
+  String timeEnergyTrajectoryFires(int count);
+
+  /// No description provided for @timeEnergyTrajectoryNoFires.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated activations: 0'**
+  String get timeEnergyTrajectoryNoFires;
+
+  /// No description provided for @timeEnergyTrajectoryVariableFires.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated activations: {min}–{max}'**
+  String timeEnergyTrajectoryVariableFires(int min, int max);
+
+  /// No description provided for @timeEnergyTrajectoryExampleTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated activation times: {times}'**
+  String timeEnergyTrajectoryExampleTimes(String times);
+
+  /// No description provided for @timeEnergyTrajectoryZeroCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'An event has a zero trigger interval, so its activation count depends on the game\'s frame rate. Only eligible ranges are shown.'**
+  String get timeEnergyTrajectoryZeroCooldown;
+
+  /// No description provided for @timeEnergyTrajectoryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown events or invalid parameters are present. Only valid ranges are shown; activation times are not predicted.'**
+  String get timeEnergyTrajectoryInvalid;
+
+  /// No description provided for @timeEnergyTrajectoryTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'The preview computation limit was reached. Later activations were not calculated; only eligible ranges are shown.'**
+  String get timeEnergyTrajectoryTruncated;
+
+  /// No description provided for @timeEnergyTrajectoryReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Trigger interval has ended'**
+  String get timeEnergyTrajectoryReady;
+
+  /// No description provided for @timeEnergyTrajectoryCooling.
+  ///
+  /// In en, this message translates to:
+  /// **'Trigger interval remaining: {seconds} seconds'**
+  String timeEnergyTrajectoryCooling(String seconds);
+
+  /// No description provided for @timeEnergyTrajectoryDepleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy depleted: level failed'**
+  String get timeEnergyTrajectoryDepleted;
+
+  /// No description provided for @timeEnergyTrajectoryCursorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the slider to inspect energy and the trigger interval at any time.'**
+  String get timeEnergyTrajectoryCursorHint;
+
+  /// No description provided for @timeEnergyTrajectoryLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Bands show theoretical eligible ranges with natural energy drain. Dots show estimated activations on the reference trajectory, and the vertical line marks the selected time. Boundary-sensitive events may change count or order with update timing.'**
+  String get timeEnergyTrajectoryLegend;
+
+  /// No description provided for @timeEnergyTrajectoryInvalidMaximum.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the maximum energy to a value greater than 0 first.'**
+  String get timeEnergyTrajectoryInvalidMaximum;
+
+  /// No description provided for @viewTimeEnergyTrajectory.
+  ///
+  /// In en, this message translates to:
+  /// **'View Energy Timeline'**
+  String get viewTimeEnergyTrajectory;
+
+  /// No description provided for @timeEnergyTrajectoryHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy Timeline section guide'**
+  String get timeEnergyTrajectoryHelpTitle;
+
+  /// No description provided for @timeEnergyTrajectoryAssumptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation method'**
+  String get timeEnergyTrajectoryAssumptionsTitle;
+
+  /// No description provided for @timeEnergyTrajectoryLegendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Legend'**
+  String get timeEnergyTrajectoryLegendTitle;
+
+  /// No description provided for @removeModuleRelatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove module and related data?'**
+  String get removeModuleRelatedTitle;
+
+  /// No description provided for @removeModuleRelatedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This module also uses the local objects below. Delete them as well? Deleted data cannot be restored. Shared objects that are still referenced elsewhere will be kept.'**
+  String get removeModuleRelatedConfirm;
+
+  /// No description provided for @removeModuleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove module only'**
+  String get removeModuleOnly;
+
+  /// No description provided for @removeModuleAndRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete related data too'**
+  String get removeModuleAndRelated;
+
+  /// No description provided for @moduleTitle_CannonMinigameProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannons Away'**
+  String get moduleTitle_CannonMinigameProperties;
+
+  /// No description provided for @moduleDesc_CannonMinigameProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Bombard zombies moving along special paths and reach the target score'**
+  String get moduleDesc_CannonMinigameProperties;
+
+  /// No description provided for @moduleTitle_PirateCannonTutorialProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannons Away Tutorial'**
+  String get moduleTitle_PirateCannonTutorialProperties;
+
+  /// No description provided for @moduleDesc_PirateCannonTutorialProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Demonstrates the basics of Cannons Away before the level starts'**
+  String get moduleDesc_PirateCannonTutorialProperties;
+
+  /// No description provided for @cannonHelpOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'A minigame exclusive to Pirate Seas. Fire the Coconut Cannon in the appropriate row according to where zombies are clustered. Defeating zombies earns points. The level is won once the target score is reached and no zombies remain on screen.'**
+  String get cannonHelpOverview;
+
+  /// No description provided for @cannonHelpKillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill configuration'**
+  String get cannonHelpKillsTitle;
+
+  /// No description provided for @cannonHelpKills.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure the score multiplier, sound, and caption color and text for defeating a specified number of zombies in one shot. These points are calculated separately from points earned through the Scoring Module and do not count toward score challenges.\nPoints are converted into coins when the level ends. The minimum and maximum coin rewards are configurable, but collecting these coins has no effect when using the Creative Courtyard Module.'**
+  String get cannonHelpKills;
+
+  /// No description provided for @cannonHelpPlantsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant behavior'**
+  String get cannonHelpPlantsTitle;
+
+  /// No description provided for @cannonHelpPlants.
+  ///
+  /// In en, this message translates to:
+  /// **'The module forces Coconut Cannons to appear in column 2 of the selected rows. Preset plants and special terrain such as tunnels can override them, so take care when configuring the level. Zombies defeated by other plants also award points.'**
+  String get cannonHelpPlants;
+
+  /// No description provided for @cannonHelpZombiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zombie behavior'**
+  String get cannonHelpZombiesTitle;
+
+  /// No description provided for @cannonHelpZombies.
+  ///
+  /// In en, this message translates to:
+  /// **'Zombies enter along predefined paths, circle for a while, and then fly off screen without eating brains. The level therefore does not need the Loss Condition module.\nThe spawning row determines the path. There are at most five paths, one per row. On 6-row lawns with Underwater World appearances, such as 20,000 Leagues Under the Sea or Atlantis, zombies assigned to row 6 appear from row 1.\nThe final path point does not have to be at the edge of the lawn. After reaching it, zombies continue in a straight line in the direction of the final path segment.\nSpawning behavior that would bypass these paths, such as ground spawning or zombies summoning other zombies, still causes zombies to enter from off screen along the predefined paths.\nMovement speed transitions smoothly from BaseMovementRate to SlowdownMovementRate and is unaffected by chilling, freezing, or knockback. If the distance between zombies along a path is smaller than BufferDistance, the trailing zombie stops until the one ahead moves far enough away.\nZombies can use abilities unrelated to their movement paths and interact with plants and grid items. Some behavior, such as being knocked off the predefined exit path by a rolling-rock trap, may crash the level. Configure these interactions carefully.'**
+  String get cannonHelpZombies;
+
+  /// No description provided for @cannonHelpTipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips'**
+  String get cannonHelpTipsTitle;
+
+  /// No description provided for @cannonHelpTips.
+  ///
+  /// In en, this message translates to:
+  /// **'This module disables the shovel and Power Ups, and hides the sun counter and Plant Food meter by default.\nIn the current version, it is incompatible with modules such as Wave Generator, Zomboss Mech Battle, and Non-mech Zomboss Battle. Using them together may cause a loss or even a crash. Use them with caution.'**
+  String get cannonHelpTips;
+
+  /// No description provided for @cannonTutorialHelpOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'The dedicated intro module for Cannons Away displays Crazy Dave dialogue, a Coconut Cannon practice shot, and the prompts before the real battle. It must be used with the Cannons Away module.'**
+  String get cannonTutorialHelpOverview;
+
+  /// No description provided for @cannonTutorialHelpFlowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tutorial sequence'**
+  String get cannonTutorialHelpFlowTitle;
+
+  /// No description provided for @cannonTutorialHelpFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'The module creates a Coconut Cannon at row 3, column 2 and a Seagull Zombie in row 3. Defeating any zombie on the board during the tutorial counts as completing the practice shot. Other modules that spawn or defeat zombies during this time may therefore disrupt the tutorial. Once practice is complete, all plants on the board, including preset plants, are cleared before the level begins.'**
+  String get cannonTutorialHelpFlow;
+
+  /// No description provided for @cannonTutorialHelpTipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage tips'**
+  String get cannonTutorialHelpTipsTitle;
+
+  /// No description provided for @cannonTutorialHelpTips.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this as the only intro module in the level. Adding other intro modules, such as Intro Animation, at the same time may crash the level.'**
+  String get cannonTutorialHelpTips;
+
+  /// No description provided for @cannonBaseMovementRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Base movement speed'**
+  String get cannonBaseMovementRate;
+
+  /// No description provided for @cannonSlowdownMovementRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Final movement speed'**
+  String get cannonSlowdownMovementRate;
+
+  /// No description provided for @cannonBufferDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Spacing along the path'**
+  String get cannonBufferDistance;
+
+  /// No description provided for @cannonBaseZombieKillScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Base points per zombie'**
+  String get cannonBaseZombieKillScore;
+
+  /// No description provided for @cannonMinScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Target score'**
+  String get cannonMinScore;
+
+  /// No description provided for @cannonMinRewardGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum coin reward'**
+  String get cannonMinRewardGold;
+
+  /// No description provided for @cannonMaxRewardGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum coin reward'**
+  String get cannonMaxRewardGold;
+
+  /// No description provided for @cannonLanes.
+  ///
+  /// In en, this message translates to:
+  /// **'Zombie movement paths'**
+  String get cannonLanes;
+
+  /// No description provided for @cannonLane.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {index} path'**
+  String cannonLane(int index);
+
+  /// No description provided for @cannonLaneGridHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an empty area to add a path point, or an existing path point to delete it. Drag a path point card by its = handle to change the order. Add more path points for finer control over zombie movement.'**
+  String get cannonLaneGridHint;
+
+  /// No description provided for @cannonAddLane.
+  ///
+  /// In en, this message translates to:
+  /// **'Add path'**
+  String get cannonAddLane;
+
+  /// No description provided for @cannonAddPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add path point'**
+  String get cannonAddPoint;
+
+  /// No description provided for @cannonPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Path point {index}'**
+  String cannonPoint(int index);
+
+  /// No description provided for @cannonRowHasCannon.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows with Coconut Cannons'**
+  String get cannonRowHasCannon;
+
+  /// No description provided for @cannonComboBrackets.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill configuration'**
+  String get cannonComboBrackets;
+
+  /// No description provided for @cannonAddCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add kill configuration'**
+  String get cannonAddCombo;
+
+  /// No description provided for @cannonZombiesKilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Zombies defeated in one shot'**
+  String get cannonZombiesKilled;
+
+  /// No description provided for @cannonScoreMultiplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Score multiplier'**
+  String get cannonScoreMultiplier;
+
+  /// No description provided for @cannonAudioCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill sound'**
+  String get cannonAudioCue;
+
+  /// No description provided for @cannonMessageColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption color'**
+  String get cannonMessageColor;
+
+  /// No description provided for @cannonExclamations.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill captions'**
+  String get cannonExclamations;
+
+  /// No description provided for @cannonAddExclamation.
+  ///
+  /// In en, this message translates to:
+  /// **'Add caption'**
+  String get cannonAddExclamation;
+
+  /// No description provided for @cannonNoChineseInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese input is not supported'**
+  String get cannonNoChineseInput;
+
+  /// No description provided for @cannonShowTutorial.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tutorial'**
+  String get cannonShowTutorial;
+
+  /// No description provided for @cannonColorPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption preview'**
+  String get cannonColorPreview;
+
+  /// No description provided for @cannonWaveGeneratorWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Module compatibility notice'**
+  String get cannonWaveGeneratorWarningTitle;
+
+  /// No description provided for @cannonWaveGeneratorWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannons Away is incompatible with Wave Generator. Using them together may end the level early and cause a loss because the score is too low.'**
+  String get cannonWaveGeneratorWarning;
+
+  /// No description provided for @cannonTutorialIntroWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Module logic conflict'**
+  String get cannonTutorialIntroWarningTitle;
+
+  /// No description provided for @cannonTutorialIntroWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Cannons Away Tutorial as the only intro module in the level. Combining it with other intro modules, such as Intro Animation, may crash the level.'**
+  String get cannonTutorialIntroWarning;
+
+  /// No description provided for @cannonColorAlpha.
+  ///
+  /// In en, this message translates to:
+  /// **'Alpha'**
+  String get cannonColorAlpha;
+
+  /// No description provided for @cannonColorRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get cannonColorRed;
+
+  /// No description provided for @cannonColorGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get cannonColorGreen;
+
+  /// No description provided for @cannonColorBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get cannonColorBlue;
+
+  /// No description provided for @cannonPlayfield.
+  ///
+  /// In en, this message translates to:
+  /// **'Plantable lawn (standard board)'**
+  String get cannonPlayfield;
+
+  /// No description provided for @cannonChooseColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color picker'**
+  String get cannonChooseColor;
+
+  /// No description provided for @cannonExclamationAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'This caption has already been added'**
+  String get cannonExclamationAlreadyAdded;
+
+  /// No description provided for @cannonDeletePoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete path point'**
+  String get cannonDeletePoint;
+
+  /// No description provided for @cannonDeleteCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete kill configuration'**
+  String get cannonDeleteCombo;
+
+  /// No description provided for @cannonChineseExclamationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese text was detected in kill captions. The game will crash when these captions are triggered. Use text without Chinese characters or select a preset caption.'**
+  String get cannonChineseExclamationWarning;
+
+  /// No description provided for @cannonEmptyExclamationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'A kill configuration has no kill captions. The game will crash when that configuration triggers a caption. Add at least one caption.'**
+  String get cannonEmptyExclamationWarning;
+
+  /// No description provided for @cannonMechBossWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannons Away is incompatible with Zomboss Mech Battle. Using them together prevents the level from ending properly and may crash the game.'**
+  String get cannonMechBossWarning;
+
+  /// No description provided for @cannonNonMechBossWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannons Away is incompatible with Non-mech Zomboss Battle. Using them together crashes the game.'**
+  String get cannonNonMechBossWarning;
+
+  /// No description provided for @localObjectWaveContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Wave container'**
+  String get localObjectWaveContainer;
+
+  /// No description provided for @localObjectMoldLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Mold layout'**
+  String get localObjectMoldLayout;
+
+  /// No description provided for @localObjectGladiatorConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Gladiatorial Row global configuration'**
+  String get localObjectGladiatorConfig;
+
+  /// No description provided for @oakTrainNonMechBossWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Oak Archery is incompatible with Non-mech Zomboss Battle. Using them together crashes the game.'**
+  String get oakTrainNonMechBossWarning;
+
+  /// No description provided for @seeingStarsMissingWaveContainerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing wave container'**
+  String get seeingStarsMissingWaveContainerTitle;
+
+  /// No description provided for @seeingStarsMissingWaveContainerWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Seeing Stars requires a wave container to work properly. Add the Wave Manager or Escalation Spawning module, then create a wave container.'**
+  String get seeingStarsMissingWaveContainerWarning;
+
+  /// No description provided for @seeingStarsLoopOutOfRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop wave out of range'**
+  String get seeingStarsLoopOutOfRangeTitle;
+
+  /// No description provided for @seeingStarsLoopOutOfRangeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The loop wave configured in Seeing Stars is outside the total wave range of the current level and may crash the game. Increase the total number of waves or adjust the loop wave setting.'**
+  String get seeingStarsLoopOutOfRangeWarning;
+
+  /// No description provided for @qigongMissingArmrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing Weapon Stand resources'**
+  String get qigongMissingArmrackTitle;
+
+  /// No description provided for @qigongMissingArmrackWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Qigong Master places Weapon Stands on the lawn in advance. This level is missing the KONGFU_ARMRACK resource group required by Weapon Stands. Add it through a custom stage, or add the Weapon Stands module to the level. Otherwise, the game will crash.'**
+  String get qigongMissingArmrackWarning;
+
+  /// No description provided for @wizardCauldronAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cauldron'**
+  String get wizardCauldronAdd;
+
+  /// No description provided for @firecrackerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add firecracker'**
+  String get firecrackerAdd;
+
+  /// No description provided for @fireworkAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add firework'**
+  String get fireworkAdd;
+
+  /// No description provided for @pickupCollectableTutorialMultipleWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Module compatibility notice'**
+  String get pickupCollectableTutorialMultipleWarningTitle;
+
+  /// No description provided for @pickupCollectableTutorialMultipleWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple Pickup Collectible Tutorial modules share the same dialog box and pause state. If triggered at the same time, their messages may overwrite each other, or the first module to finish may resume the game before the others are done. Arrange zombie spawn timing carefully to avoid triggering multiple tutorials at once.'**
+  String get pickupCollectableTutorialMultipleWarning;
 }
 
 class _AppLocalizationsDelegate

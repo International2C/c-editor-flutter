@@ -7,6 +7,7 @@ import 'package:c_editor/plugins/interface_menu_plugin_actions.dart';
 import 'package:c_editor/plugins/plugin_manager.dart';
 import 'package:c_editor/screens/interface_settings_screen.dart';
 import 'package:c_editor/screens/level_list_screen.dart';
+import 'package:c_editor/screens/export/export_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +108,15 @@ void main() {
         find.byKey(const ValueKey('workspaceToolbarAction_level_testing_mod')),
         findsOneWidget,
       );
+      await tester.tap(
+        find.byKey(const ValueKey('workspaceToolbarAction_level_testing_mod')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.levelTestPackageUnavailable), findsOneWidget);
+      expect(find.byType(ExportScreen), findsNothing);
+      expect(find.byType(LevelListScreen), findsOneWidget);
+      await tester.tap(find.text(l10n.helpDialogGotIt));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('workspaceOverflowMenu')));
       await tester.pumpAndSettle();
       expect(
@@ -132,9 +142,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('workspaceOverflowMenu')));
       await tester.pumpAndSettle();
       expect(find.text('关卡测试包'), findsOneWidget);
-      Navigator.of(
-        tester.element(find.byKey(const ValueKey('workspaceOverflowMenu'))),
-      ).pop();
+      await tester.tap(find.text('关卡测试包'));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.levelTestPackageUnavailable), findsOneWidget);
+      expect(find.byType(ExportScreen), findsNothing);
+      await tester.tap(find.text(l10n.helpDialogGotIt));
       await tester.pumpAndSettle();
 
       await tester.runAsync(

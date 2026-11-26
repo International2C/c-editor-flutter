@@ -716,6 +716,9 @@ class _ZombieSpawnEventScreenState extends State<ZombieSpawnEventScreen> {
                               backgroundColor: Theme.of(
                                 context,
                               ).colorScheme.error,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onError,
                             ),
                             onPressed: () {
                               final liveIndex = currentZombieIndex();

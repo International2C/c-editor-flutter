@@ -1,0 +1,82 @@
+{
+  "spring": {
+    "aliases": [
+      "Wave1Firecracker0"
+    ],
+    "objclass": "NewYearFireCrackerWaveActionProps",
+    "objdata": {
+      "FireCrackers": [
+        {
+          "Column": 9,
+          "Row": 1,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        },
+        {
+          "Column": 9,
+          "Row": 2,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        },
+        {
+          "Column": 9,
+          "Row": 3,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        },
+        {
+          "Column": 9,
+          "Row": 4,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        },
+        {
+          "Column": 9,
+          "Row": 5,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        }
+      ]
+    }
+  },
+  "summer": {
+    "aliases": [
+      "Wave1SummerFireworks0"
+    ],
+    "objclass": "SummerFireworksWaveActionProps",
+    "objdata": {
+      "SummerFireworksGroup": [
+        {
+          "Column": 9,
+          "Row": 1,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        },
+        {
+          "Column": 9,
+          "Row": 2,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        },
+        {
+          "Column": 9,
+          "Row": 3,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        },
+        {
+          "Column": 9,
+          "Row": 4,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        },
+        {
+          "Column": 9,
+          "Row": 5,
+          "Hitpoints": 20000,
+          "ExplodeDamageAmount": 2000
+        }
+      ]
+    }
+  }
+}

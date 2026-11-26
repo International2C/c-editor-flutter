@@ -53,6 +53,13 @@ class _ZombieSelectionViewState {
 }
 
 final Map<String, _ZombieSelectionViewState> _zombieSelectionViewStates = {};
+final Set<String> _forgottenZombieSelectionPrefixes = {};
+
+/// Clears one revoked plugin context without affecting editor chooser memory.
+void forgetZombieSelectionViewStates(String prefix) {
+  _forgottenZombieSelectionPrefixes.add(prefix);
+  _zombieSelectionViewStates.removeWhere((key, _) => key.startsWith(prefix));
+}
 
 /// Zombie selection. Ported from Z-Editor-master ZombieSelectionScreen.kt
 class ZombieSelectionScreen extends StatefulWidget {
@@ -126,6 +133,7 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
   @override
   void initState() {
     super.initState();
+    ZombieRepository().favoritesRevision.addListener(_onFavoritesChanged);
     final rememberedState = _zombieSelectionViewStates[_viewStateKey];
     _selectedCategory = rememberedState?.category ?? ZombieCategory.main;
     _selectedTag = rememberedState?.tag ?? ZombieTag.all;
@@ -155,8 +163,13 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
     });
   }
 
+  void _onFavoritesChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ZombieRepository().favoritesRevision.removeListener(_onFavoritesChanged);
     _rememberScrollOffset();
     _scrollController.dispose();
     super.dispose();
@@ -226,6 +239,7 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
   }
 
   void _rememberViewState({double? scrollOffset, double? tagScrollOffset}) {
+    if (_forgottenZombieSelectionPrefixes.any(_viewStateKey.startsWith)) return;
     final state = _zombieSelectionViewStates.putIfAbsent(
       _viewStateKey,
       () => _ZombieSelectionViewState(

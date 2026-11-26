@@ -1,0 +1,33 @@
+{
+  "objclass": "TimeEnergyModuleProperties",
+  "aliases": ["TimeEnergy"],
+  "objdata": {
+    "TimeEnergyValueMax": 500,
+    "TimeEnergyTriggers": [
+      {
+        "TriggerRange": {"Min": 0.7, "Max": 0.8},
+        "Cooldown": 30,
+        "TriggerType": "wormhole",
+        "WormHoleProperty": {}
+      },
+      {
+        "TriggerRange": {"Min": 0.68, "Max": 0.7},
+        "Cooldown": 30,
+        "TriggerType": "portal",
+        "PortalProperty": {
+          "PortalPos": [{"x": 6, "y": 4}, {"x": 6, "y": 0}],
+          "PortalType": "pvz1_A"
+        }
+      },
+      {
+        "TriggerRange": {"Min": 0, "Max": 0.1},
+        "Cooldown": 60,
+        "TriggerType": "blackhole",
+        "BlackHoleProperty": {
+          "ColNumsPlantIsDrag": 1,
+          "BlackholeAnim": "POPANIM_EFFECTS_BLACK_HOLE"
+        }
+      }
+    ]
+  }
+}

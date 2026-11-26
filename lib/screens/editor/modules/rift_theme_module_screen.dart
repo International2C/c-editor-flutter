@@ -130,17 +130,17 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
           onPressed: widget.onBack,
         ),
         backgroundColor: accentColor,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.surface,
         title: buildEditorObjectAppBarTitle(
           context: context,
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.surface,
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.help_outline, color: Colors.white),
+            icon: const Icon(Icons.help_outline),
             tooltip: l10n?.tooltipAboutModule ?? 'About this module',
             onPressed: () => showEditorHelpDialog(
               context,
@@ -276,7 +276,7 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openThemeSelection(l10n),
         backgroundColor: accentColor,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.surface,
         tooltip: l10n?.riftThemeSelectThemes ?? 'Select themes',
         child: const Icon(Icons.edit),
       ),

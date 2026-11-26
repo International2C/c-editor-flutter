@@ -112,6 +112,57 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'reselecting legacy modern music writes the canonical Modern suffix',
+    (tester) async {
+      final stage = PvzObject(
+        aliases: const ['LegacyModern'],
+        objClass: 'ModernStageProperties',
+        objData: {
+          'MusicSuffix': 'modern',
+          'ResourceGroupNames': <String>[],
+          'GroupsToUnloadForAds': <String>[],
+          'Untouched': {'value': 7},
+        },
+      );
+      final level = PvzLevelFile(objects: [stage]);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: CustomStagePropertiesScreen(
+            alias: 'LegacyModern',
+            levelFile: level,
+            onChanged: () {},
+            onBack: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(stage.objData['MusicSuffix'], 'modern');
+      final alias = find.byType(TextFormField).first;
+      await tester.ensureVisible(alias);
+      await tester.enterText(alias, 'RenamedModern');
+      await tester.pumpAndSettle();
+      expect(stage.objData['MusicSuffix'], 'modern');
+
+      final music = find.text('Modern Day').last;
+      await tester.ensureVisible(music);
+      await tester.tap(music);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'modern');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Modern'));
+      await tester.pumpAndSettle();
+
+      final exported = PvzLevelFile.fromJson(level.toJson()).objects.single;
+      expect(exported.objData['MusicSuffix'], 'Modern');
+      expect(exported.objData['Untouched'], {'value': 7});
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Moon custom stage exposes the cosmic Plant Food interval', (
     tester,
   ) async {

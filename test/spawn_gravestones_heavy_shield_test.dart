@@ -92,7 +92,7 @@ void main() {
       final warningText = tester.widget<Text>(
         find.descendant(of: warning, matching: find.text(_warning)),
       );
-      expect(warningText.style?.color, theme.colorScheme.error);
+      expect(warningText.style?.color, theme.colorScheme.onErrorContainer);
     });
   }
 }

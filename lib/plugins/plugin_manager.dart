@@ -7,6 +7,9 @@ import 'package:c_editor/bundled_plugins/bundled_plugins.dart';
 import 'package:c_editor/plugins/c_plugin_manifest.dart';
 import 'package:c_editor/plugins/c_plugin_validator.dart';
 import 'package:c_editor/plugins/plugin_downloader.dart';
+import 'package:c_editor/plugins/plugin_config_store.dart';
+import 'package:c_editor/plugins/plugin_preferences.dart';
+import 'package:c_editor/plugins/plugin_selection_memory.dart';
 import 'package:c_editor/plugins/plugin_host_hooks.dart';
 import 'package:c_editor/plugins/plugin_host_impl.dart';
 import 'package:c_editor/plugins/plugin_kind.dart';
@@ -16,6 +19,7 @@ import 'package:c_editor/plugins/plugin_screen_registry.dart';
 import 'package:c_editor/plugins/plugin_source_compiler.dart';
 import 'package:c_editor/plugins/plugin_storage.dart';
 import 'package:c_editor/plugins/plugin_storage_factory.dart';
+import 'package:c_editor/data/repository/level_repository_base.dart';
 
 const _prefsDisabledKey = 'cplugin_disabled_ids';
 
@@ -51,6 +55,8 @@ class PluginManager extends ChangeNotifier {
       screenRegistry: PluginScreenRegistry(),
     );
     _instance = manager;
+    LevelRepositoryBase.pluginFileNameMatcher = (name) =>
+        manager.fileTypeFor(name) != null;
     await manager.reload(onResourceProgress: onResourceProgress);
     if (kCpluginDebugPathDefine.trim().isNotEmpty) {
       try {
@@ -74,6 +80,22 @@ class PluginManager extends ChangeNotifier {
   final Map<String, Runtime> _runtimes = {};
 
   List<InstalledPluginRecord> get installed => List.unmodifiable(_installed);
+
+  List<PluginRegisteredFileType> get fileTypes => screenRegistry.fileTypes
+      .where((type) => _fileTypeIsActive(type))
+      .toList(growable: false);
+
+  PluginRegisteredFileType? fileTypeFor(String fileName) {
+    final type = screenRegistry.fileTypeFor(fileName);
+    return type != null && _fileTypeIsActive(type) ? type : null;
+  }
+
+  bool _fileTypeIsActive(PluginRegisteredFileType type) => _installed.any(
+    (record) =>
+        record.id == type.pluginId &&
+        record.enabled &&
+        record.loadError == null,
+  );
 
   Set<String> _disabledIds() {
     final list = _prefs.getStringList(_prefsDisabledKey) ?? const [];
@@ -205,6 +227,7 @@ class PluginManager extends ChangeNotifier {
         debugPrint(
           'Failed to initialize bundled plugin ${bundled.id}: $e\n$st',
         );
+        screenRegistry.clearForPlugin(bundled.id);
         final index = _installed.indexWhere((p) => p.id == bundled.id);
         if (index >= 0) {
           _installed[index] = _installed[index].copyWith(
@@ -326,16 +349,28 @@ class PluginManager extends ChangeNotifier {
   }
 
   Future<void> uninstall(String pluginId) async {
+    if (!RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]*$').hasMatch(pluginId) ||
+        pluginId.contains('..')) {
+      throw ArgumentError('Invalid plugin id');
+    }
     final record = _installed.where((p) => p.id == pluginId).firstOrNull;
     if (record != null && !record.canUninstall) {
       throw StateError('Bundled plugins cannot be uninstalled');
     }
     screenRegistry.clearForPlugin(pluginId);
     _runtimes.remove(pluginId);
-    await _storage.uninstall(pluginId);
-    final disabled = _disabledIds()..remove(pluginId);
-    await _setDisabledIds(disabled);
-    await reload();
+    final oldGeneration = PluginConfigStore.instance.generationFor(pluginId);
+    clearPluginSelectionMemory(pluginId, oldGeneration);
+    try {
+      await PluginConfigStore.instance.purge(pluginId);
+      await _storage.uninstall(pluginId);
+      await clearPluginHostPreferences(_prefs, pluginId);
+      notifyPluginPreferencesCleared(pluginId);
+      final disabled = _disabledIds()..remove(pluginId);
+      await _setDisabledIds(disabled);
+    } finally {
+      await reload();
+    }
   }
 
   Future<void> _loadImported(InstalledPluginRecord record) async {
@@ -355,6 +390,7 @@ class PluginManager extends ChangeNotifier {
       }
     } catch (e, st) {
       debugPrint('Failed to load plugin ${record.id}: $e\n$st');
+      screenRegistry.clearForPlugin(record.id);
       final index = _installed.indexWhere((p) => p.id == record.id);
       if (index >= 0) {
         _installed[index] = record.copyWith(loadError: e.toString());

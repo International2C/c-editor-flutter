@@ -117,7 +117,7 @@ class _RiftThemeSelectionScreenState extends State<RiftThemeSelectionScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: widget.accentColor,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.surface,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: l10n?.back ?? 'Back',
@@ -140,7 +140,7 @@ class _RiftThemeSelectionScreenState extends State<RiftThemeSelectionScreen> {
           onPressed: () =>
               widget.onThemesConfirmed(List<String>.from(_selectedIds)),
           backgroundColor: widget.accentColor,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.surface,
           tooltip: l10n?.confirm ?? 'Confirm',
           child: const Icon(Icons.check),
         ),

@@ -39,6 +39,7 @@ void main() {
         NarrativeSectionId.memorySeason30,
         NarrativeSectionId.memorySeason31,
         NarrativeSectionId.memorySeason32,
+        NarrativeSectionId.memorySeason33,
         NarrativeSectionId.secretRealm,
         NarrativeSectionId.twoPlayerDuel,
         NarrativeSectionId.pennysPursuit,
@@ -78,6 +79,7 @@ void main() {
         NarrativeSectionId.memorySeason30: 15,
         NarrativeSectionId.memorySeason31: 15,
         NarrativeSectionId.memorySeason32: 15,
+        NarrativeSectionId.memorySeason33: 1,
         NarrativeSectionId.secretRealm: 31,
         NarrativeSectionId.twoPlayerDuel: 3,
         NarrativeSectionId.pennysPursuit: 2,
@@ -92,7 +94,7 @@ void main() {
       };
       const expectedCategoryCounts = <NarrativeCategory, int>{
         NarrativeCategory.mainWorlds: 302,
-        NarrativeCategory.memoryLane: 96,
+        NarrativeCategory.memoryLane: 97,
         NarrativeCategory.otherModes: 141,
         NarrativeCategory.systemTutorials: 130,
       };

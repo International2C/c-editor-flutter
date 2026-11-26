@@ -167,24 +167,21 @@ void main() {
     },
   );
 
-  test('tent spawn sits between barrel and bungee in both event orders', () {
+  test('seasonal items and tent precede bungee in both event orders', () {
     final order = EventRegistry.getAll().map((m) => m.defaultObjClass).toList();
-    expect(
-      order.indexOf('BarrelWaveActionProps') + 1,
-      order.indexOf('WaveActionZombieTentProps'),
-    );
-    expect(
-      order.indexOf('WaveActionZombieTentProps') + 1,
-      order.indexOf('BungeeWaveActionProps'),
-    );
-    expect(
-      ObjectOrderRegistry.getPriority('BarrelWaveActionProps') + 1,
-      ObjectOrderRegistry.getPriority('WaveActionZombieTentProps'),
-    );
-    expect(
-      ObjectOrderRegistry.getPriority('WaveActionZombieTentProps') + 1,
-      ObjectOrderRegistry.getPriority('BungeeWaveActionProps'),
-    );
+    const expected = [
+      'BarrelWaveActionProps',
+      'NewYearFireCrackerWaveActionProps',
+      'SummerFireworksWaveActionProps',
+      'WaveActionZombieTentProps',
+      'BungeeWaveActionProps',
+    ];
+    final start = order.indexOf(expected.first);
+    expect(order.sublist(start, start + expected.length), expected);
+    final priorities = expected.map(ObjectOrderRegistry.getPriority).toList();
+    expect(priorities, [
+      for (var i = 0; i < expected.length; i++) priorities.first + i,
+    ]);
   });
 
   testWidgets(

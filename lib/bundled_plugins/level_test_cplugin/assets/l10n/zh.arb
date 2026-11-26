@@ -1,7 +1,7 @@
 {
   "@@locale": "zh",
   "pluginName": "关卡测试包",
-  "pluginDescription": "将自制关卡导入游戏数据包，以便在游戏内进行测试；\n若工作区内未找到数据包 (.rsb.smf) 文件，也可直接从 Archiver2c/pvz2c-dynamic 的 GitHub Releases 下载 dynamic.rsb.smf",
+  "pluginDescription": "[blue]由于 4.2.9 及以上版本调整了游戏的压缩格式和资源加载方式，原有关卡测试包功能已无法正常使用，因此不再开放。\n当前如有测试关卡的需求，建议在官方上传网站中编辑已审核通过的关卡，或通过热更新 JSON 替换关卡进行测试。[/blue]\n\n将自制关卡导入游戏数据包，以便在游戏内进行测试；\n若工作区内未找到数据包 (.rsb.smf) 文件，也可直接从 Archiver2c/pvz2c-dynamic 的 GitHub Releases 下载 dynamic.rsb.smf",
   "levelTestingMod": "关卡测试包",
   "dynamicOfferTitle": "要下载数据包吗？",
   "dynamicOfferBody": "工作区中未找到 .rsb.smf 文件。\n\n是否从 Archiver2c/pvz2c-dynamic 的 GitHub Releases 下载 dynamic.rsb.smf？",

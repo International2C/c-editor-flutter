@@ -53,7 +53,7 @@ class ZombossMechPropertiesViewScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: accent,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: onBack,

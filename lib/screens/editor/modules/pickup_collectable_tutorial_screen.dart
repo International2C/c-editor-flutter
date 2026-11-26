@@ -1,11 +1,13 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/registry/issue_registry.dart';
 import 'package:c_editor/data/repository/zombie_properties_repository.dart';
 import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/level_issue_banner.dart';
 import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/theme/app_theme.dart'
@@ -112,7 +114,7 @@ class _PickupCollectableTutorialScreenState
         pickupAdvice: _data.pickupAdvice,
         postPickupAdvice: _data.postPickupAdvice,
       );
-      _moduleObj.objData = _data.toJson();
+      _writeData();
       WidgetsBinding.instance.addPostFrameCallback((_) => widget.onChanged());
     }
     _pickupController = TextEditingController(text: _data.pickupAdvice);
@@ -120,9 +122,17 @@ class _PickupCollectableTutorialScreenState
   }
 
   void _sync() {
-    _moduleObj.objData = _data.toJson();
+    _writeData();
     widget.onChanged();
     setState(() {});
+  }
+
+  void _writeData() {
+    _moduleObj.objData = {
+      if (_moduleObj.objData is Map)
+        ...Map<String, dynamic>.from(_moduleObj.objData as Map),
+      ..._data.toJson(),
+    };
   }
 
   String _lootLabel(String value, AppLocalizations? l10n) {
@@ -152,6 +162,10 @@ class _PickupCollectableTutorialScreenState
     final l10n = AppLocalizations.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final appBarColor = isDark ? pvzPurpleDark : pvzPurpleLight;
+    final multipleWarnings = LevelIssueRegistry.forLevel(
+      context,
+      widget.levelFile,
+    ).where((issue) => issue.id == 'pickupCollectableTutorialMultipleWarning');
 
     return Scaffold(
       appBar: AppBar(
@@ -160,14 +174,14 @@ class _PickupCollectableTutorialScreenState
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.surface,
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: widget.onBack,
         ),
         backgroundColor: appBarColor,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.surface,
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),
@@ -213,6 +227,10 @@ class _PickupCollectableTutorialScreenState
                 accentColor: appBarColor,
               ),
               const SizedBox(height: 16),
+              for (final issue in multipleWarnings) ...[
+                LevelIssueBanner(key: ValueKey(issue.id), issue: issue),
+                const SizedBox(height: 16),
+              ],
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -277,6 +295,7 @@ class _PickupCollectableTutorialScreenState
                           isFocused: _pickupFocusNode.hasFocus,
                         ),
                         builder: (context, decoration) => TextField(
+                          key: const ValueKey('pickupTutorialPickupAdvice'),
                           focusNode: _pickupFocusNode,
                           controller: _pickupController,
                           decoration: decoration,
@@ -305,6 +324,7 @@ class _PickupCollectableTutorialScreenState
                           isFocused: _postPickupFocusNode.hasFocus,
                         ),
                         builder: (context, decoration) => TextField(
+                          key: const ValueKey('pickupTutorialPostPickupAdvice'),
                           focusNode: _postPickupFocusNode,
                           controller: _postPickupController,
                           decoration: decoration,

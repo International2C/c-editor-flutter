@@ -23,9 +23,9 @@ const Color snackbarFailedLight = Color(0xFFFFF59D);
 
 /// Warning bar: missing modules (different yellow for dark/light theme)
 const Color warningBarDark = Color(0xFFFFEB3B);
-const Color warningBarLight = Color(0xFF8D6E00);
+const Color warningBarLight = Color(0xFF715800);
 const Color warningBarBackgroundLight = Color(0xFFFFF59D);
-const Color warningBarBackgroundDark = Color(0xFF8D6E00);
+const Color warningBarBackgroundDark = Color(0xFF715800);
 
 /// Background for editor warning banners (e.g. missing modules).
 Color editorWarningBannerBackground(Brightness brightness) {
@@ -43,9 +43,10 @@ Color editorWarningBannerForeground(Brightness brightness) {
 const IconData editorWarningIcon = Icons.warning_amber_rounded;
 const IconData editorErrorIcon = Icons.error;
 
-/// Purple for Custom Zombie card in Wave Timeline (matches Kotlin PvzPurpleLight/Dark)
+/// Purple accent shared by zombie, rift and wave editors. Dark surfaces need a
+/// lighter accent; filled controls use a dark foreground in that theme.
 const Color pvzPurpleLight = Color(0xFF673AB7);
-const Color pvzPurpleDark = Color(0xFF8F76BB);
+const Color pvzPurpleDark = Color(0xFFCEB6FF);
 
 /// Brown for Tunnel Defend, Zombie Rush (matches Kotlin PvzBrownLight/Dark)
 const Color pvzBrownLight = Color(0xFF795548);
@@ -66,6 +67,14 @@ const Color pvzCyanDark = Color(0xFF479891);
 /// Light blue for Custom Fish card in Wave Timeline
 const Color pvzFishLight = Color(0xFFB3E5FC);
 const Color pvzFishDark = Color(0xFF4FC3F7);
+
+/// Readable fish text/icons; the pale card backgrounds remain separate.
+Color fishAccentColor(Brightness brightness) =>
+    brightness == Brightness.dark ? pvzFishDark : const Color(0xFF0277BD);
+
+/// Foreground for a filled header using [fishAccentColor].
+Color fishOnAccentColor(Brightness brightness) =>
+    brightness == Brightness.dark ? Colors.black87 : Colors.white;
 
 /// Usage guide card: dark blue in dark mode, light blue in light mode
 const Color usageGuideDarkBg = Color(0xFF1C4D7C);
@@ -98,6 +107,8 @@ ThemeData get lightTheme {
       onSurfaceVariant: _lightOnSurfaceVariant,
       error: Colors.red.shade700,
       onError: Colors.white,
+      errorContainer: const Color(0xFFFFDAD6),
+      onErrorContainer: const Color(0xFF410002),
     ),
     appBarTheme: const AppBarTheme(
       centerTitle: false,
@@ -126,6 +137,8 @@ ThemeData get darkTheme {
       onSurfaceVariant: _darkOnSurfaceVariant,
       error: Colors.red.shade400,
       onError: Colors.black87,
+      errorContainer: const Color(0xFF93000A),
+      onErrorContainer: const Color(0xFFFFDAD6),
     ),
     appBarTheme: const AppBarTheme(
       centerTitle: false,

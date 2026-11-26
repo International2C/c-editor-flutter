@@ -885,7 +885,7 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
     if (blackHole != null && blackHole > 0) {
       parts.add(
         l10n?.waveGeneratorWaveSettingsBlackHoleSummary(blackHole) ??
-            'Spacetime black hole: $blackHole columns',
+            'Black Hole: $blackHole columns',
       );
     }
     return parts.isEmpty

@@ -26,8 +26,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'Speed-Up Tiles are covered by tiles placed by Underground Palace Pathways or Expedition Tiles and will not work. Do not use these modules together.';
 
   @override
+  String get levelTestPackageUnavailable =>
+      'Due to changes to the game\'s compression format and resource loading system in version 4.2.9 and later, the original level testing mod feature can no longer function properly and is therefore no longer available.\nFor now, if you need to test levels, we recommend editing an already approved level on the official upload website, or replacing a level using a hot-update JSON file.';
+
+  @override
+  String get updateUnsavedLevelGuidance =>
+      'Your level has unsaved changes. Save the level before updating.';
+
+  @override
+  String get updateUnsavedJsonGuidance =>
+      'Your JSON has unsaved changes. Save the JSON before updating.';
+
+  @override
+  String get updateUnsavedPreviewGuidance =>
+      'Your preview image has not been exported. Export any preview image you want to keep before updating.';
+
+  @override
+  String get updatePreviewExportingGuidance =>
+      'A preview image is being exported. Wait for the export to finish before updating.';
+
+  @override
   String get updateSaveWorkGuidance =>
-      'Automatic saving applies when leaving supported editors normally. Browser refresh or closure may skip it. Before updating, verify that your level and JSON are saved and all test packages and preview images have finished exporting. This dialog does not save or restart anything.';
+      'Automatic saving runs when you leave the corresponding editor normally.';
+
+  @override
+  String get webUpdateAutosaveGuidance =>
+      'Refreshing or closing the page may skip automatic saving. Save the work listed above first.';
 
   @override
   String get jsonDiscardEditsBody =>
@@ -35,7 +59,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webUpdateSaveAndRefresh =>
-      'A new version of the editor is available. Save your work, then refresh this page to load it.';
+      'Refresh this page to load the new editor version. This dialog will not refresh the page automatically.';
 
   @override
   String get error => 'Error';
@@ -503,7 +527,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pluginUninstallConfirm(String name) {
-    return 'Remove $name from this device?';
+    return 'Uninstall $name?';
+  }
+
+  @override
+  String get pluginUninstallDataWarning =>
+      'The plugin and its local settings, records, browsing positions and feature preferences will be deleted permanently.';
+
+  @override
+  String pluginUninstallFailed(String error) {
+    return 'Uninstall failed: $error';
   }
 
   @override
@@ -1340,6 +1373,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templateCustomLawnExample => 'Custom lawn level template';
 
   @override
+  String get templateMummyMemoryExample => 'Mummy Memory level template';
+
+  @override
+  String get templateCannonsAwayExample => 'Cannons Away level template';
+
+  @override
   String get unsavedChanges => 'Unsaved changes';
 
   @override
@@ -1853,8 +1892,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plantTagChinese => 'China Only';
 
   @override
-  String get removeModuleConfirm =>
-      'Remove this module? Local custom modules (@CurrentLevel) and their data will be deleted permanently.';
+  String get removeModuleConfirm => 'Remove this module?';
 
   @override
   String get confirmRemove => 'Remove';
@@ -2383,15 +2421,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get conflictDesc_CowboyIntro =>
-      'Not OK Corral conflicts with the Intro Animation module. Using them together will cause the zombie preview and transition effect at the start of the level to behave incorrectly.';
+      'Not OK Corral conflicts with intro modules. Using them together will cause the zombie preview and transition effect at the start of the level to behave incorrectly.';
 
   @override
   String get conflictDesc_SingleHandedIntro =>
-      'All by Oneself conflicts with the Intro Animation module. Using them together will cause the transition effect at the start of the level to behave incorrectly.';
+      'All by Oneself conflicts with intro modules. Using them together will cause the transition effect at the start of the level to behave incorrectly.';
 
   @override
   String get conflictDesc_SingleHandedTutorialIntro =>
-      'The All by Oneself Tutorial conflicts with the Intro Animation module. Using them together will cause the transition effect at the start of the level to behave incorrectly.';
+      'The All by Oneself Tutorial conflicts with intro modules. Using them together will cause the transition effect at the start of the level to behave incorrectly.';
 
   @override
   String get conflictDesc_EvilDaveZombieDrop =>
@@ -2456,7 +2494,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get conflictDesc_CamelMinigameIntro =>
-      'Mummy Memory conflicts with the Standard Intro module. Using both causes abnormal transition effects at the start of the level.';
+      'Mummy Memory conflicts with intro modules. Using them together causes abnormal transition effects at the start of the level.';
 
   @override
   String get targetZombieInWaveManagerWarningTitle =>
@@ -3273,6 +3311,49 @@ class AppLocalizationsEn extends AppLocalizations {
       'Grid items existing on the lawn at the start';
 
   @override
+  String get initialPlacementHelpCoordinatesTitle => 'Grid coordinates';
+
+  @override
+  String get initialPlantEntryHelpOverviewBody =>
+      'This module places plants on the lawn before the level starts. You can set each plant\'s level and whether it wears its primary costume.';
+
+  @override
+  String get initialPlantEntryHelpCoordinatesBody =>
+      'Plant positions are shown as grid coordinates. Multiple plants can be stacked in the same cell.';
+
+  @override
+  String initialZombieEntryHelpOverviewBody(String world) {
+    return 'This module places zombies on the lawn before the level starts. In main story levels, it is commonly used to place frozen zombies in $world.';
+  }
+
+  @override
+  String get initialZombieEntryHelpCoordinatesBody =>
+      'Zombie positions are shown as grid coordinates. Multiple zombies can be stacked in the same cell.';
+
+  @override
+  String get initialZombieEntryHelpConditionTitle => 'Preset state';
+
+  @override
+  String get initialZombieEntryHelpConditionBody =>
+      'Sets the zombies\' initial state. Without a state that restricts movement, such as frozen or stunned, zombies may move too early and cause the level to fail. Enable Manual input to enter a standard state codename.';
+
+  @override
+  String get initialGridItemEntryHelpOverviewBody =>
+      'Places gravestones and other grid items on the lawn when the level starts.';
+
+  @override
+  String get initialGridItemEntryHelpCoordinatesBody =>
+      'Grid item positions are shown as grid coordinates. Multiple grid items can be stacked in the same cell.';
+
+  @override
+  String get initialGridItemEntryHelpLilyPadsTitle => 'Lily Pad placement';
+
+  @override
+  String initialGridItemEntryHelpLilyPadsBody(String world) {
+    return 'Initial Lily Pads in $world are usually placed with the Preset Grid Items module.';
+  }
+
+  @override
   String get moduleTitle_ProtectThePlantChallengeProperties => 'Save Our Seeds';
 
   @override
@@ -3624,7 +3705,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventDesc_WaveActionZombieTentProps =>
-      'Spawns zombie tents at set positions and configure the zombies they summon';
+      'Spawns zombie tents at specified positions and configures their parameters';
 
   @override
   String get eventTitle_SpawnGravestonesWaveActionProps => 'Grid Item Spawn';
@@ -4413,6 +4494,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get eventHelpDinoWaveDuration =>
       'The number of waves a dinosaur remains on the lawn. The dinosaur will leave after staying for the specified number of waves or after interacting with a certain number of zombies. When set to 0, there is no wave limit, and the dinosaur will leave after completing its interactions by default.';
+
+  @override
+  String get unknownModuleName => 'Unknown module';
+
+  @override
+  String get unknownModuleDescription =>
+      'This module type is not yet recognized by the editor.';
 
   @override
   String get unknownModuleTitle => 'Module editor in development';
@@ -7700,7 +7788,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardCauldronHelpUsage =>
-      'Click an empty cell to place a Wizard Cauldron, with at most one cauldron per cell.\nAfter placing a cauldron, you can customize its health, boiling time after Plant Food, explosion damage to plants and zombies, venom duration, and venom damage per second.';
+      'Click an empty cell to place a Wizard Cauldron. Use Continue adding to place multiple cauldrons in the same cell.\nAfter placing a cauldron, you can customize its health, boiling time after Plant Food, explosion damage to plants and zombies, venom duration, and venom damage per second.';
 
   @override
   String get wizardCauldronPositions => 'Cauldron placement positions';
@@ -7960,8 +8048,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pvz1SeeingStarsHelpTipsTitle => 'Friendly Reminder';
 
   @override
-  String get seeingStarsCompatibilityWarningTitle =>
-      'Module compatibility warning';
+  String get seeingStarsCompatibilityWarningTitle => 'Module logic conflict';
 
   @override
   String get seeingStarsCompatibilityWarning =>
@@ -9353,7 +9440,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waveGeneratorWaveSpawnTimeHint =>
-      'The minimum wait between the previous wave’s spawns and this wave’s spawns. Only applies with Rise from Ground (IsRiseFromGroundMode) enabled. After the previous wave finishes spawning, the game starts a countdown using this wave’s delay. This wave spawns when the countdown ends.\nIf WaitUntilAllZombiesDie is also enabled, both conditions must be met. A Spacetime Black Hole at the end of the previous wave overrides this delay; the next spawning steps begin about 8 seconds after the black hole triggers.';
+      'The minimum wait between the previous wave’s spawns and this wave’s spawns. Only applies with Rise from Ground (IsRiseFromGroundMode) enabled. After the previous wave finishes spawning, the game starts a countdown using this wave’s delay. This wave spawns when the countdown ends.\nIf WaitUntilAllZombiesDie is also enabled, both conditions must be met. A Black Hole at the end of the previous wave overrides this delay; the next spawning steps begin about 8 seconds after the black hole triggers.';
 
   @override
   String get waveGeneratorZombieTargetValidTime =>
@@ -9480,11 +9567,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waveGeneratorBlackHoleFieldHint =>
-      'Enter a column count to summon a spacetime black hole at the end of this wave and pull all plants to the right.\nThe black hole appears only when this is not the level\'s final wave and Wait until all zombies from the previous wave are defeated before spawning this wave (WaitUntilAllZombiesDie) is enabled.';
+      'Enter a column count to summon a Black Hole at the end of this wave and pull all plants to the right.\nThe Black Hole appears only when this is not the level\'s final wave and Wait until all zombies from the previous wave are defeated before spawning this wave (WaitUntilAllZombiesDie) is enabled.';
 
   @override
   String waveGeneratorBlackHoleWaveHint(int cols) {
-    return 'A spacetime black hole appears at the end of this wave and pulls plants $cols columns to the right';
+    return 'A Black Hole appears at the end of this wave and pulls plants $cols columns to the right';
   }
 
   @override
@@ -9631,7 +9718,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String waveGeneratorWaveSettingsBlackHoleSummary(int cols) {
-    return 'Spacetime black hole · $cols columns';
+    return 'Black Hole · $cols columns';
   }
 
   @override
@@ -10223,6 +10310,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gladiatorSettings => 'Global duel, reward and penalty settings';
+
+  @override
+  String get gladiatorDefaultConfig =>
+      'Current: system default (DefaultGladiatorRowConfig@PropertySheets)';
 
   @override
   String get gladiatorArenaDuration => 'Duel duration (ArenaDuration, seconds)';
@@ -10984,6 +11075,509 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String startupPluginResources(int completed, int total) {
-    return 'Plugin resources $completed/$total';
+    return 'Built-in plugin resources $completed/$total';
   }
+
+  @override
+  String get moduleTitle_TimeEnergyModuleProperties => 'Spacetime Energy';
+
+  @override
+  String get moduleDesc_TimeEnergyModuleProperties =>
+      'Triggers special events when Spacetime Energy falls to a specified value';
+
+  @override
+  String get timeEnergyValueMax =>
+      'Maximum Spacetime Energy (TimeEnergyValueMax)';
+
+  @override
+  String get timeEnergyTriggers => 'Special events (TimeEnergyTriggers)';
+
+  @override
+  String get timeEnergyAddTrigger => 'Add special event';
+
+  @override
+  String get timeEnergyTriggerWormhole => 'Wormhole';
+
+  @override
+  String get timeEnergyTriggerPortal => 'Spacetime Portal';
+
+  @override
+  String get timeEnergyTriggerBlackhole => 'Black Hole';
+
+  @override
+  String get timeEnergyTriggerCooldown =>
+      'Trigger interval (Cooldown; seconds)';
+
+  @override
+  String get timeEnergyTriggerRangeMin =>
+      'Minimum trigger range (TriggerRange.Min)';
+
+  @override
+  String get timeEnergyTriggerRangeMax =>
+      'Maximum trigger range (TriggerRange.Max)';
+
+  @override
+  String get timeEnergyRangeError =>
+      'Enter values from 0 to 1. The minimum must not exceed the maximum.';
+
+  @override
+  String get timeEnergyWormholePropertyHint =>
+      'Wormholes have no customizable parameters (WormHoleProperty).';
+
+  @override
+  String get timeEnergyPortalPositions =>
+      'Spacetime Portal positions (PortalPos)';
+
+  @override
+  String get timeEnergyBlackholeDragColumns =>
+      'Columns to move plants (ColNumsPlantIsDrag)';
+
+  @override
+  String get timeEnergyUnknownTrigger => 'Unknown event';
+
+  @override
+  String get timeEnergyHelpOverview =>
+      'Adds a Spacetime Energy bar to the level, commonly used in Memory Lane. Spacetime Energy steadily decreases during play. Special events can trigger when it enters a specified range.\nThree types of special events are available: Wormhole, Spacetime Portal, and Black Hole. A Wormhole teleports plants or zombies to random positions; a Spacetime Portal spawns a specified type of special zombie; a Black Hole forcibly moves all plants forward.';
+
+  @override
+  String get timeEnergyHelpParametersTitle => 'Parameter Description';
+
+  @override
+  String get timeEnergyHelpParameters =>
+      'Maximum Spacetime Energy (TimeEnergyValueMax) is both the initial amount at the start of the level and the cap when energy is restored. The number to the left of the bar is calculated as min(99, floor(current energy ÷ maximum energy × 100)). With a maximum of 300, 300 displays 99, 240 displays 80, and 2 displays 00. Each displayed point takes about 3 seconds of game time to decrease.\nTriggerRange sets the energy range for each event as a fraction of the maximum, including both endpoints. For example, 0.7–0.8 means 70%–80%. An event can trigger only while energy is in its range and the trigger interval has elapsed.\nCooldown determines how long the entire module waits after an event before it can trigger another. If multiple events match the current energy range, the event listed first takes priority, and the interval configured for that event starts the next waiting period.';
+
+  @override
+  String get timeEnergyHelpEndConditionTitle => 'End Conditions';
+
+  @override
+  String get timeEnergyHelpEndCondition =>
+      'When Spacetime Energy runs out, the level is lost and a \"Spacetime Energy depleted\" results screen appears. When using the Courtyard module, leaving this results screen automatically restarts the level.';
+
+  @override
+  String get timeEnergyHelpTipsTitle => 'Friendly Reminder';
+
+  @override
+  String get timeEnergyHelpTips =>
+      'At some resolutions, the Spacetime Energy bar may overlap the level progress bar or Creative Courtyard toolbar. This does not affect functionality, but may affect the overall look of the level.\nEach Spacetime Plant Food restores energy equal to 5% of the maximum. However, this effect relies on the Memory Lane Results module, which is incompatible with the Courtyard module, so Spacetime Plant Food cannot restore energy in Creative Courtyard.';
+
+  @override
+  String get eventTitle_NewYearFireCrackerWaveActionProps =>
+      'Firecracker Spawn';
+
+  @override
+  String get eventDesc_NewYearFireCrackerWaveActionProps =>
+      'Spawns Spring Firecrackers at specified positions and configures their parameters';
+
+  @override
+  String get eventTitle_SummerFireworksWaveActionProps => 'Firework Spawn';
+
+  @override
+  String get eventDesc_SummerFireworksWaveActionProps =>
+      'Spawns Summertime Fireworks at specified positions and configures their parameters';
+
+  @override
+  String get springFirecrackersHelpOverview =>
+      'An event commonly used in Memory Lane. Spring Firecrackers fall from the sky and are forcibly placed on specified tiles. Fire attacks, or sharing a tile with certain fire zombies such as Explorer Zombie, Kongfu Torch Zombie, Monk Torch Zombie, and Lion Dancer Zombie, ignite their fuses. After a short time, they explode and damage plants, zombies, and grid items in the surrounding 3×3 area. Some freezing, chilling, and water effects can extinguish the fuse, which can then be lit again.\nA firecracker\'s explosion is also a fire attack, so it can ignite other firecrackers within that 3×3 area and cause chain explosions.';
+
+  @override
+  String get summertimeFireworksHelpOverview =>
+      'An event commonly used in Memory Lane. Summertime Fireworks fall from the sky and are forcibly placed on specified tiles. Fire attacks, or sharing a tile with certain fire zombies such as Explorer Zombie, Kongfu Torch Zombie, Monk Torch Zombie, and Lion Dancer Zombie, ignite the fireworks. After a short time, they explode and damage plants, zombies, and grid items in the surrounding 3×3 area. Some freezing, chilling, and water effects can extinguish the fireworks, which can then be lit again.\nA firework\'s explosion is also a fire attack, so it can ignite other fireworks within that 3×3 area and cause chain explosions.';
+
+  @override
+  String get fireworkHelpParametersTitle => 'How to use';
+
+  @override
+  String get fireworkHelpParameters =>
+      'Tap an empty tile to place an item. Multiple items can share a tile, each with its own hitpoints and explosion damage.\nWhen editing JSON manually, Column and Row both start at 1. For example, \"Column\": 9 means the ninth column.';
+
+  @override
+  String get fireworkExplosionDamage =>
+      'Explosion damage (ExplodeDamageAmount)';
+
+  @override
+  String get continueAdding => 'Continue adding';
+
+  @override
+  String get timeEnergyTrajectory => 'Energy Timeline';
+
+  @override
+  String get timeEnergyTrajectoryAssumptions =>
+      'The energy curve starts at full energy and estimates a natural drain of 1 energy point per second, using game time.\nThe game continuously checks event conditions. An event can trigger whenever the current energy is within its specified range and the time since the last event exceeds its configured interval; energy does not need to reach a range endpoint. All events share one interval timer. When multiple events qualify, the event higher in the list takes priority. Energy depletion is checked for defeat before events are triggered.\nThe preview estimates results using different frequencies for checking trigger conditions. When an event interval ends very close to the moment energy reaches the lower limit of a trigger range, small differences in check timing can change whether an event triggers, affecting the number and order of later events. Dots and remaining interval times show only one estimate; actual gameplay may differ.\nThe preview excludes energy restored by Spacetime Plant Food and any additional energy consumption.';
+
+  @override
+  String get timeEnergyDrainRate => 'Base drain: 1 energy per second';
+
+  @override
+  String timeEnergyDuration(String seconds) {
+    return 'Energy depleted after $seconds seconds';
+  }
+
+  @override
+  String timeEnergyPercentStep(String seconds) {
+    return 'Each 1% of energy lasts about $seconds seconds';
+  }
+
+  @override
+  String timeEnergyCurrentEnergy(String value, String hud) {
+    return 'Theoretical energy: $value; theoretical display: $hud';
+  }
+
+  @override
+  String timeEnergyElapsed(String seconds) {
+    return '$seconds seconds';
+  }
+
+  @override
+  String get timeEnergyTrajectoryEnergy => 'Theoretical energy consumption';
+
+  @override
+  String get timeEnergyTrajectoryEvents => 'Event Timeline';
+
+  @override
+  String timeEnergyTrajectoryWindow(
+    String start,
+    String end,
+    String min,
+    String max,
+  ) {
+    return 'Eligible at $start–$end seconds ($min%–$max% energy, endpoints included)';
+  }
+
+  @override
+  String timeEnergyTrajectoryCooldown(String seconds) {
+    return 'Trigger interval: $seconds seconds';
+  }
+
+  @override
+  String timeEnergyTrajectoryFires(int count) {
+    return 'Estimated activations: $count';
+  }
+
+  @override
+  String get timeEnergyTrajectoryNoFires => 'Estimated activations: 0';
+
+  @override
+  String timeEnergyTrajectoryVariableFires(int min, int max) {
+    return 'Estimated activations: $min–$max';
+  }
+
+  @override
+  String timeEnergyTrajectoryExampleTimes(String times) {
+    return 'Estimated activation times: $times';
+  }
+
+  @override
+  String get timeEnergyTrajectoryZeroCooldown =>
+      'An event has a zero trigger interval, so its activation count depends on the game\'s frame rate. Only eligible ranges are shown.';
+
+  @override
+  String get timeEnergyTrajectoryInvalid =>
+      'Unknown events or invalid parameters are present. Only valid ranges are shown; activation times are not predicted.';
+
+  @override
+  String get timeEnergyTrajectoryTruncated =>
+      'The preview computation limit was reached. Later activations were not calculated; only eligible ranges are shown.';
+
+  @override
+  String get timeEnergyTrajectoryReady => 'Trigger interval has ended';
+
+  @override
+  String timeEnergyTrajectoryCooling(String seconds) {
+    return 'Trigger interval remaining: $seconds seconds';
+  }
+
+  @override
+  String get timeEnergyTrajectoryDepleted => 'Energy depleted: level failed';
+
+  @override
+  String get timeEnergyTrajectoryCursorHint =>
+      'Drag the slider to inspect energy and the trigger interval at any time.';
+
+  @override
+  String get timeEnergyTrajectoryLegend =>
+      'Bands show theoretical eligible ranges with natural energy drain. Dots show estimated activations on the reference trajectory, and the vertical line marks the selected time. Boundary-sensitive events may change count or order with update timing.';
+
+  @override
+  String get timeEnergyTrajectoryInvalidMaximum =>
+      'Set the maximum energy to a value greater than 0 first.';
+
+  @override
+  String get viewTimeEnergyTrajectory => 'View Energy Timeline';
+
+  @override
+  String get timeEnergyTrajectoryHelpTitle => 'Energy Timeline section guide';
+
+  @override
+  String get timeEnergyTrajectoryAssumptionsTitle => 'Calculation method';
+
+  @override
+  String get timeEnergyTrajectoryLegendTitle => 'Legend';
+
+  @override
+  String get removeModuleRelatedTitle => 'Remove module and related data?';
+
+  @override
+  String get removeModuleRelatedConfirm =>
+      'This module also uses the local objects below. Delete them as well? Deleted data cannot be restored. Shared objects that are still referenced elsewhere will be kept.';
+
+  @override
+  String get removeModuleOnly => 'Remove module only';
+
+  @override
+  String get removeModuleAndRelated => 'Delete related data too';
+
+  @override
+  String get moduleTitle_CannonMinigameProperties => 'Cannons Away';
+
+  @override
+  String get moduleDesc_CannonMinigameProperties =>
+      'Bombard zombies moving along special paths and reach the target score';
+
+  @override
+  String get moduleTitle_PirateCannonTutorialProperties =>
+      'Cannons Away Tutorial';
+
+  @override
+  String get moduleDesc_PirateCannonTutorialProperties =>
+      'Demonstrates the basics of Cannons Away before the level starts';
+
+  @override
+  String get cannonHelpOverview =>
+      'A minigame exclusive to Pirate Seas. Fire the Coconut Cannon in the appropriate row according to where zombies are clustered. Defeating zombies earns points. The level is won once the target score is reached and no zombies remain on screen.';
+
+  @override
+  String get cannonHelpKillsTitle => 'Kill configuration';
+
+  @override
+  String get cannonHelpKills =>
+      'Configure the score multiplier, sound, and caption color and text for defeating a specified number of zombies in one shot. These points are calculated separately from points earned through the Scoring Module and do not count toward score challenges.\nPoints are converted into coins when the level ends. The minimum and maximum coin rewards are configurable, but collecting these coins has no effect when using the Creative Courtyard Module.';
+
+  @override
+  String get cannonHelpPlantsTitle => 'Plant behavior';
+
+  @override
+  String get cannonHelpPlants =>
+      'The module forces Coconut Cannons to appear in column 2 of the selected rows. Preset plants and special terrain such as tunnels can override them, so take care when configuring the level. Zombies defeated by other plants also award points.';
+
+  @override
+  String get cannonHelpZombiesTitle => 'Zombie behavior';
+
+  @override
+  String get cannonHelpZombies =>
+      'Zombies enter along predefined paths, circle for a while, and then fly off screen without eating brains. The level therefore does not need the Loss Condition module.\nThe spawning row determines the path. There are at most five paths, one per row. On 6-row lawns with Underwater World appearances, such as 20,000 Leagues Under the Sea or Atlantis, zombies assigned to row 6 appear from row 1.\nThe final path point does not have to be at the edge of the lawn. After reaching it, zombies continue in a straight line in the direction of the final path segment.\nSpawning behavior that would bypass these paths, such as ground spawning or zombies summoning other zombies, still causes zombies to enter from off screen along the predefined paths.\nMovement speed transitions smoothly from BaseMovementRate to SlowdownMovementRate and is unaffected by chilling, freezing, or knockback. If the distance between zombies along a path is smaller than BufferDistance, the trailing zombie stops until the one ahead moves far enough away.\nZombies can use abilities unrelated to their movement paths and interact with plants and grid items. Some behavior, such as being knocked off the predefined exit path by a rolling-rock trap, may crash the level. Configure these interactions carefully.';
+
+  @override
+  String get cannonHelpTipsTitle => 'Tips';
+
+  @override
+  String get cannonHelpTips =>
+      'This module disables the shovel and Power Ups, and hides the sun counter and Plant Food meter by default.\nIn the current version, it is incompatible with modules such as Wave Generator, Zomboss Mech Battle, and Non-mech Zomboss Battle. Using them together may cause a loss or even a crash. Use them with caution.';
+
+  @override
+  String get cannonTutorialHelpOverview =>
+      'The dedicated intro module for Cannons Away displays Crazy Dave dialogue, a Coconut Cannon practice shot, and the prompts before the real battle. It must be used with the Cannons Away module.';
+
+  @override
+  String get cannonTutorialHelpFlowTitle => 'Tutorial sequence';
+
+  @override
+  String get cannonTutorialHelpFlow =>
+      'The module creates a Coconut Cannon at row 3, column 2 and a Seagull Zombie in row 3. Defeating any zombie on the board during the tutorial counts as completing the practice shot. Other modules that spawn or defeat zombies during this time may therefore disrupt the tutorial. Once practice is complete, all plants on the board, including preset plants, are cleared before the level begins.';
+
+  @override
+  String get cannonTutorialHelpTipsTitle => 'Usage tips';
+
+  @override
+  String get cannonTutorialHelpTips =>
+      'Use this as the only intro module in the level. Adding other intro modules, such as Intro Animation, at the same time may crash the level.';
+
+  @override
+  String get cannonBaseMovementRate => 'Base movement speed';
+
+  @override
+  String get cannonSlowdownMovementRate => 'Final movement speed';
+
+  @override
+  String get cannonBufferDistance => 'Spacing along the path';
+
+  @override
+  String get cannonBaseZombieKillScore => 'Base points per zombie';
+
+  @override
+  String get cannonMinScore => 'Target score';
+
+  @override
+  String get cannonMinRewardGold => 'Minimum coin reward';
+
+  @override
+  String get cannonMaxRewardGold => 'Maximum coin reward';
+
+  @override
+  String get cannonLanes => 'Zombie movement paths';
+
+  @override
+  String cannonLane(int index) {
+    return 'Row $index path';
+  }
+
+  @override
+  String get cannonLaneGridHint =>
+      'Tap an empty area to add a path point, or an existing path point to delete it. Drag a path point card by its = handle to change the order. Add more path points for finer control over zombie movement.';
+
+  @override
+  String get cannonAddLane => 'Add path';
+
+  @override
+  String get cannonAddPoint => 'Add path point';
+
+  @override
+  String cannonPoint(int index) {
+    return 'Path point $index';
+  }
+
+  @override
+  String get cannonRowHasCannon => 'Rows with Coconut Cannons';
+
+  @override
+  String get cannonComboBrackets => 'Kill configuration';
+
+  @override
+  String get cannonAddCombo => 'Add kill configuration';
+
+  @override
+  String get cannonZombiesKilled => 'Zombies defeated in one shot';
+
+  @override
+  String get cannonScoreMultiplier => 'Score multiplier';
+
+  @override
+  String get cannonAudioCue => 'Kill sound';
+
+  @override
+  String get cannonMessageColor => 'Caption color';
+
+  @override
+  String get cannonExclamations => 'Kill captions';
+
+  @override
+  String get cannonAddExclamation => 'Add caption';
+
+  @override
+  String get cannonNoChineseInput => 'Chinese input is not supported';
+
+  @override
+  String get cannonShowTutorial => 'Show tutorial';
+
+  @override
+  String get cannonColorPreview => 'Caption preview';
+
+  @override
+  String get cannonWaveGeneratorWarningTitle => 'Module compatibility notice';
+
+  @override
+  String get cannonWaveGeneratorWarning =>
+      'Cannons Away is incompatible with Wave Generator. Using them together may end the level early and cause a loss because the score is too low.';
+
+  @override
+  String get cannonTutorialIntroWarningTitle => 'Module logic conflict';
+
+  @override
+  String get cannonTutorialIntroWarning =>
+      'Use Cannons Away Tutorial as the only intro module in the level. Combining it with other intro modules, such as Intro Animation, may crash the level.';
+
+  @override
+  String get cannonColorAlpha => 'Alpha';
+
+  @override
+  String get cannonColorRed => 'Red';
+
+  @override
+  String get cannonColorGreen => 'Green';
+
+  @override
+  String get cannonColorBlue => 'Blue';
+
+  @override
+  String get cannonPlayfield => 'Plantable lawn (standard board)';
+
+  @override
+  String get cannonChooseColor => 'Color picker';
+
+  @override
+  String get cannonExclamationAlreadyAdded =>
+      'This caption has already been added';
+
+  @override
+  String get cannonDeletePoint => 'Delete path point';
+
+  @override
+  String get cannonDeleteCombo => 'Delete kill configuration';
+
+  @override
+  String get cannonChineseExclamationWarning =>
+      'Chinese text was detected in kill captions. The game will crash when these captions are triggered. Use text without Chinese characters or select a preset caption.';
+
+  @override
+  String get cannonEmptyExclamationWarning =>
+      'A kill configuration has no kill captions. The game will crash when that configuration triggers a caption. Add at least one caption.';
+
+  @override
+  String get cannonMechBossWarning =>
+      'Cannons Away is incompatible with Zomboss Mech Battle. Using them together prevents the level from ending properly and may crash the game.';
+
+  @override
+  String get cannonNonMechBossWarning =>
+      'Cannons Away is incompatible with Non-mech Zomboss Battle. Using them together crashes the game.';
+
+  @override
+  String get localObjectWaveContainer => 'Wave container';
+
+  @override
+  String get localObjectMoldLayout => 'Mold layout';
+
+  @override
+  String get localObjectGladiatorConfig =>
+      'Gladiatorial Row global configuration';
+
+  @override
+  String get oakTrainNonMechBossWarning =>
+      'Oak Archery is incompatible with Non-mech Zomboss Battle. Using them together crashes the game.';
+
+  @override
+  String get seeingStarsMissingWaveContainerTitle => 'Missing wave container';
+
+  @override
+  String get seeingStarsMissingWaveContainerWarning =>
+      'Seeing Stars requires a wave container to work properly. Add the Wave Manager or Escalation Spawning module, then create a wave container.';
+
+  @override
+  String get seeingStarsLoopOutOfRangeTitle => 'Loop wave out of range';
+
+  @override
+  String get seeingStarsLoopOutOfRangeWarning =>
+      'The loop wave configured in Seeing Stars is outside the total wave range of the current level and may crash the game. Increase the total number of waves or adjust the loop wave setting.';
+
+  @override
+  String get qigongMissingArmrackTitle => 'Missing Weapon Stand resources';
+
+  @override
+  String get qigongMissingArmrackWarning =>
+      'Qigong Master places Weapon Stands on the lawn in advance. This level is missing the KONGFU_ARMRACK resource group required by Weapon Stands. Add it through a custom stage, or add the Weapon Stands module to the level. Otherwise, the game will crash.';
+
+  @override
+  String get wizardCauldronAdd => 'Add cauldron';
+
+  @override
+  String get firecrackerAdd => 'Add firecracker';
+
+  @override
+  String get fireworkAdd => 'Add firework';
+
+  @override
+  String get pickupCollectableTutorialMultipleWarningTitle =>
+      'Module compatibility notice';
+
+  @override
+  String get pickupCollectableTutorialMultipleWarning =>
+      'Multiple Pickup Collectible Tutorial modules share the same dialog box and pause state. If triggered at the same time, their messages may overwrite each other, or the first module to finish may resume the game before the others are done. Arrange zombie spawn timing carefully to avoid triggering multiple tutorials at once.';
 }

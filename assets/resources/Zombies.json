@@ -198,7 +198,6 @@
     "name": "zombie_camel_twohump_touch",
     "tags": [
       "Egypt_Pirate",
-      "Evildave",
       "Basic",
       "International"
     ],
@@ -219,6 +218,7 @@
     "name": "zombie_pharaoh",
     "tags": [
       "Egypt_Pirate",
+      "Evildave",
       "Basic",
       "International"
     ],
@@ -333,6 +333,7 @@
     "name": "zombie_seagull",
     "tags": [
       "Egypt_Pirate",
+      "Evildave",
       "Basic",
       "Pet",
       "International"
@@ -688,6 +689,7 @@
     "name": "zombie_future_flag",
     "tags": [
       "West_Future",
+      "Evildave",
       "Basic",
       "International"
     ],
@@ -720,6 +722,7 @@
     "name": "zombie_future_imp",
     "tags": [
       "West_Future",
+      "Evildave",
       "Imp",
       "International"
     ],
@@ -1510,6 +1513,7 @@
     "name": "zombie_iceage",
     "tags": [
       "Iceage_Lostcity",
+      "Evildave",
       "Basic",
       "International"
     ],
@@ -1592,6 +1596,7 @@
     "name": "zombie_iceage_gargantuar",
     "tags": [
       "Iceage_Lostcity",
+      "Evildave",
       "Gargantuar",
       "International"
     ],
@@ -2406,6 +2411,7 @@
     "name": "zombie_kongfu_monk_imp",
     "tags": [
       "Kongfu_Skycity",
+      "Evildave",
       "Imp",
       "Chinese"
     ],
@@ -3795,6 +3801,18 @@
     "icon": "zombie_zombie_jalapeno.webp"
   },
   {
+    "id": "izombie_zombie_jalapeno",
+    "name": "zombie_izombie_zombie_jalapeno",
+    "tags": [
+      "Modern_Pvz1",
+      "Memory",
+      "Evildave",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_zombie_jalapeno.webp"
+  },
+  {
     "id": "izombie_zombie_gatlingpea",
     "name": "zombie_izombie_zombie_gatlingpea",
     "tags": [
@@ -3893,6 +3911,7 @@
     "name": "zombie_steam_gentleman",
     "tags": [
       "Steam_Renai",
+      "Evildave",
       "Basic",
       "Chinese"
     ],
@@ -3914,6 +3933,7 @@
     "name": "zombie_steam_stove",
     "tags": [
       "Steam_Renai",
+      "Evildave",
       "Basic",
       "Chinese"
     ],
@@ -3935,6 +3955,7 @@
     "name": "zombie_steam_coal_miner",
     "tags": [
       "Steam_Renai",
+      "Evildave",
       "Basic",
       "Chinese"
     ],
@@ -6559,6 +6580,7 @@
     "name": "zombie_uncharted_gentleman",
     "tags": [
       "Universe",
+      "Evildave",
       "Basic",
       "Chinese"
     ],
