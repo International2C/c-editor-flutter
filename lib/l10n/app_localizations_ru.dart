@@ -509,7 +509,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pluginReadFailed => 'Не удалось прочитать выбранный файл';
 
   @override
-  String get pluginTrustWarningTitle => 'Предупреждение';
+  String get pluginTrustWarningTitle => 'Уведомление о безопасности';
 
   @override
   String get pluginTrustWarningBody =>
@@ -11562,4 +11562,27 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get pickupCollectableTutorialMultipleWarning =>
       'Несколько модулей «Обучение с монеткой» используют общее окно подсказок и состояние паузы. При одновременном запуске подсказки могут перекрывать друг друга, а первый завершившийся модуль — снять игру с паузы раньше остальных. Рекомендуется распределять время появления зомби так, чтобы несколько обучений не запускались одновременно.';
+
+  @override
+  String get cannonChineseExclamationWarningTitle =>
+      'Китайские символы в надписях';
+
+  @override
+  String get cannonEmptyExclamationWarningTitle =>
+      'Не заданы надписи при уничтожении';
+
+  @override
+  String get warningStageSwitchedTo5RowsTitle =>
+      'Несоответствие числа рядов поля';
+
+  @override
+  String get gridOverrideWaveSpawnUnsupportedTitle =>
+      'Нельзя создавать предметы по волнам';
+
+  @override
+  String get spawnGravestonesCrashProneItemsTitle =>
+      'Несовместимый способ создания предметов поля';
+
+  @override
+  String get airdropZombieReplaceTitle => 'Замена зомби вне списка';
 }

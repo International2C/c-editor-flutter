@@ -297,7 +297,10 @@ class _ParachuteRainEventScreenState extends State<ParachuteRainEventScreen> {
                       final confirmed = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
-                          title: Text(l10n?.warning ?? 'Warning'),
+                          title: Text(
+                            l10n?.airdropZombieReplaceTitle ??
+                                'Replace unlisted zombie',
+                          ),
                           content: Text(
                             l10n?.airdropZombieReplaceWarning ??
                                 'The zombie currently used by this event is not in the editor’s list of available options. Switching will permanently overwrite its original codename. Continue?',

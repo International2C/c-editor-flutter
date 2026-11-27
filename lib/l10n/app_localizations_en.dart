@@ -11580,4 +11580,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pickupCollectableTutorialMultipleWarning =>
       'Multiple Pickup Collectible Tutorial modules share the same dialog box and pause state. If triggered at the same time, their messages may overwrite each other, or the first module to finish may resume the game before the others are done. Arrange zombie spawn timing carefully to avoid triggering multiple tutorials at once.';
+
+  @override
+  String get cannonChineseExclamationWarningTitle =>
+      'Chinese text in kill captions';
+
+  @override
+  String get cannonEmptyExclamationWarningTitle => 'Missing kill captions';
+
+  @override
+  String get warningStageSwitchedTo5RowsTitle => 'Lawn row count mismatch';
+
+  @override
+  String get gridOverrideWaveSpawnUnsupportedTitle =>
+      'Cannot spawn items by wave';
+
+  @override
+  String get spawnGravestonesCrashProneItemsTitle =>
+      'Unsupported grid item spawning method';
+
+  @override
+  String get airdropZombieReplaceTitle => 'Replace unlisted zombie';
 }

@@ -80,6 +80,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(l10n.gridOverrideWaveSpawnUnsupportedTitle),
+          ),
+          findsOneWidget,
+        );
+        expect(
           find.text(l10n.gridOverrideModuleWaveSpawnTimelineNote),
           findsOneWidget,
         );

@@ -947,14 +947,14 @@ class LevelIssueRegistry {
       id: 'cannonChineseExclamationWarning',
       severity: LevelIssueSeverity.error,
       isActive: (ctx) => ctx.hasChineseCannonExclamation,
-      title: (_, l10n) => l10n.warning,
+      title: (_, l10n) => l10n.cannonChineseExclamationWarningTitle,
       message: (_, l10n) => l10n.cannonChineseExclamationWarning,
     ),
     LevelIssueRule(
       id: 'cannonEmptyExclamationWarning',
       severity: LevelIssueSeverity.error,
       isActive: (ctx) => ctx.hasEmptyCannonExclamations,
-      title: (_, l10n) => l10n.warning,
+      title: (_, l10n) => l10n.cannonEmptyExclamationWarningTitle,
       message: (_, l10n) => l10n.cannonEmptyExclamationWarning,
     ),
     LevelIssueRule(
@@ -1172,7 +1172,7 @@ class LevelIssueRegistry {
         if (rows >= 6) return false;
         return LevelParser.has6RowDataInLevel(ctx.levelFile);
       },
-      title: (_, l10n) => l10n.warning,
+      title: (_, l10n) => l10n.warningStageSwitchedTo5RowsTitle,
       message: (_, l10n) => l10n.warningStageSwitchedTo5Rows,
     ),
   ];

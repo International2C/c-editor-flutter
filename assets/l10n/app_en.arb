@@ -3830,5 +3830,11 @@
   "firecrackerAdd": "Add firecracker",
   "fireworkAdd": "Add firework",
   "pickupCollectableTutorialMultipleWarningTitle": "Module compatibility notice",
-  "pickupCollectableTutorialMultipleWarning": "Multiple Pickup Collectible Tutorial modules share the same dialog box and pause state. If triggered at the same time, their messages may overwrite each other, or the first module to finish may resume the game before the others are done. Arrange zombie spawn timing carefully to avoid triggering multiple tutorials at once."
+  "pickupCollectableTutorialMultipleWarning": "Multiple Pickup Collectible Tutorial modules share the same dialog box and pause state. If triggered at the same time, their messages may overwrite each other, or the first module to finish may resume the game before the others are done. Arrange zombie spawn timing carefully to avoid triggering multiple tutorials at once.",
+  "cannonChineseExclamationWarningTitle": "Chinese text in kill captions",
+  "cannonEmptyExclamationWarningTitle": "Missing kill captions",
+  "warningStageSwitchedTo5RowsTitle": "Lawn row count mismatch",
+  "gridOverrideWaveSpawnUnsupportedTitle": "Cannot spawn items by wave",
+  "spawnGravestonesCrashProneItemsTitle": "Unsupported grid item spawning method",
+  "airdropZombieReplaceTitle": "Replace unlisted zombie"
 }

@@ -112,6 +112,10 @@ void main() {
                 l10n.cannonChineseExclamationWarning,
                 l10n.cannonEmptyExclamationWarning,
               ]);
+              expect(issues.map((i) => i.title), [
+                l10n.cannonChineseExclamationWarningTitle,
+                l10n.cannonEmptyExclamationWarningTitle,
+              ]);
               expect(jsonEncode(unsafe.toJson()), before);
               expect(
                 risks(
@@ -253,6 +257,24 @@ void main() {
           ),
         );
         final colors = (dark ? darkTheme : lightTheme).colorScheme;
+        for (final (id, title) in [
+          (
+            'cannonChineseExclamationWarning',
+            l10n.cannonChineseExclamationWarningTitle,
+          ),
+          (
+            'cannonEmptyExclamationWarning',
+            l10n.cannonEmptyExclamationWarningTitle,
+          ),
+        ]) {
+          expect(
+            find.descendant(
+              of: find.byKey(ValueKey(id)),
+              matching: find.text(title),
+            ),
+            findsOneWidget,
+          );
+        }
         for (final message in [
           l10n.cannonChineseExclamationWarning,
           l10n.cannonEmptyExclamationWarning,
@@ -293,9 +315,15 @@ void main() {
             scroll: false,
           ),
         );
-        for (final id in [
-          'cannonChineseExclamationWarning',
-          'cannonEmptyExclamationWarning',
+        for (final (id, title) in [
+          (
+            'cannonChineseExclamationWarning',
+            l10n.cannonChineseExclamationWarningTitle,
+          ),
+          (
+            'cannonEmptyExclamationWarning',
+            l10n.cannonEmptyExclamationWarningTitle,
+          ),
         ]) {
           final banner = find.byKey(ValueKey(id));
           await tester.scrollUntilVisible(
@@ -304,6 +332,10 @@ void main() {
             scrollable: find.byType(Scrollable).first,
           );
           expect(banner, findsOneWidget);
+          expect(
+            find.descendant(of: banner, matching: find.text(title)),
+            findsOneWidget,
+          );
           expect(
             tester
                 .widget<Card>(

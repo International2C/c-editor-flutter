@@ -50,7 +50,7 @@ disabling or removing the plugin hides its files without deleting them.
 | `pluginCollapsibleHeader(key, expanded, collapsed, isCollapsed, expandLabel, collapseLabel, onChanged)` | A controlled header with a native drag/click handle and localized tooltips. |
 | `pluginResponsiveLayout(builder)` | Calls `builder(width, height)` with the actual available logical dimensions. |
 | `pluginDeferredContent(loading, builder, defer)` | For a cold page, paints the supplied loading widget and completes its route's entrance transition before calling `builder()`. Pass `false` for an immediate warm render. No timer delay is added; leaving the route or revoking its runtime prevents pending preparation. |
-| `pluginHorizontalViewport(key, child, contentWidth, initialOffset, onOffset)` | A native horizontal viewport with an interactive, visible scrollbar. |
+| `pluginHorizontalViewport(key, child, contentWidth, initialOffset, onOffset)` | A native horizontal viewport with an interactive scrollbar when content overflows. |
 | `pluginAccentHorizontalViewport(key, child, contentWidth, initialOffset, onOffset)` | The same viewport with a light scrollbar for a saturated accent header. |
 | `pluginListViewport(key, count, itemExtent, initialOffset, onOffset, itemBuilder)` | A lazy vertical list; an extent of zero permits variable-height items. |
 | `pluginGridViewport(key, count, maxTileWidth, tileHeight, initialOffset, onOffset, itemBuilder)` | A lazy grid whose column count follows the available width. |
@@ -107,8 +107,10 @@ heights after release. It requests `onChanged(true)` at the compact boundary and
 `onChanged(false)` for an expanded or intermediate height. Clicking the handle
 toggles fully expanded/compact. The plugin updates its controlled `isCollapsed`
 value and may persist it with other view settings. Native intermediate height
-is retained while the widget's key remains mounted. Both header widgets should
-have an intrinsic or explicitly bounded height. The confirmation banner uses
+is retained while the widget's key remains mounted. A bounded parent limits the
+visible content height while keeping the drag handle visible; restoring the
+space restores the requested intermediate height without replacing input fields.
+Both header widgets should have an intrinsic or explicitly bounded height. The confirmation banner uses
 the editor's existing global message messenger and remains visible when the
 calling plugin route is popped immediately afterwards.
 
@@ -141,12 +143,14 @@ call `setState` on a page which has already been disposed. Serialize or coalesce
 configuration writes when multiple viewports report offsets together.
 
 Viewports need bounded dimensions, such as an `Expanded` child of a `Column`.
-They fill the available area. Vertical scrollbars reserve a 14-pixel gutter;
-include that space in a fixed-width table's horizontal content width. Initial
+They fill the available area. Scrollbars and their 14-pixel gutters appear only
+when content overflows. A fixed-width table should include the right gutter in
+its horizontal content width only when its rows require vertical scrolling, and
+account for the bottom gutter when its columns require horizontal scrolling. Initial
 offsets outside the current scroll range are clamped after layout.
 
-The factories affect only widgets created through them. Existing editor pages,
-plugin screens and scroll behavior are unchanged.
+The factories affect only widgets created through them; other screens keep
+their existing layout and scrolling behavior.
 
 Selectors return a one-element list in single mode or the confirmed list in
 multi mode. Cancel does not invoke the callback. The selector route is already

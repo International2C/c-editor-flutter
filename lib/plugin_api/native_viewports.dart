@@ -1175,6 +1175,7 @@ class _PluginCollapsibleHeaderState extends State<_PluginCollapsibleHeader> {
   double? _height;
   double _expandedHeight = 0;
   double _collapsedHeight = 0;
+  double _maximumContentHeight = double.infinity;
   bool _ownRequest = false;
 
   @override
@@ -1186,7 +1187,21 @@ class _PluginCollapsibleHeaderState extends State<_PluginCollapsibleHeader> {
     _ownRequest = false;
   }
 
-  double get _minimum => math.min(_collapsedHeight, _expandedHeight);
+  double get _maximum => math.min(_expandedHeight, _maximumContentHeight);
+
+  double get _minimum => math.min(_collapsedHeight, _maximum);
+
+  void _expandedSizeChanged(Size size) {
+    if (_expandedHeight == size.height) return;
+    _expandedHeight = size.height;
+    if (_height != null) setState(() {});
+  }
+
+  void _collapsedSizeChanged(Size size) {
+    if (_collapsedHeight == size.height) return;
+    _collapsedHeight = size.height;
+    if (_height != null) setState(() {});
+  }
 
   void _request(bool collapsed) {
     _ownRequest = collapsed != widget.isCollapsed;
@@ -1199,14 +1214,16 @@ class _PluginCollapsibleHeaderState extends State<_PluginCollapsibleHeader> {
   }
 
   void _dragStart(DragStartDetails details) {
-    _height ??= widget.isCollapsed ? _minimum : _expandedHeight;
+    _height = (_height ?? (widget.isCollapsed ? _minimum : _maximum))
+        .clamp(_minimum, _maximum)
+        .toDouble();
   }
 
   void _dragUpdate(DragUpdateDetails details) {
-    if (_expandedHeight <= 0) return;
+    if (_maximum <= 0) return;
     setState(() {
-      _height = ((_height ?? _expandedHeight) + details.delta.dy)
-          .clamp(_minimum, _expandedHeight)
+      _height = ((_height ?? _maximum) + details.delta.dy)
+          .clamp(_minimum, _maximum)
           .toDouble();
     });
   }
@@ -1219,7 +1236,7 @@ class _PluginCollapsibleHeaderState extends State<_PluginCollapsibleHeader> {
       _request(true);
     } else {
       // A partial height is retained instead of snapping after pointer release.
-      if (height >= _expandedHeight - 0.5) {
+      if (height >= _maximum - 0.5) {
         setState(() => _height = null);
       }
       _request(false);
@@ -1227,24 +1244,44 @@ class _PluginCollapsibleHeaderState extends State<_PluginCollapsibleHeader> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final handleHeight = constraints.hasBoundedHeight
+          ? math.min(24.0, constraints.maxHeight)
+          : 24.0;
+      _maximumContentHeight = constraints.hasBoundedHeight
+          ? math.max(0.0, constraints.maxHeight - handleHeight)
+          : double.infinity;
+      return _buildHeader(context, handleHeight);
+    },
+  );
+
+  Widget _buildHeader(BuildContext context, double handleHeight) {
     final colors = Theme.of(context).colorScheme;
     final label = widget.isCollapsed
         ? widget.expandLabel
         : widget.collapseLabel;
     final expanded = _PluginMeasureSize(
-      onSize: (size) => _expandedHeight = size.height,
-      child: widget.expanded,
+      onSize: _expandedSizeChanged,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: _maximumContentHeight),
+        child: widget.expanded,
+      ),
     );
     final collapsed = _PluginMeasureSize(
-      onSize: (size) => _collapsedHeight = size.height,
-      child: widget.collapsed,
+      onSize: _collapsedSizeChanged,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: _maximumContentHeight),
+        child: widget.collapsed,
+      ),
     );
     Widget content = widget.isCollapsed ? collapsed : expanded;
     if (_height != null) {
       content = ClipRect(
         child: SizedBox(
-          height: _height,
+          // Keep the user's partial height for a restored viewport, but never
+          // let it push the handle outside a smaller window or keyboard area.
+          height: _height!.clamp(_minimum, _maximum).toDouble(),
           child: OverflowBox(
             alignment: Alignment.topCenter,
             minHeight: 0,
@@ -1284,7 +1321,7 @@ class _PluginCollapsibleHeaderState extends State<_PluginCollapsibleHeader> {
                 onVerticalDragEnd: _dragEnd,
                 child: Container(
                   width: double.infinity,
-                  height: 24,
+                  height: handleHeight,
                   color: colors.surfaceContainerHighest,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -1477,6 +1514,7 @@ Widget pluginHorizontalViewport(
   initialOffset: initialOffset,
   onOffset: onOffset,
   axis: Axis.horizontal,
+  measurementKey: contentWidth,
   buildScrollable: (controller) => SingleChildScrollView(
     controller: controller,
     scrollDirection: Axis.horizontal,
@@ -1497,6 +1535,7 @@ Widget pluginAccentHorizontalViewport(
   initialOffset: initialOffset,
   onOffset: onOffset,
   axis: Axis.horizontal,
+  measurementKey: contentWidth,
   onAccentBar: true,
   buildScrollable: (controller) => SingleChildScrollView(
     controller: controller,
@@ -1519,6 +1558,7 @@ Widget pluginListViewport(
   initialOffset: initialOffset,
   onOffset: onOffset,
   axis: Axis.vertical,
+  measurementKey: (count, itemExtent),
   buildScrollable: (controller) => ListView.builder(
     controller: controller,
     padding: EdgeInsets.zero,
@@ -1543,6 +1583,7 @@ Widget pluginGridViewport(
   initialOffset: initialOffset,
   onOffset: onOffset,
   axis: Axis.vertical,
+  measurementKey: (count, maxTileWidth, tileHeight),
   buildScrollable: (controller) => GridView.builder(
     controller: controller,
     padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
@@ -1586,6 +1627,7 @@ class _PluginViewport extends StatefulWidget {
     required this.onOffset,
     required this.axis,
     required this.buildScrollable,
+    required this.measurementKey,
     this.onAccentBar = false,
   });
 
@@ -1595,6 +1637,7 @@ class _PluginViewport extends StatefulWidget {
   final Axis axis;
   final Widget Function(ScrollController controller) buildScrollable;
   final bool onAccentBar;
+  final Object measurementKey;
 
   @override
   State<_PluginViewport> createState() => _PluginViewportState();
@@ -1604,6 +1647,9 @@ class _PluginViewportState extends State<_PluginViewport> {
   late final ScrollController _controller;
   double _pendingOffset = 0;
   double? _reportedOffset;
+  bool _needsScrollbar = false;
+  bool _metricsPending = false;
+  BoxConstraints? _previousConstraints;
 
   @override
   void initState() {
@@ -1637,6 +1683,40 @@ class _PluginViewportState extends State<_PluginViewport> {
     return false;
   }
 
+  bool _metricsChanged(ScrollMetricsNotification notification) {
+    if (notification.depth != 0) return false;
+    _checkMetricsAfterLayout();
+    return false;
+  }
+
+  void _checkMetricsAfterLayout() {
+    if (_metricsPending) return;
+    _metricsPending = true;
+    // Metrics are published during layout. Apply the gutter on the next frame,
+    // retaining the same controller and scrollable across size/content changes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _metricsPending = false;
+      if (!mounted || !_controller.hasClients) return;
+      final position = _controller.position;
+      final needed = position.maxScrollExtent - position.minScrollExtent > 0.5;
+      if (needed != _needsScrollbar) {
+        setState(() => _needsScrollbar = needed);
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PluginViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Content may now fit at full width even if the previous gutter forces an
+    // extra wrapped row/grid line. Probe without it, preserving scroll/focus.
+    if (oldWidget.measurementKey != widget.measurementKey) {
+      _needsScrollbar = false;
+      _checkMetricsAfterLayout();
+    }
+  }
+
   void _flush() {
     if (_reportedOffset == _pendingOffset) return;
     _reportedOffset = _pendingOffset;
@@ -1656,15 +1736,22 @@ class _PluginViewportState extends State<_PluginViewport> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: _buildViewport);
+
+  Widget _buildViewport(BuildContext context, BoxConstraints constraints) {
+    if (_previousConstraints != constraints) {
+      _previousConstraints = constraints;
+      _needsScrollbar = false;
+      _checkMetricsAfterLayout();
+    }
     final horizontal = widget.axis == Axis.horizontal;
     final viewport = SizedBox.expand(
       child: ScrollConfiguration(
         behavior: const _PluginDragScrollBehavior(),
         child: Scrollbar(
           controller: _controller,
-          thumbVisibility: true,
-          trackVisibility: true,
+          thumbVisibility: _needsScrollbar,
+          trackVisibility: _needsScrollbar,
           interactive: true,
           thickness: widget.onAccentBar ? 6 : 9,
           radius: Radius.circular(widget.onAccentBar ? 4 : 6),
@@ -1672,13 +1759,18 @@ class _PluginViewportState extends State<_PluginViewport> {
               ? ScrollbarOrientation.bottom
               : ScrollbarOrientation.right,
           notificationPredicate: (notification) => notification.depth == 0,
-          child: NotificationListener<ScrollEndNotification>(
-            onNotification: _scrollEnded,
-            child: Padding(
-              padding: horizontal
-                  ? const EdgeInsets.only(bottom: 14)
-                  : const EdgeInsets.only(right: 14),
-              child: widget.buildScrollable(_controller),
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: _metricsChanged,
+            child: NotificationListener<ScrollEndNotification>(
+              onNotification: _scrollEnded,
+              child: Padding(
+                padding: !_needsScrollbar
+                    ? EdgeInsets.zero
+                    : horizontal
+                    ? const EdgeInsets.only(bottom: 14)
+                    : const EdgeInsets.only(right: 14),
+                child: widget.buildScrollable(_controller),
+              ),
             ),
           ),
         ),

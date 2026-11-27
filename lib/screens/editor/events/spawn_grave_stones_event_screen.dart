@@ -182,7 +182,10 @@ class _SpawnGraveStonesEventScreenState
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: Text(l10n?.warning ?? 'Warning'),
+        title: Text(
+          l10n?.spawnGravestonesCrashProneItemsTitle ??
+              'Unsupported grid item spawning method',
+        ),
         content: Text(
           l10n?.spawnGravestonesCrashProneItemsWarning ??
               'Spawning Heavy Shield or Cavalry Lance through the "Grid Item Spawn" event causes the level to crash. Please spawn it another way.',

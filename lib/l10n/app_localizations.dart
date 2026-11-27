@@ -20017,6 +20017,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Multiple Pickup Collectible Tutorial modules share the same dialog box and pause state. If triggered at the same time, their messages may overwrite each other, or the first module to finish may resume the game before the others are done. Arrange zombie spawn timing carefully to avoid triggering multiple tutorials at once.'**
   String get pickupCollectableTutorialMultipleWarning;
+
+  /// No description provided for @cannonChineseExclamationWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese text in kill captions'**
+  String get cannonChineseExclamationWarningTitle;
+
+  /// No description provided for @cannonEmptyExclamationWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing kill captions'**
+  String get cannonEmptyExclamationWarningTitle;
+
+  /// No description provided for @warningStageSwitchedTo5RowsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lawn row count mismatch'**
+  String get warningStageSwitchedTo5RowsTitle;
+
+  /// No description provided for @gridOverrideWaveSpawnUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot spawn items by wave'**
+  String get gridOverrideWaveSpawnUnsupportedTitle;
+
+  /// No description provided for @spawnGravestonesCrashProneItemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported grid item spawning method'**
+  String get spawnGravestonesCrashProneItemsTitle;
+
+  /// No description provided for @airdropZombieReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace unlisted zombie'**
+  String get airdropZombieReplaceTitle;
 }
 
 class _AppLocalizationsDelegate

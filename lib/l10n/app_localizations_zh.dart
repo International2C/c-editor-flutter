@@ -10961,4 +10961,22 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get pickupCollectableTutorialMultipleWarning =>
       '多个捡取教程模块会共用提示框和暂停状态。若同时触发，可能出现提示内容相互覆盖，或由先完成的模块提前解除游戏暂停的情况。建议合理安排出怪时机，避免多个教程同时触发。';
+
+  @override
+  String get cannonChineseExclamationWarningTitle => '击杀字幕包含中文';
+
+  @override
+  String get cannonEmptyExclamationWarningTitle => '缺少击杀字幕';
+
+  @override
+  String get warningStageSwitchedTo5RowsTitle => '场地行数不匹配';
+
+  @override
+  String get gridOverrideWaveSpawnUnsupportedTitle => '不支持按波次生成';
+
+  @override
+  String get spawnGravestonesCrashProneItemsTitle => '障碍物生成方式不兼容';
+
+  @override
+  String get airdropZombieReplaceTitle => '替换未收录僵尸';
 }
