@@ -1719,7 +1719,8 @@ class _EditorScreenState extends State<EditorScreen> {
     }
 
     if (objClass == 'MagicMirrorWaveActionProps' ||
-        objClass == 'WaveActionMagicMirrorTeleportationArrayProps') {
+        objClass == 'WaveActionMagicMirrorTeleportationArrayProps' ||
+        objClass == 'WaveActionMagicMirrorTeleportationArrayProps2') {
       await Navigator.push(
         context,
         MaterialPageRoute(

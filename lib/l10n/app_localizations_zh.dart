@@ -4518,7 +4518,8 @@ class AppLocalizationsZh extends AppLocalizations {
       '魔镜事件会在场地上生成成对的传送门。每对传送门包含入口和出口，二者外观相同。';
 
   @override
-  String get eventHelpMagicMirrorType => '可以更改镜子的外观样式用于区分，该事件中共有3种不同形态的魔镜。';
+  String get eventHelpMagicMirrorType =>
+      '开启「使用魔镜样式」后，可从3种外观中为每组魔镜单独选择样式。该开关对本事件中的所有魔镜组生效，关闭后均使用普通魔镜。';
 
   @override
   String get eventHelpParachuteRainBody =>
@@ -10979,4 +10980,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get airdropZombieReplaceTitle => '替换未收录僵尸';
+
+  @override
+  String get magicMirrorUseStyles => '使用魔镜样式';
+
+  @override
+  String get magicMirrorStylesScope => '此设置对本事件中的所有魔镜组生效。';
+
+  @override
+  String get magicMirrorInvalidData => '无法读取魔镜配置。原始数据已保留，请检查 JSON 数据结构后再编辑。';
 }

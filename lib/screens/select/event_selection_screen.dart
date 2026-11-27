@@ -238,6 +238,7 @@ class EventSelectionScreen extends StatefulWidget {
               : l10n.eventDesc_ZombieAirbubbleActionProps;
         case 'MagicMirrorWaveActionProps':
         case 'WaveActionMagicMirrorTeleportationArrayProps':
+        case 'WaveActionMagicMirrorTeleportationArrayProps2':
           return isTitle
               ? l10n.eventTitle_MagicMirrorWaveActionProps
               : l10n.eventDesc_MagicMirrorWaveActionProps;

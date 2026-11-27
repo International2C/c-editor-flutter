@@ -1611,7 +1611,7 @@
   "eventHelpBlackHoleBody": "A event commonly seen in Kongfu World. A black hole will spawn and pull all plants to the right.",
   "eventHelpBlackHoleColumns": "You can specify how many columns plants are dragged, indicating how many tiles they will be pulled to the right by the black hole.",
   "eventHelpMagicMirrorBody": "Spawns paired mirrors on the lawn. Each pair consists of an entrance and an exit, both sharing the same appearance.",
-  "eventHelpMagicMirrorType": "You can change the mirror’s appearance to distinguish them. There are 3 different types of Magic Mirrors in this event.",
+  "eventHelpMagicMirrorType": "Enable \"Use mirror styles\" to choose one of three appearances individually for each mirror group. The switch applies to all mirror groups in this event; turning it off makes them all use plain mirrors.",
   "eventHelpParachuteRainBody": "Zombies will parachute in from above for a surprise attack. Commonly used for Bug Bot Imp, Lost Pilot Zombie, Bass Zombie, ZCorp Helpdesk, and more. Zombie levels follow the lawn’s level sequence, with Level 1 used in Creative Courtyard.",
   "eventHelpParachuteRainLogic": "Zombies drop in batches. You can control the total number and the interval between each batch. Zombies will land randomly within the selected columns. If the total pre-drop delay is reached, any remaining zombies will spawn immediately.\nA red warning message will appear before the event starts. Entering Chinese text in the message may result in garbled characters. You can leave the zombie type empty to use this event purely for message display.",
   "eventHelpModernPortalsBody": "Spawns a fixed type of spacetime portal on the lawn, commonly seen in Modern Day and Memory Lane.\nOnly one spacetime portal can be configured per event. To have multiple portals appear simultaneously, add multiple Spacetime Portal events within the wave.",
@@ -3836,5 +3836,8 @@
   "warningStageSwitchedTo5RowsTitle": "Lawn row count mismatch",
   "gridOverrideWaveSpawnUnsupportedTitle": "Cannot spawn items by wave",
   "spawnGravestonesCrashProneItemsTitle": "Unsupported grid item spawning method",
-  "airdropZombieReplaceTitle": "Replace unlisted zombie"
+  "airdropZombieReplaceTitle": "Replace unlisted zombie",
+  "magicMirrorUseStyles": "Use mirror styles",
+  "magicMirrorStylesScope": "Applies to every mirror group in this event.",
+  "magicMirrorInvalidData": "Cannot read the magic mirror configuration. The original data has been preserved. Check its JSON structure before editing."
 }

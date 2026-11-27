@@ -4777,7 +4777,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventHelpMagicMirrorType =>
-      'You can change the mirror’s appearance to distinguish them. There are 3 different types of Magic Mirrors in this event.';
+      'Enable \"Use mirror styles\" to choose one of three appearances individually for each mirror group. The switch applies to all mirror groups in this event; turning it off makes them all use plain mirrors.';
 
   @override
   String get eventHelpParachuteRainBody =>
@@ -11601,4 +11601,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get airdropZombieReplaceTitle => 'Replace unlisted zombie';
+
+  @override
+  String get magicMirrorUseStyles => 'Use mirror styles';
+
+  @override
+  String get magicMirrorStylesScope =>
+      'Applies to every mirror group in this event.';
+
+  @override
+  String get magicMirrorInvalidData =>
+      'Cannot read the magic mirror configuration. The original data has been preserved. Check its JSON structure before editing.';
 }

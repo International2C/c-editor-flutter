@@ -4762,7 +4762,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get eventHelpMagicMirrorType =>
-      'Индекс типа меняет вид зеркала. 3 стиля.';
+      'Включите «Использовать стили зеркал», чтобы отдельно выбрать один из трёх видов для каждой группы зеркал. Переключатель действует на все группы зеркал этого события; при его отключении все они используют обычные зеркала.';
 
   @override
   String get eventHelpParachuteRainBody =>
@@ -11585,4 +11585,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get airdropZombieReplaceTitle => 'Замена зомби вне списка';
+
+  @override
+  String get magicMirrorUseStyles => 'Использовать стили зеркал';
+
+  @override
+  String get magicMirrorStylesScope =>
+      'Настройка действует на все группы зеркал этого события.';
+
+  @override
+  String get magicMirrorInvalidData =>
+      'Не удалось прочитать настройки зеркал. Исходные данные сохранены. Проверьте структуру JSON перед редактированием.';
 }

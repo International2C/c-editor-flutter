@@ -168,6 +168,10 @@ class ObjectOrderRegistry {
 
   /// Returns sort priority (lower = earlier). Unknown classes get max value.
   static int getPriority(String objClass) {
+    if (objClass == 'WaveActionMagicMirrorTeleportationArrayProps2' ||
+        objClass == 'MagicMirrorWaveActionProps') {
+      objClass = 'WaveActionMagicMirrorTeleportationArrayProps';
+    }
     return _orderMap[objClass] ?? 0x7FFFFFFF;
   }
 

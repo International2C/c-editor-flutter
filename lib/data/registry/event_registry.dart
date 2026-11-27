@@ -34,6 +34,25 @@ class EventMetadata {
 }
 
 class EventRegistry {
+  static EventMetadata _magicMirrorMetadata(String objClass) => EventMetadata(
+    titleKey: 'eventTitle_MagicMirrorWaveActionProps',
+    descriptionKey: 'eventDesc_MagicMirrorWaveActionProps',
+    icon: Icons.tablet,
+    color: const Color(0xFFBE5DBA),
+    darkColor: const Color(0xFFBD99BB),
+    category: EventCategory.gridItemSpawn,
+    defaultAlias: 'MagicMirrorEvent',
+    defaultObjClass: objClass,
+    initialDataFactory: () =>
+        MagicMirrorWaveActionData(arrays: [MagicMirrorArrayData()]),
+  );
+
+  // Imported styled mirrors share one selection entry with ordinary mirrors,
+  // while retaining their actual class in metadata and editor navigation.
+  static final _styledMagicMirror = _magicMirrorMetadata(
+    'WaveActionMagicMirrorTeleportationArrayProps2',
+  );
+
   static final Map<String, EventMetadata> _registry = {
     'SpawnZombiesJitteredWaveActionProps': EventMetadata(
       titleKey: 'eventTitle_SpawnZombiesJitteredWaveActionProps',
@@ -463,16 +482,8 @@ class EventRegistry {
       defaultObjClass: 'FairyTaleWindWaveActionProps',
       initialDataFactory: () => FairyTaleWindWaveActionData(),
     ),
-    'WaveActionMagicMirrorTeleportationArrayProps': EventMetadata(
-      titleKey: 'eventTitle_MagicMirrorWaveActionProps',
-      descriptionKey: 'eventDesc_MagicMirrorWaveActionProps',
-      icon: Icons.tablet,
-      color: const Color(0xFFBE5DBA),
-      darkColor: const Color(0xFFBD99BB),
-      category: EventCategory.gridItemSpawn,
-      defaultAlias: 'MagicMirrorEvent',
-      defaultObjClass: 'WaveActionMagicMirrorTeleportationArrayProps',
-      initialDataFactory: () => MagicMirrorWaveActionData(),
+    'WaveActionMagicMirrorTeleportationArrayProps': _magicMirrorMetadata(
+      'WaveActionMagicMirrorTeleportationArrayProps',
     ),
     'SpawnEagleFlagsWaveActionProps': EventMetadata(
       titleKey: 'eventTitle_SpawnEagleFlagsWaveActionProps',
@@ -695,6 +706,12 @@ class EventRegistry {
   static List<EventMetadata> getAll() => _registry.values.toList();
   static EventMetadata? getByObjClass(String? objClass) {
     if (objClass == null) return null;
+    if (objClass == 'WaveActionMagicMirrorTeleportationArrayProps2') {
+      return _styledMagicMirror;
+    }
+    if (objClass == 'MagicMirrorWaveActionProps') {
+      return _registry['WaveActionMagicMirrorTeleportationArrayProps'];
+    }
     return _registry[objClass];
   }
 }

@@ -8395,7 +8395,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventHelpMagicMirrorType.
   ///
   /// In en, this message translates to:
-  /// **'You can change the mirror’s appearance to distinguish them. There are 3 different types of Magic Mirrors in this event.'**
+  /// **'Enable \"Use mirror styles\" to choose one of three appearances individually for each mirror group. The switch applies to all mirror groups in this event; turning it off makes them all use plain mirrors.'**
   String get eventHelpMagicMirrorType;
 
   /// No description provided for @eventHelpParachuteRainBody.
@@ -20053,6 +20053,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Replace unlisted zombie'**
   String get airdropZombieReplaceTitle;
+
+  /// No description provided for @magicMirrorUseStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mirror styles'**
+  String get magicMirrorUseStyles;
+
+  /// No description provided for @magicMirrorStylesScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to every mirror group in this event.'**
+  String get magicMirrorStylesScope;
+
+  /// No description provided for @magicMirrorInvalidData.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read the magic mirror configuration. The original data has been preserved. Check its JSON structure before editing.'**
+  String get magicMirrorInvalidData;
 }
 
 class _AppLocalizationsDelegate
