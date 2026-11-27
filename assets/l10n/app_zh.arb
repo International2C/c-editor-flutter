@@ -1642,7 +1642,7 @@
   "eventHelpBlackHoleBody": "常见于功夫世界的事件，时空黑洞会随事件生成，将所有植物向右吸动。",
   "eventHelpBlackHoleColumns": "可以输入植物被吸引拖拽的列数，表示植物会受黑洞影响向右移多少格。",
   "eventHelpMagicMirrorBody": "魔镜事件会在场地上生成成对的传送门。每对传送门包含入口和出口，二者外观相同。",
-  "eventHelpMagicMirrorType": "开启「使用魔镜样式」后，可从3种外观中为每组魔镜单独选择样式。该开关对本事件中的所有魔镜组生效，关闭后均使用普通魔镜。",
+  "eventHelpMagicMirrorType": "开启「指定魔镜外观」后，可为每组魔镜单独选择3种外观之一。该开关对本事件中的所有魔镜组生效，关闭后均使用默认外观，不镶嵌宝石。",
   "eventHelpParachuteRainBody": "僵尸会从屏幕上方空降突袭，通常用于未来世界的机器虫小鬼僵尸、失落之城的飞行员僵尸、摇滚年代的贝斯手僵尸、Z公司的技术支持僵尸等。僵尸的阶级随地图阶级序列，庭院模式下即为1阶。",
   "eventHelpParachuteRainLogic": "事件触发后，僵尸会分批次从天而降。可以控制总数量和每批次之间的时间间隔。僵尸会随机降落在选择的列数。若到达了下落总前摇时间，剩下的僵尸会立即出现。\n事件出现前会出现红色字幕显示，在字幕中输入中文会显示乱码。可以不设置僵尸让这个事件变为纯粹的字幕显示。",
   "eventHelpModernPortalsBody": "在场地上刷新出固定种类的时空裂缝，常见于摩登世界和回忆之旅。\n一个事件只能配置一个裂缝，若需要在同一波次中添加多个裂缝，请在该波次内添加多个时空裂缝事件。",
@@ -3862,7 +3862,7 @@
   "gridOverrideWaveSpawnUnsupportedTitle": "不支持按波次生成",
   "spawnGravestonesCrashProneItemsTitle": "障碍物生成方式不兼容",
   "airdropZombieReplaceTitle": "替换未收录僵尸",
-  "magicMirrorUseStyles": "使用魔镜样式",
-  "magicMirrorStylesScope": "此设置对本事件中的所有魔镜组生效。",
+  "magicMirrorUseStyles": "指定魔镜外观",
+  "magicMirrorStylesScope": "关闭时，魔镜使用默认外观，不镶嵌宝石",
   "magicMirrorInvalidData": "无法读取魔镜配置。原始数据已保留，请检查 JSON 数据结构后再编辑。"
 }

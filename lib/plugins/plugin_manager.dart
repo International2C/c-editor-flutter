@@ -23,6 +23,9 @@ import 'package:c_editor/data/repository/level_repository_base.dart';
 
 const _prefsDisabledKey = 'cplugin_disabled_ids';
 
+CPluginPackage _validatePluginBytes(Uint8List bytes) =>
+    const CPluginValidator().validate(bytes);
+
 /// Coordinates install, enable/disable, and runtime loading of plugins.
 class PluginManager extends ChangeNotifier {
   PluginManager._({
@@ -74,7 +77,7 @@ class PluginManager extends ChangeNotifier {
   final SharedPreferences _prefs;
   final PluginScreenRegistry screenRegistry;
   final PluginDownloader _downloader = PluginDownloader();
-  final CPluginValidator _validator = const CPluginValidator();
+  Future<void> _operationTail = Future<void>.value();
 
   List<InstalledPluginRecord> _installed = [];
   final Map<String, Runtime> _runtimes = {};
@@ -111,7 +114,22 @@ class PluginManager extends ChangeNotifier {
     await _prefs.setStringList(_prefsDisabledKey, ids.toList()..sort());
   }
 
+  // Keep reloads and package changes in order, including calls from different
+  // installation entry points. Failed operations must not block later work.
+  Future<T> _runExclusive<T>(Future<T> Function() action) {
+    final result = _operationTail.then((_) => action());
+    _operationTail = result.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stack) {},
+    );
+    return result;
+  }
+
   Future<void> reload({
+    void Function(int completed, int total)? onResourceProgress,
+  }) => _runExclusive(() => _reload(onResourceProgress: onResourceProgress));
+
+  Future<void> _reload({
     void Function(int completed, int total)? onResourceProgress,
   }) async {
     screenRegistry.clearAll();
@@ -249,8 +267,13 @@ class PluginManager extends ChangeNotifier {
   Future<InstalledPluginRecord> installBytes(
     Uint8List bytes, {
     bool enable = true,
+  }) => _runExclusive(() => _installBytes(bytes, enable: enable));
+
+  Future<InstalledPluginRecord> _installBytes(
+    Uint8List bytes, {
+    required bool enable,
   }) async {
-    final package = _validator.validate(bytes);
+    final package = await compute(_validatePluginBytes, bytes);
     if (bundledPlugins.any((b) => b.id == package.manifest.id)) {
       throw CPluginValidationException(
         'Plugin id "${package.manifest.id}" is reserved for a bundled plugin',
@@ -286,7 +309,7 @@ class PluginManager extends ChangeNotifier {
       disabled.add(package.manifest.id);
     }
     await _setDisabledIds(disabled);
-    await reload();
+    await _reload();
     return _installed.firstWhere((p) => p.id == package.manifest.id);
   }
 
@@ -312,7 +335,10 @@ class PluginManager extends ChangeNotifier {
     return installBytes(package.rawZipBytes, enable: enable);
   }
 
-  Future<void> setEnabled(String pluginId, bool enabled) async {
+  Future<void> setEnabled(String pluginId, bool enabled) =>
+      _runExclusive(() => _setEnabled(pluginId, enabled));
+
+  Future<void> _setEnabled(String pluginId, bool enabled) async {
     final recordIndex = _installed.indexWhere(
       (record) => record.id == pluginId,
     );
@@ -335,7 +361,7 @@ class PluginManager extends ChangeNotifier {
       if (record != null && record.kind == PluginKind.imported) {
         await _storage.setEnabled(pluginId, enabled);
       }
-      await reload();
+      await _reload();
     } catch (_) {
       final currentIndex = _installed.indexWhere(
         (record) => record.id == pluginId,
@@ -348,7 +374,10 @@ class PluginManager extends ChangeNotifier {
     }
   }
 
-  Future<void> uninstall(String pluginId) async {
+  Future<void> uninstall(String pluginId) =>
+      _runExclusive(() => _uninstall(pluginId));
+
+  Future<void> _uninstall(String pluginId) async {
     if (!RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]*$').hasMatch(pluginId) ||
         pluginId.contains('..')) {
       throw ArgumentError('Invalid plugin id');
@@ -369,7 +398,7 @@ class PluginManager extends ChangeNotifier {
       final disabled = _disabledIds()..remove(pluginId);
       await _setDisabledIds(disabled);
     } finally {
-      await reload();
+      await _reload();
     }
   }
 

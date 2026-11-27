@@ -8395,7 +8395,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventHelpMagicMirrorType.
   ///
   /// In en, this message translates to:
-  /// **'Enable \"Use mirror styles\" to choose one of three appearances individually for each mirror group. The switch applies to all mirror groups in this event; turning it off makes them all use plain mirrors.'**
+  /// **'Enable \"Customize mirror appearance\" to choose one of three appearances for each mirror group individually. The switch applies to all mirror groups in this event; when disabled, all mirrors use the default appearance without gemstones.'**
   String get eventHelpMagicMirrorType;
 
   /// No description provided for @eventHelpParachuteRainBody.
@@ -20057,13 +20057,13 @@ abstract class AppLocalizations {
   /// No description provided for @magicMirrorUseStyles.
   ///
   /// In en, this message translates to:
-  /// **'Use mirror styles'**
+  /// **'Customize mirror appearance'**
   String get magicMirrorUseStyles;
 
   /// No description provided for @magicMirrorStylesScope.
   ///
   /// In en, this message translates to:
-  /// **'Applies to every mirror group in this event.'**
+  /// **'When disabled, mirrors use their default appearance without gemss.'**
   String get magicMirrorStylesScope;
 
   /// No description provided for @magicMirrorInvalidData.

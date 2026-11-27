@@ -255,11 +255,12 @@ class _MagicMirrorEventScreenState extends State<MagicMirrorEventScreen> {
                       child: SwitchListTile(
                         key: const ValueKey('magicMirrorUseStyles'),
                         title: Text(
-                          l10n?.magicMirrorUseStyles ?? 'Use mirror styles',
+                          l10n?.magicMirrorUseStyles ??
+                              'Customize mirror appearance',
                         ),
                         subtitle: Text(
                           l10n?.magicMirrorStylesScope ??
-                              'Applies to every mirror group in this event.',
+                              'When disabled, mirrors use their default appearance without gemstones.',
                         ),
                         value: _useStyles,
                         onChanged: _setUseStyles,

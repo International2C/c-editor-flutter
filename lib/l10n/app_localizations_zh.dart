@@ -4519,7 +4519,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get eventHelpMagicMirrorType =>
-      '开启「使用魔镜样式」后，可从3种外观中为每组魔镜单独选择样式。该开关对本事件中的所有魔镜组生效，关闭后均使用普通魔镜。';
+      '开启「指定魔镜外观」后，可为每组魔镜单独选择3种外观之一。该开关对本事件中的所有魔镜组生效，关闭后均使用默认外观，不镶嵌宝石。';
 
   @override
   String get eventHelpParachuteRainBody =>
@@ -10982,10 +10982,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get airdropZombieReplaceTitle => '替换未收录僵尸';
 
   @override
-  String get magicMirrorUseStyles => '使用魔镜样式';
+  String get magicMirrorUseStyles => '指定魔镜外观';
 
   @override
-  String get magicMirrorStylesScope => '此设置对本事件中的所有魔镜组生效。';
+  String get magicMirrorStylesScope => '关闭时，魔镜使用默认外观，不镶嵌宝石';
 
   @override
   String get magicMirrorInvalidData => '无法读取魔镜配置。原始数据已保留，请检查 JSON 数据结构后再编辑。';
