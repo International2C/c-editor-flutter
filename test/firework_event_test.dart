@@ -100,6 +100,56 @@ Finder _field(WidgetTester tester, Finder card, String field) {
   return find.byKey(ValueKey('firework_${identityHashCode(item)}_$field'));
 }
 
+void _checkDragSource(
+  WidgetTester tester,
+  Finder source, {
+  required bool active,
+  required bool card,
+}) {
+  final state = find.descendant(
+    of: source,
+    matching: find.byType(PlacementDragSourceFeedback),
+  );
+  final visual = tester.widget<PlacementDragSourceFeedback>(state);
+  expect(visual.active, active);
+  expect(visual.showStatus, card);
+  final opacity = tester.widget<Opacity>(
+    find.descendant(of: state, matching: find.byType(Opacity)).first,
+  );
+  expect(opacity.opacity, active && !card ? lessThan(1) : 1);
+  final decoration =
+      tester
+              .widget<DecoratedBox>(
+                find
+                    .descendant(of: state, matching: find.byType(DecoratedBox))
+                    .first,
+              )
+              .decoration
+          as BoxDecoration;
+  final status = find.descendant(
+    of: state,
+    matching: find.byKey(const ValueKey('placementDragStatus')),
+  );
+  if (active && card) {
+    expect(decoration.border, isNotNull);
+    expect(decoration.color!.a, greaterThan(0));
+    expect(status, findsOneWidget);
+    expect(
+      find.descendant(
+        of: status,
+        matching: find.text(
+          lookupAppLocalizations(const Locale('en')).placementDragging,
+        ),
+      ),
+      findsOneWidget,
+    );
+  } else {
+    expect(decoration.border, isNull);
+    expect(decoration.color, isNull);
+    expect(status, findsNothing);
+  }
+}
+
 Future<void> _copy(WidgetTester tester, Finder card) async {
   final copy = find.descendant(
     of: card,
@@ -141,6 +191,7 @@ Future<void> _drag(
   Finder source,
   Finder target, {
   bool card = false,
+  VoidCallback? duringDrag,
 }) async {
   await tester.ensureVisible(source);
   final gesture = await tester.startGesture(
@@ -161,6 +212,7 @@ Future<void> _drag(
   );
   expect(art.fit, BoxFit.contain);
   expect(art.borderRadius, 0);
+  duringDrag?.call();
   await gesture.moveTo(tester.getCenter(target));
   await tester.pump();
   await gesture.up();
@@ -417,24 +469,46 @@ void main() {
           tester,
           _screen(kind, PvzLevelFile(objects: [event]), () => changes++),
         );
-        await _drag(tester, _cell(0, 0), _cell(2, 1));
+        final beforeDrag = jsonEncode(event.toJson());
+        final gridSource = find.descendant(
+          of: _cell(0, 0),
+          matching: find.byType(PlacementDraggable),
+        );
+        await _drag(
+          tester,
+          _cell(0, 0),
+          _cell(2, 1),
+          duringDrag: () {
+            _checkDragSource(tester, gridSource, active: true, card: false);
+            _checkDragSource(tester, _card('first'), active: true, card: true);
+            _checkDragSource(tester, _card('stack'), active: false, card: true);
+            expect(changes, 0);
+            expect(jsonEncode(event.toJson()), beforeDrag);
+          },
+        );
         final items = _items(event, kind);
         expect(changes, 1);
         expect(items, hasLength(4));
         expect(items.first, _item(3, 2));
         expect(items[1], _item(1, 1, marker: 'stack', health: 999));
         expect(items[2], _item(3, 2, marker: 'target', health: 555));
+        _checkDragSource(tester, _card('first'), active: false, card: true);
+        expect(find.byKey(const ValueKey('placementDragStatus')), findsNothing);
         final saved = jsonEncode(event.toJson());
         await _drag(tester, _cell(2, 1), _cell(2, 1));
         final gesture = await tester.startGesture(
           tester.getCenter(_cell(2, 1)),
         );
         await tester.pump(const Duration(milliseconds: 220));
+        _checkDragSource(tester, _card('first'), active: true, card: true);
+        _checkDragSource(tester, _card('target'), active: false, card: true);
         await gesture.moveTo(const Offset(2, 2));
         await gesture.cancel();
         await tester.pumpAndSettle();
         expect(changes, 1);
         expect(jsonEncode(event.toJson()), saved);
+        _checkDragSource(tester, _card('first'), active: false, card: true);
+        expect(find.byKey(const ValueKey('placementDragStatus')), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

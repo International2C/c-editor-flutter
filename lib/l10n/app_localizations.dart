@@ -8392,10 +8392,16 @@ abstract class AppLocalizations {
   /// **'Spawns paired mirrors on the lawn. Each pair consists of an entrance and an exit, both sharing the same appearance.'**
   String get eventHelpMagicMirrorBody;
 
+  /// No description provided for @eventHelpMagicMirrorAppearanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance settings'**
+  String get eventHelpMagicMirrorAppearanceTitle;
+
   /// No description provided for @eventHelpMagicMirrorType.
   ///
   /// In en, this message translates to:
-  /// **'Enable \"Customize mirror appearance\" to choose one of three appearances for each mirror group individually. The switch applies to all mirror groups in this event; when disabled, all mirrors use the default appearance without gemstones.'**
+  /// **'Plain mirrors and mirrors with gems use different event types. Only mirrors with gems read the appearance parameter (TypeIndex), so appearance customization must be enabled or disabled for the entire event.\nEnable \"Customize mirror appearance\" to choose one of three appearances for each mirror group individually. When disabled, all mirrors in this event use the default appearance without gems.'**
   String get eventHelpMagicMirrorType;
 
   /// No description provided for @eventHelpParachuteRainBody.
@@ -20063,7 +20069,7 @@ abstract class AppLocalizations {
   /// No description provided for @magicMirrorStylesScope.
   ///
   /// In en, this message translates to:
-  /// **'When disabled, mirrors use their default appearance without gemss.'**
+  /// **'When disabled, mirrors use their default appearance without gems.'**
   String get magicMirrorStylesScope;
 
   /// No description provided for @magicMirrorInvalidData.
@@ -20071,6 +20077,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cannot read the magic mirror configuration. The original data has been preserved. Check its JSON structure before editing.'**
   String get magicMirrorInvalidData;
+
+  /// No description provided for @placementDragging.
+  ///
+  /// In en, this message translates to:
+  /// **'Dragging'**
+  String get placementDragging;
 }
 
 class _AppLocalizationsDelegate

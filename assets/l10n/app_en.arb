@@ -1611,7 +1611,8 @@
   "eventHelpBlackHoleBody": "A event commonly seen in Kongfu World. A black hole will spawn and pull all plants to the right.",
   "eventHelpBlackHoleColumns": "You can specify how many columns plants are dragged, indicating how many tiles they will be pulled to the right by the black hole.",
   "eventHelpMagicMirrorBody": "Spawns paired mirrors on the lawn. Each pair consists of an entrance and an exit, both sharing the same appearance.",
-  "eventHelpMagicMirrorType": "Enable \"Customize mirror appearance\" to choose one of three appearances for each mirror group individually. The switch applies to all mirror groups in this event; when disabled, all mirrors use the default appearance without gemstones.",
+  "eventHelpMagicMirrorAppearanceTitle": "Appearance settings",
+  "eventHelpMagicMirrorType": "Plain mirrors and mirrors with gems use different event types. Only mirrors with gems read the appearance parameter (TypeIndex), so appearance customization must be enabled or disabled for the entire event.\nEnable \"Customize mirror appearance\" to choose one of three appearances for each mirror group individually. When disabled, all mirrors in this event use the default appearance without gems.",
   "eventHelpParachuteRainBody": "Zombies will parachute in from above for a surprise attack. Commonly used for Bug Bot Imp, Lost Pilot Zombie, Bass Zombie, ZCorp Helpdesk, and more. Zombie levels follow the lawn’s level sequence, with Level 1 used in Creative Courtyard.",
   "eventHelpParachuteRainLogic": "Zombies drop in batches. You can control the total number and the interval between each batch. Zombies will land randomly within the selected columns. If the total pre-drop delay is reached, any remaining zombies will spawn immediately.\nA red warning message will appear before the event starts. Entering Chinese text in the message may result in garbled characters. You can leave the zombie type empty to use this event purely for message display.",
   "eventHelpModernPortalsBody": "Spawns a fixed type of spacetime portal on the lawn, commonly seen in Modern Day and Memory Lane.\nOnly one spacetime portal can be configured per event. To have multiple portals appear simultaneously, add multiple Spacetime Portal events within the wave.",
@@ -3838,6 +3839,7 @@
   "spawnGravestonesCrashProneItemsTitle": "Unsupported grid item spawning method",
   "airdropZombieReplaceTitle": "Replace unlisted zombie",
   "magicMirrorUseStyles": "Customize mirror appearance",
-  "magicMirrorStylesScope": "When disabled, mirrors use their default appearance without gemss.",
-  "magicMirrorInvalidData": "Cannot read the magic mirror configuration. The original data has been preserved. Check its JSON structure before editing."
+  "magicMirrorStylesScope": "When disabled, mirrors use their default appearance without gems.",
+  "magicMirrorInvalidData": "Cannot read the magic mirror configuration. The original data has been preserved. Check its JSON structure before editing.",
+  "placementDragging": "Dragging"
 }

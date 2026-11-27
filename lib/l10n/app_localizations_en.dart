@@ -4776,8 +4776,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Spawns paired mirrors on the lawn. Each pair consists of an entrance and an exit, both sharing the same appearance.';
 
   @override
+  String get eventHelpMagicMirrorAppearanceTitle => 'Appearance settings';
+
+  @override
   String get eventHelpMagicMirrorType =>
-      'Enable \"Customize mirror appearance\" to choose one of three appearances for each mirror group individually. The switch applies to all mirror groups in this event; when disabled, all mirrors use the default appearance without gemstones.';
+      'Plain mirrors and mirrors with gems use different event types. Only mirrors with gems read the appearance parameter (TypeIndex), so appearance customization must be enabled or disabled for the entire event.\nEnable \"Customize mirror appearance\" to choose one of three appearances for each mirror group individually. When disabled, all mirrors in this event use the default appearance without gems.';
 
   @override
   String get eventHelpParachuteRainBody =>
@@ -11607,9 +11610,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get magicMirrorStylesScope =>
-      'When disabled, mirrors use their default appearance without gemss.';
+      'When disabled, mirrors use their default appearance without gems.';
 
   @override
   String get magicMirrorInvalidData =>
       'Cannot read the magic mirror configuration. The original data has been preserved. Check its JSON structure before editing.';
+
+  @override
+  String get placementDragging => 'Dragging';
 }

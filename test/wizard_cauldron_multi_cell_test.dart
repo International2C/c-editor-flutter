@@ -38,6 +38,60 @@ Finder _markedCard(String marker) => find.byWidgetPredicate(
       widget.child is Card,
 );
 
+void _checkDragSource(
+  WidgetTester tester,
+  Finder source, {
+  required bool active,
+  required bool card,
+}) {
+  final state = find.descendant(
+    of: source,
+    matching: find.byType(PlacementDragSourceFeedback),
+  );
+  final visual = tester.widget<PlacementDragSourceFeedback>(state);
+  expect(visual.active, active);
+  expect(visual.showStatus, card);
+  expect(
+    tester
+        .widget<Opacity>(
+          find.descendant(of: state, matching: find.byType(Opacity)).first,
+        )
+        .opacity,
+    active && !card ? lessThan(1) : 1,
+  );
+  final decoration =
+      tester
+              .widget<DecoratedBox>(
+                find
+                    .descendant(of: state, matching: find.byType(DecoratedBox))
+                    .first,
+              )
+              .decoration
+          as BoxDecoration;
+  final status = find.descendant(
+    of: state,
+    matching: find.byKey(const ValueKey('placementDragStatus')),
+  );
+  if (active && card) {
+    expect(decoration.border, isNotNull);
+    expect(decoration.color!.a, greaterThan(0));
+    expect(status, findsOneWidget);
+    expect(
+      find.descendant(
+        of: status,
+        matching: find.text(
+          lookupAppLocalizations(const Locale('en')).placementDragging,
+        ),
+      ),
+      findsOneWidget,
+    );
+  } else {
+    expect(decoration.border, isNull);
+    expect(decoration.color, isNull);
+    expect(status, findsNothing);
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester,
   PvzObject object, {
@@ -173,6 +227,7 @@ void main() {
       final cloneCard = _cardFor(clone);
       await tester.ensureVisible(cloneCard);
       await tester.pumpAndSettle();
+      final beforeMove = jsonEncode(object.objData);
       final target = find.byKey(const ValueKey('placementCell_1_0'));
       final gesture = await tester.startGesture(
         tester.getTopLeft(cloneCard) + const Offset(20, 20),
@@ -182,6 +237,20 @@ void main() {
         find.byKey(const ValueKey('placementDragFeedback')),
         findsOneWidget,
       );
+      _checkDragSource(tester, cloneCard, active: true, card: true);
+      _checkDragSource(tester, firstCard, active: false, card: true);
+      _checkDragSource(
+        tester,
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('placementCell_0_0')),
+              matching: find.byType(PlacementDraggable),
+            )
+            .first,
+        active: false,
+        card: false,
+      );
+      expect(jsonEncode(object.objData), beforeMove);
       await gesture.moveTo(tester.getCenter(target));
       await tester.pump();
       await gesture.up();
@@ -190,6 +259,10 @@ void main() {
       expect(first['GridX'], 0);
       expect(items.where((item) => item['GridX'] == 1), hasLength(2));
       expect(items.where((item) => item['GridX'] == 0), hasLength(3));
+      _checkDragSource(tester, _cardFor(clone), active: false, card: true);
+      expect(find.byKey(const ValueKey('placementDragStatus')), findsNothing);
+      expect(clone['CrucibleHitpoints'], first['CrucibleHitpoints']);
+      expect(clone['FutureItem'], first['FutureItem']);
       final cellBadge = find.descendant(
         of: target,
         matching: find.byType(GridCellCountBadge),

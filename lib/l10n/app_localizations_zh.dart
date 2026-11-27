@@ -4518,8 +4518,11 @@ class AppLocalizationsZh extends AppLocalizations {
       '魔镜事件会在场地上生成成对的传送门。每对传送门包含入口和出口，二者外观相同。';
 
   @override
+  String get eventHelpMagicMirrorAppearanceTitle => '外观设置';
+
+  @override
   String get eventHelpMagicMirrorType =>
-      '开启「指定魔镜外观」后，可为每组魔镜单独选择3种外观之一。该开关对本事件中的所有魔镜组生效，关闭后均使用默认外观，不镶嵌宝石。';
+      '普通魔镜和镶嵌宝石的魔镜使用不同的事件类型，只有后者会读取镜子外观参数 (TypeIndex)。因此，是否指定外观需要对整个事件统一设置。\n开启「指定魔镜外观」后，可为每组魔镜单独选择三种外观之一；关闭后，本事件中的所有魔镜均使用默认外观，不镶嵌宝石。';
 
   @override
   String get eventHelpParachuteRainBody =>
@@ -10989,4 +10992,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get magicMirrorInvalidData => '无法读取魔镜配置。原始数据已保留，请检查 JSON 数据结构后再编辑。';
+
+  @override
+  String get placementDragging => '拖动中';
 }

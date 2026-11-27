@@ -25,6 +25,7 @@ class PlacementDragScrollArea extends StatefulWidget {
 
 class _PlacementDragScrollAreaState extends State<PlacementDragScrollArea> {
   final _targets = <_PlacementDropTargetState>{};
+  final _activeDrag = ValueNotifier<_PlacementDragData?>(null);
   _PlacementDragData? _drag;
   _PlacementDropTargetState? _hover;
   ScrollableState? _scrollable;
@@ -48,6 +49,7 @@ class _PlacementDragScrollAreaState extends State<PlacementDragScrollArea> {
     _pointer = pointer;
     _scrollable = scrollable;
     _onEnded = onEnded;
+    _activeDrag.value = data;
     _updateHover();
   }
 
@@ -143,6 +145,7 @@ class _PlacementDragScrollAreaState extends State<PlacementDragScrollArea> {
     _timer?.cancel();
     _timer = null;
     _drag = null;
+    _activeDrag.value = null;
     _pointer = null;
     _scrollable = null;
     _setHover(null);
@@ -155,6 +158,7 @@ class _PlacementDragScrollAreaState extends State<PlacementDragScrollArea> {
   void dispose() {
     _timer?.cancel();
     _targets.clear();
+    _activeDrag.dispose();
     super.dispose();
   }
 
@@ -171,6 +175,100 @@ class _PlacementDragScope extends InheritedWidget {
   @override
   bool updateShouldNotify(_PlacementDragScope oldWidget) =>
       host != oldWidget.host;
+}
+
+/// Marks every visible representation of the exact placement being moved.
+/// Cards keep their text readable, with a green outline, tint, and status tag.
+/// Grid sources only fade so the tag cannot obscure small neighbouring cells.
+class PlacementDragSourceFeedback extends StatelessWidget {
+  const PlacementDragSourceFeedback({
+    super.key,
+    required this.active,
+    required this.child,
+    this.showStatus = true,
+  });
+
+  final bool active;
+  final Widget child;
+  final bool showStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final green = theme.brightness == Brightness.dark
+        ? const Color(0xFF81C784)
+        : const Color(0xFF2E7D32);
+    return Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            color: active && showStatus ? green.withValues(alpha: 0.08) : null,
+            borderRadius: BorderRadius.circular(12),
+            border: active && showStatus
+                ? Border.all(color: green, width: 2)
+                : null,
+          ),
+          child: Opacity(
+            opacity: active && !showStatus ? 0.4 : 1,
+            child: child,
+          ),
+        ),
+        if (active && showStatus)
+          PositionedDirectional(
+            top: -12,
+            start: 12,
+            end: 12,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: IgnorePointer(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Material(
+                    key: const ValueKey('placementDragStatus'),
+                    color: Color.alphaBlend(
+                      green.withValues(alpha: 0.12),
+                      theme.colorScheme.surface,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      side: BorderSide(color: green),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.open_with, size: 16, color: green),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              AppLocalizations.of(context)?.placementDragging ??
+                                  'Dragging',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: green,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// Keeps the source in place while dragging a small icon rather than its card.
@@ -206,6 +304,28 @@ class _PlacementDraggableState extends State<PlacementDraggable> {
   @override
   Widget build(BuildContext context) {
     final data = _PlacementDragData(widget.scope, widget.item);
+    final host = _PlacementDragScope.maybeOf(context);
+    final showStatus =
+        context.findAncestorWidgetOfExactType<PlacementDropTarget>() == null;
+    final source = host == null
+        ? PlacementDragSourceFeedback(
+            active: _dragging,
+            showStatus: showStatus,
+            child: widget.child,
+          )
+        : ValueListenableBuilder<_PlacementDragData?>(
+            valueListenable: host._activeDrag,
+            child: widget.child,
+            builder: (context, active, child) => PlacementDragSourceFeedback(
+              active:
+                  _dragging ||
+                  (active != null &&
+                      identical(active.scope, widget.scope) &&
+                      identical(active.item, widget.item)),
+              showStatus: showStatus,
+              child: child!,
+            ),
+          );
     return Listener(
       onPointerDown: (event) => _pointer = event.position,
       onPointerCancel: (_) {
@@ -244,7 +364,7 @@ class _PlacementDraggableState extends State<PlacementDraggable> {
             ),
           ),
         ),
-        child: Opacity(opacity: _dragging ? 0.4 : 1, child: widget.child),
+        child: source,
       ),
     );
   }
