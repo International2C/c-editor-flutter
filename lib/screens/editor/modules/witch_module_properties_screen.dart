@@ -150,10 +150,10 @@ class _WitchModulePropertiesScreenState
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: theme.colorScheme.onPrimary,
+          foregroundColor: purpleOnHeaderColor(theme.brightness),
         ),
-        backgroundColor: themeColor,
-        foregroundColor: theme.colorScheme.onPrimary,
+        backgroundColor: purpleHeaderColor(theme.brightness),
+        foregroundColor: purpleOnHeaderColor(theme.brightness),
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),

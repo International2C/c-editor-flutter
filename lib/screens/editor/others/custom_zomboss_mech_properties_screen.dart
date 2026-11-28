@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/data/models/zomboss_custom_action_preset.dart';
 import 'package:c_editor/data/models/zomboss_mech_catalog.dart';
 import 'package:c_editor/data/pvz_models.dart';
@@ -651,8 +652,8 @@ class _CustomZombossMechPropertiesScreenState
       },
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: accent,
-          foregroundColor: theme.colorScheme.surface,
+          backgroundColor: purpleHeaderColor(theme.brightness),
+          foregroundColor: purpleOnHeaderColor(theme.brightness),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: widget.onBack,

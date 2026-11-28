@@ -396,14 +396,14 @@ class _WaveManagerModuleScreenState extends State<WaveManagerModuleScreen> {
           tooltip: l10n?.back ?? 'Back',
           onPressed: widget.onBack,
         ),
-        backgroundColor: sectionTitleColor,
-        foregroundColor: Colors.white,
+        backgroundColor: purpleHeaderColor(theme.brightness),
+        foregroundColor: purpleOnHeaderColor(theme.brightness),
         title: buildEditorObjectAppBarTitle(
           context: context,
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: Colors.white,
+          foregroundColor: purpleOnHeaderColor(theme.brightness),
         ),
         actions: [
           IconButton(

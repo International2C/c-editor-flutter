@@ -564,10 +564,17 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
     final tagIndex = visibleTags.indexOf(_selectedTag);
     final safeTagIndex = tagIndex < 0 ? 0 : tagIndex;
     final themeColor = theme.brightness == Brightness.dark
-        ? pvzPurpleDark
+        ? pvzPurpleDarkHeader
         : pvzPurpleLight;
+    final onHeaderColor = purpleOnHeaderColor(theme.brightness);
     final filterMaxHeight = MediaQuery.sizeOf(context).height * 0.42;
-    final tabColors = AccentBarTabBarStyle.colors(context);
+    final tabColors = theme.brightness == Brightness.dark
+        ? (
+            label: onHeaderColor,
+            unselectedLabel: onHeaderColor,
+            indicator: onHeaderColor,
+          )
+        : AccentBarTabBarStyle.colors(context);
     const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
       maxCrossAxisExtent: 72,
       mainAxisSpacing: 12,
@@ -586,7 +593,7 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
     final confirmation = widget.multiSelect
         ? FloatingActionButton(
             backgroundColor: themeColor,
-            foregroundColor: theme.colorScheme.surface,
+            foregroundColor: onHeaderColor,
             onPressed: _isLoaded
                 ? () async {
                     final ids = _filterSelectableZombieIds(
@@ -612,7 +619,7 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
                 ? (l10n?.deselectAll ?? 'Deselect ALL')
                 : (l10n?.selectAll ?? 'Select ALL'),
             backgroundColor: themeColor,
-            foregroundColor: theme.colorScheme.surface,
+            foregroundColor: onHeaderColor,
             onPressed: _isLoaded && selectableIds.isNotEmpty
                 ? () => _toggleAllVisible(selectableIds)
                 : null,
@@ -623,7 +630,7 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         backgroundColor: themeColor,
-        foregroundColor: theme.colorScheme.surface,
+        foregroundColor: onHeaderColor,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -661,6 +668,9 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
                         ),
                       ),
                       AccentBarFilterTabRow(
+                        labelColor: tabColors.label,
+                        unselectedLabelColor: tabColors.unselectedLabel,
+                        indicatorColor: tabColors.indicator,
                         key: ValueKey(
                           'zombieCategory_${_selectedCategory.name}',
                         ),
@@ -698,6 +708,9 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
                       ),
                       if (_selectedCategory != ZombieCategory.collection)
                         AccentBarFilterTabRow(
+                          labelColor: tabColors.label,
+                          unselectedLabelColor: tabColors.unselectedLabel,
+                          indicatorColor: tabColors.indicator,
                           key: ValueKey('${_selectedCategory.name}_tags'),
                           initialScrollOffset:
                               _zombieSelectionViewStates[_viewStateKey]

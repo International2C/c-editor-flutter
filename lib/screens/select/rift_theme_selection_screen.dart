@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:c_editor/data/repository/rift_theme_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
+import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/utils/selection_search.dart';
 import 'package:c_editor/utils/selection_view_memory.dart';
 import 'package:c_editor/widgets/editor_components.dart';
@@ -116,8 +117,8 @@ class _RiftThemeSelectionScreenState extends State<RiftThemeSelectionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: widget.accentColor,
-        foregroundColor: theme.colorScheme.surface,
+        backgroundColor: purpleHeaderColor(theme.brightness),
+        foregroundColor: purpleOnHeaderColor(theme.brightness),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: l10n?.back ?? 'Back',
@@ -129,6 +130,7 @@ class _RiftThemeSelectionScreenState extends State<RiftThemeSelectionScreen> {
               'Selected ${_selectedIds.length}, tap to search',
           query: _searchQuery,
           borderRadius: 24,
+          foregroundColor: purpleOnHeaderColor(theme.brightness),
           onChanged: _setSearchQuery,
           onClear: () => _setSearchQuery(''),
         ),

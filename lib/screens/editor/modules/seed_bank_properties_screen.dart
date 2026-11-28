@@ -324,12 +324,18 @@ class _SeedBankPropertiesScreenState extends State<SeedBankPropertiesScreen> {
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: isZombieMode ? theme.colorScheme.surface : null,
+          foregroundColor: isZombieMode
+              ? purpleOnHeaderColor(theme.brightness)
+              : null,
         ),
-        backgroundColor: isZombieMode ? izombieColor : null,
-        foregroundColor: isZombieMode ? theme.colorScheme.surface : null,
+        backgroundColor: isZombieMode
+            ? purpleHeaderColor(theme.brightness)
+            : null,
+        foregroundColor: isZombieMode
+            ? purpleOnHeaderColor(theme.brightness)
+            : null,
         iconTheme: isZombieMode
-            ? IconThemeData(color: theme.colorScheme.surface)
+            ? IconThemeData(color: purpleOnHeaderColor(theme.brightness))
             : null,
         actions: [
           IconButton(

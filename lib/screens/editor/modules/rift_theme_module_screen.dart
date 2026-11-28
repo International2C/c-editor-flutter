@@ -6,7 +6,11 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/select/rift_theme_selection_screen.dart';
 import 'package:c_editor/theme/app_theme.dart'
-    show pvzPurpleDark, pvzPurpleLight;
+    show
+        pvzPurpleDark,
+        pvzPurpleLight,
+        purpleHeaderColor,
+        purpleOnHeaderColor;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
 import 'package:c_editor/widgets/rift_theme_widgets.dart';
@@ -129,14 +133,14 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
           tooltip: l10n?.back ?? 'Back',
           onPressed: widget.onBack,
         ),
-        backgroundColor: accentColor,
-        foregroundColor: theme.colorScheme.surface,
+        backgroundColor: purpleHeaderColor(theme.brightness),
+        foregroundColor: purpleOnHeaderColor(theme.brightness),
         title: buildEditorObjectAppBarTitle(
           context: context,
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: theme.colorScheme.surface,
+          foregroundColor: purpleOnHeaderColor(theme.brightness),
         ),
         actions: [
           IconButton(

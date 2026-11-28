@@ -1311,7 +1311,6 @@ class LevelIssueRegistry {
     }
     if (!existing.any((cls) => cls.endsWith('WinConProperties')) &&
         !isEvilDave &&
-        !isCannonMinigame &&
         !isZombossMechBattle &&
         !isZombossBattle &&
         !isSeeingStars) {
@@ -1321,6 +1320,7 @@ class LevelIssueRegistry {
         !isVaseBreaker &&
         !isLastStand &&
         !isCowboyMinigame &&
+        !isCannonMinigame &&
         !isSingleHanded &&
         !isSingleHandedTutorial &&
         !ctx.hasModule('OakTrainIntroProperties') &&

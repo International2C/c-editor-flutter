@@ -422,10 +422,13 @@ void main() {
   }
 
   for (final brightness in Brightness.values) {
-    testWidgets('black hole text and chart share readable $brightness purple', (
+    testWidgets('black hole text and chart retain $brightness purple accents', (
       tester,
     ) async {
       final theme = brightness == Brightness.dark ? darkTheme : lightTheme;
+      final expectedColor = brightness == Brightness.dark
+          ? const Color(0xFFCEB6FF)
+          : const Color(0xFF673AB7);
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,
@@ -446,13 +449,21 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       final color = tester.widget<Text>(titleFinder).style!.color!;
-      final chart = tester.widget<CustomPaint>(
-        find.byKey(const ValueKey('timeEnergyTrajectoryEventChart0')),
+      final chartFinder = find.byKey(
+        const ValueKey('timeEnergyTrajectoryEventChart0'),
       );
+      final chart = tester.widget<CustomPaint>(chartFinder);
       expect((chart.painter as dynamic).color, color);
+      expect(color, expectedColor);
+      if (brightness == Brightness.dark) {
+        expect(color, isNot(purpleHeaderColor(brightness)));
+      }
       expect(
-        color,
-        brightness == Brightness.dark ? pvzPurpleDark : pvzPurpleLight,
+        chartFinder,
+        paints
+          ..rrect(color: expectedColor.withValues(alpha: 0.3))
+          ..circle(color: expectedColor, radius: 3.5)
+          ..line(color: expectedColor, strokeWidth: 2),
       );
       expect(
         _contrast(color, theme.colorScheme.surface),

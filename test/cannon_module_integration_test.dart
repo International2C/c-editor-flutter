@@ -221,7 +221,7 @@ void main() {
     }
 
     testWidgets(
-      '$language active cannon modules replace their own win conditions',
+      '$language cannon levels require death settlement but no loss condition or intro',
       (tester) async {
         await tester.pumpWidget(
           _app(
@@ -249,10 +249,38 @@ void main() {
                       missing.bulletPoints.contains(
                         l10n.moduleTitle_ZombiesDeadWinConProperties,
                       ),
+                      isTrue,
+                    );
+                    expect(
+                      missing.bulletPoints.contains(
+                        l10n.moduleTitle_StandardLevelIntroProperties,
+                      ),
                       !active,
                     );
                     expect(jsonEncode(level.toJson()), before);
                   }
+                }
+                for (final external in [false, true]) {
+                  final complete = _level(
+                    cannon: true,
+                    externalCannon: external,
+                  );
+                  (complete.objects.first.objData['Modules'] as List).addAll(<
+                    String
+                  >[
+                    for (final cls in [
+                      'CustomLevelModuleProperties',
+                      'ZombiesDeadWinConProperties',
+                    ])
+                      'RTID(${ModuleRegistry.getMetadata(cls).defaultAlias}@LevelModules)',
+                  ]);
+                  expect(
+                    LevelIssueRegistry.forLevel(
+                      context,
+                      complete,
+                    ).where((issue) => issue.id == 'missingEssentials'),
+                    isEmpty,
+                  );
                 }
                 final tutorial = _level(tutorial: true);
                 final missing = LevelIssueRegistry.forLevel(

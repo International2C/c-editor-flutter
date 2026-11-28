@@ -11374,7 +11374,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cannonHelpTips =>
-      'This module disables the shovel and Power Ups, and hides the sun counter and Plant Food meter by default.\nIn the current version, it is incompatible with modules such as Wave Generator, Zomboss Mech Battle, and Non-mech Zomboss Battle. Using them together may cause a loss or even a crash. Use them with caution.';
+      'This module disables the shovel and Power Ups, and hides the sun counter and Plant Food bar by default.\nLevels using this module do not need the Intro Animation module, but adding it does not affect normal operation.\nIn the current version, this module is incompatible with modules such as Wave Generator, Zomboss Mech Battle, and Non-mech Zomboss Battle. Using them together may cause a loss or even a crash. Configure them carefully.';
 
   @override
   String get cannonTutorialHelpOverview =>

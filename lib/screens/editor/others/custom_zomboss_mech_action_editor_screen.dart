@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/data/models/zomboss_custom_action_preset.dart';
 import 'package:c_editor/data/models/zomboss_mech_catalog.dart';
 import 'package:c_editor/data/pvz_models/PvzObject.dart';
@@ -932,8 +933,8 @@ class _CustomZombossMechActionEditorScreenState
       },
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: zombossMechAccent(context),
-          foregroundColor: Theme.of(context).colorScheme.surface,
+          backgroundColor: purpleHeaderColor(Theme.of(context).brightness),
+          foregroundColor: purpleOnHeaderColor(Theme.of(context).brightness),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: _confirmExit,

@@ -6,6 +6,7 @@ import 'package:c_editor/data/zomboss_mech_action_utils.dart';
 import 'package:c_editor/data/zomboss_mech_l10n.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
+import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/screens/editor/others/zomboss_mech_action_detail_screen.dart';
 import 'package:c_editor/widgets/zomboss_mech_editor_widgets.dart';
 import 'package:c_editor/widgets/editor_components.dart';
@@ -53,8 +54,8 @@ class ZombossMechPropertiesViewScreen extends StatelessWidget {
       },
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: accent,
-          foregroundColor: theme.colorScheme.surface,
+          backgroundColor: purpleHeaderColor(theme.brightness),
+          foregroundColor: purpleOnHeaderColor(theme.brightness),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: onBack,

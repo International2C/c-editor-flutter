@@ -10762,7 +10762,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cannonHelpTips =>
-      '使用此模块后，关卡中无法使用铲子和金手指，且会默认隐藏阳光槽、能量豆槽。\n此模块在现版本与波次生成器模块、机甲僵王战模块、非机甲僵王战模块等不兼容，会导致关卡失败甚至闪退，请谨慎使用。';
+      '使用此模块后，关卡中无法使用铲子和金手指，且会默认隐藏阳光槽、能量豆槽。\n使用此模块的关卡无需添加「转场动画」模块，但添加后也不影响正常运行。\n在当前版本中，此模块与「波次生成器」「机甲僵王战」「非机甲僵王战」等模块不兼容，同时使用可能导致关卡失败甚至闪退，请谨慎配置。';
 
   @override
   String get cannonTutorialHelpOverview =>
