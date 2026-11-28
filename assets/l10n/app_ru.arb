@@ -1244,6 +1244,7 @@
   "starChallengeNoConfigMessage": "У этого испытания нет настраиваемых параметров.",
   "starChallengeSaveMowersTitle": "Не потерять газонокосилки",
   "starChallengeSaveMowersNoConfigMessage": "У этого испытания нет настраиваемых параметров.\n\nВсе газонокосилки должны остаться целыми. Примечание: в модуле двора газонокосилок по умолчанию нет.",
+  "saveMowersCourtyardConflict": "Испытание «Не потерять газонокосилки» несовместимо с модулем двора. Их совместное использование приведёт к аварийному завершению уровня. Удалите испытание «Не потерять газонокосилки».",
   "starChallengePlantFoodNonuseTitle": "Не использовать подкормку",
   "starChallengePlantFoodNonuseNoConfigMessage": "У этого испытания нет настраиваемых параметров.\n\nИспользование подкормки запрещено.",
   "moduleTitle_LevelScoringModuleProperties": "Набрать очки",

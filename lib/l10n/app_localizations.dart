@@ -5194,6 +5194,12 @@ abstract class AppLocalizations {
   /// **'This challenge has no configurable parameters.\n\nTo complete it, all lawn mowers must remain intact. Note that lawn mowers are not available by default when the Creative Courtyard module is enabled.'**
   String get starChallengeSaveMowersNoConfigMessage;
 
+  /// No description provided for @saveMowersCourtyardConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The \"Don\'t lose any lawn mowers\" challenge is incompatible with the Creative Courtyard Module. Using them together will crash the level. Please remove the \"Don\'t lose any lawn mowers\" challenge.'**
+  String get saveMowersCourtyardConflict;
+
   /// No description provided for @starChallengePlantFoodNonuseTitle.
   ///
   /// In en, this message translates to:

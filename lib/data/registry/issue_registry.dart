@@ -146,6 +146,32 @@ class LevelIssueContext {
 
   bool hasModule(String objClass) => moduleObjClasses.contains(objClass);
 
+  /// Challenge objects only run when referenced by a mounted challenge module.
+  bool hasActiveChallenge(String objClass) {
+    bool matches(dynamic value) {
+      if (value is List) return value.any(matches);
+      if (value is! String) return false;
+      final ref = RtidParser.parse(value);
+      if (ref == null) return false;
+      final object = switch (ref.source) {
+        'CurrentLevel' => parsed.objectMap[ref.alias],
+        'LevelModules' => ReferenceRepository.instance.objectForAlias(
+          ref.alias,
+        ),
+        _ => null,
+      };
+      return object?.objClass == objClass;
+    }
+
+    return modules.any(
+      (module) =>
+          module.objClass == objClass ||
+          (module.objClass == 'StarChallengeModuleProperties' &&
+              module.objData is Map &&
+              matches(module.objData['Challenges'])),
+    );
+  }
+
   bool hasModuleOrObject(String objClass) =>
       moduleObjClasses.contains(objClass) ||
       objectObjClasses.contains(objClass);
@@ -763,6 +789,15 @@ class LevelIssueRegistry {
 
   static final List<LevelIssueRule> rules = [
     // --- Conflicts (errors) ---
+    LevelIssueRule(
+      id: 'saveMowersCourtyardConflict',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) =>
+          ctx.hasModule('CustomLevelModuleProperties') &&
+          ctx.hasActiveChallenge('StarChallengeSaveMowersProps'),
+      title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
+      message: (_, l10n) => l10n.saveMowersCourtyardConflict,
+    ),
     ...conflictModuleRules.map(_conflictRule),
     LevelIssueRule(
       id: 'statueMazeMissingRotations',

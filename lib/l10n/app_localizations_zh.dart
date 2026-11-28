@@ -2799,6 +2799,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '该挑战没有可配置的参数。\n\n通关时所有小推车必须完好无损，注意庭院模块下默认没有小推车。';
 
   @override
+  String get saveMowersCourtyardConflict =>
+      '「不丢车挑战」与「庭院模块」不兼容，同时使用会导致关卡闪退。请移除「不丢车挑战」。';
+
+  @override
   String get starChallengePlantFoodNonuseTitle => '禁用能量豆挑战';
 
   @override
