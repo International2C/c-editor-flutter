@@ -653,7 +653,7 @@ class _CustomZombossMechPropertiesScreenState
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: purpleHeaderColor(theme.brightness),
-          foregroundColor: purpleOnHeaderColor(theme.brightness),
+          foregroundColor: theme.colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: widget.onBack,

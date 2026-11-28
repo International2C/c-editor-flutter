@@ -55,9 +55,6 @@ const Color pvzPurpleDarkHeader = Color(0xFF8F76BB);
 Color purpleHeaderColor(Brightness brightness) =>
     brightness == Brightness.dark ? pvzPurpleDarkHeader : pvzPurpleLight;
 
-Color purpleOnHeaderColor(Brightness brightness) =>
-    brightness == Brightness.dark ? Colors.black87 : Colors.white;
-
 /// Brown for Tunnel Defend, Zombie Rush (matches Kotlin PvzBrownLight/Dark)
 const Color pvzBrownLight = Color(0xFF795548);
 const Color pvzBrownDark = Color(0xFF6E5E57);

@@ -11,11 +11,7 @@ import 'package:c_editor/widgets/level_issue_banner.dart';
 import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/theme/app_theme.dart'
-    show
-        pvzPurpleDark,
-        pvzPurpleLight,
-        purpleHeaderColor,
-        purpleOnHeaderColor;
+    show pvzPurpleDark, pvzPurpleLight, purpleHeaderColor;
 import 'package:c_editor/widgets/editor_components.dart'
     show
         EditorResponsiveInputField,
@@ -178,14 +174,14 @@ class _PickupCollectableTutorialScreenState
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: purpleOnHeaderColor(theme.brightness),
+          foregroundColor: theme.colorScheme.surface,
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: widget.onBack,
         ),
         backgroundColor: purpleHeaderColor(theme.brightness),
-        foregroundColor: purpleOnHeaderColor(theme.brightness),
+        foregroundColor: theme.colorScheme.surface,
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),

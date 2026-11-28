@@ -8,11 +8,7 @@ import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/theme/app_theme.dart'
-    show
-        pvzPurpleDark,
-        pvzPurpleLight,
-        purpleHeaderColor,
-        purpleOnHeaderColor;
+    show pvzPurpleDark, pvzPurpleLight, purpleHeaderColor;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/utils/target_zombie_check.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
@@ -161,14 +157,14 @@ class _ZombieSunDropModuleScreenState extends State<ZombieSunDropModuleScreen> {
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: purpleOnHeaderColor(theme.brightness),
+          foregroundColor: theme.colorScheme.surface,
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: widget.onBack,
         ),
         backgroundColor: purpleHeaderColor(theme.brightness),
-        foregroundColor: purpleOnHeaderColor(theme.brightness),
+        foregroundColor: theme.colorScheme.surface,
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),

@@ -566,15 +566,9 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
     final themeColor = theme.brightness == Brightness.dark
         ? pvzPurpleDarkHeader
         : pvzPurpleLight;
-    final onHeaderColor = purpleOnHeaderColor(theme.brightness);
+    final onHeaderColor = theme.colorScheme.surface;
     final filterMaxHeight = MediaQuery.sizeOf(context).height * 0.42;
-    final tabColors = theme.brightness == Brightness.dark
-        ? (
-            label: onHeaderColor,
-            unselectedLabel: onHeaderColor,
-            indicator: onHeaderColor,
-          )
-        : AccentBarTabBarStyle.colors(context);
+    final tabColors = AccentBarTabBarStyle.colors(context);
     const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
       maxCrossAxisExtent: 72,
       mainAxisSpacing: 12,
@@ -668,9 +662,6 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
                         ),
                       ),
                       AccentBarFilterTabRow(
-                        labelColor: tabColors.label,
-                        unselectedLabelColor: tabColors.unselectedLabel,
-                        indicatorColor: tabColors.indicator,
                         key: ValueKey(
                           'zombieCategory_${_selectedCategory.name}',
                         ),
@@ -708,9 +699,6 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
                       ),
                       if (_selectedCategory != ZombieCategory.collection)
                         AccentBarFilterTabRow(
-                          labelColor: tabColors.label,
-                          unselectedLabelColor: tabColors.unselectedLabel,
-                          indicatorColor: tabColors.indicator,
                           key: ValueKey('${_selectedCategory.name}_tags'),
                           initialScrollOffset:
                               _zombieSelectionViewStates[_viewStateKey]

@@ -934,7 +934,7 @@ class _CustomZombossMechActionEditorScreenState
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: purpleHeaderColor(Theme.of(context).brightness),
-          foregroundColor: purpleOnHeaderColor(Theme.of(context).brightness),
+          foregroundColor: Theme.of(context).colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: _confirmExit,

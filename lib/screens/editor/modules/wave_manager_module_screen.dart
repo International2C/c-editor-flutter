@@ -397,13 +397,13 @@ class _WaveManagerModuleScreenState extends State<WaveManagerModuleScreen> {
           onPressed: widget.onBack,
         ),
         backgroundColor: purpleHeaderColor(theme.brightness),
-        foregroundColor: purpleOnHeaderColor(theme.brightness),
+        foregroundColor: Colors.white,
         title: buildEditorObjectAppBarTitle(
           context: context,
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: purpleOnHeaderColor(theme.brightness),
+          foregroundColor: Colors.white,
         ),
         actions: [
           IconButton(

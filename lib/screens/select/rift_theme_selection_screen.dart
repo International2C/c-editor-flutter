@@ -118,7 +118,7 @@ class _RiftThemeSelectionScreenState extends State<RiftThemeSelectionScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: purpleHeaderColor(theme.brightness),
-        foregroundColor: purpleOnHeaderColor(theme.brightness),
+        foregroundColor: theme.colorScheme.surface,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: l10n?.back ?? 'Back',
@@ -130,7 +130,6 @@ class _RiftThemeSelectionScreenState extends State<RiftThemeSelectionScreen> {
               'Selected ${_selectedIds.length}, tap to search',
           query: _searchQuery,
           borderRadius: 24,
-          foregroundColor: purpleOnHeaderColor(theme.brightness),
           onChanged: _setSearchQuery,
           onClear: () => _setSearchQuery(''),
         ),
