@@ -58,6 +58,9 @@ PvzObject _conditionChallenge(Map<String, dynamic> data) => PvzObject(
   objData: data,
 );
 
+Finder _switchIn(Finder tile) =>
+    find.descendant(of: tile, matching: find.byType(Switch));
+
 void main() {
   setUpAll(ResourceNames.ensureLoaded);
 
@@ -76,8 +79,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<SwitchListTile>(
-              find.byKey(const ValueKey('cannonShowTutorial')),
+            .widget<Switch>(
+              _switchIn(find.byKey(const ValueKey('cannonShowTutorial'))),
             )
             .value,
         value == true,
@@ -127,13 +130,13 @@ void main() {
       expect(level.objects.last.objData['ShowTutorial'], isTrue);
       await tester.pumpWidget(_app(_tutorial(level)));
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(tester.widget<Switch>(_switchIn(toggle)).value, isTrue);
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(level.objects.last.objData['ShowTutorial'], isFalse);
       await tester.pumpWidget(_app(_tutorial(level)));
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(tester.widget<Switch>(_switchIn(toggle)).value, isFalse);
       expect(level.objects.last.objData['Future'], {'Keep': 7});
       expect(tester.takeException(), isNull);
     },
@@ -158,7 +161,7 @@ void main() {
 
     final firstSwitch = find.descendant(
       of: find.byType(StarChallengeLabeledBoolField).first,
-      matching: find.byType(SwitchListTile),
+      matching: find.byType(Switch),
     );
     await tester.tap(firstSwitch);
     await tester.pumpAndSettle();
@@ -206,8 +209,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<SwitchListTile>(
-            find.byKey(const ValueKey('cannonShowTutorial')),
+          .widget<Switch>(
+            _switchIn(find.byKey(const ValueKey('cannonShowTutorial'))),
           )
           .value,
       isTrue,

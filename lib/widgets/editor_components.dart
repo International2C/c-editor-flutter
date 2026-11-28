@@ -22,6 +22,7 @@ import 'package:c_editor/widgets/asset_image.dart'
 export 'package:c_editor/widgets/editor_filled_button.dart';
 export 'package:c_editor/widgets/editor_item_card_grid.dart';
 export 'package:c_editor/widgets/placement_transfer_widgets.dart';
+export 'package:c_editor/widgets/responsive_switch_tile.dart';
 export 'package:c_editor/theme/app_theme.dart'
     show
         editorWarningIcon,
@@ -709,6 +710,7 @@ class EditorResponsiveActionRow extends StatelessWidget {
     this.breakpoint = 520,
     this.spacing = 12,
     this.compactActionAlignment = Alignment.centerRight,
+    this.scaleBreakpointWithText = false,
   });
 
   final Widget content;
@@ -716,12 +718,16 @@ class EditorResponsiveActionRow extends StatelessWidget {
   final double breakpoint;
   final double spacing;
   final AlignmentGeometry compactActionAlignment;
+  final bool scaleBreakpointWithText;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < breakpoint) {
+        final scale = scaleBreakpointWithText
+            ? math.max(1, MediaQuery.textScalerOf(context).scale(16) / 16)
+            : 1;
+        if (constraints.maxWidth < breakpoint * scale) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -777,6 +783,7 @@ class EditorResponsiveSwitchRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: EditorResponsiveActionRow(
             breakpoint: breakpoint,
+            scaleBreakpointWithText: true,
             spacing: 8,
             content: Text(
               key: labelKey,

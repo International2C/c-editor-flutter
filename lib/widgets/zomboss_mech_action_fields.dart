@@ -694,11 +694,13 @@ class _ScalarFieldState extends State<_ScalarField> {
     switch (field.type) {
       case 'bool':
         final checked = widget.value == true;
-        return SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(label),
-          value: checked,
-          onChanged: widget.editable ? (v) => widget.onChanged(v) : null,
+        return ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(label),
+            value: checked,
+            onChanged: widget.editable ? (v) => widget.onChanged(v) : null,
+          ),
         );
       case 'int':
         if (ZombossMechActionUtils.usesLabeledIntInput(field)) {

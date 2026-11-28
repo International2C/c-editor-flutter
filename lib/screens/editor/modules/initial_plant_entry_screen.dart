@@ -701,28 +701,34 @@ class _InitialPlantEditDialogState extends State<_InitialPlantEditDialog> {
     final name = ResourceNames.lookup(context, nameKey);
     return AlertDialog(
       scrollable: true,
+      constraints: const BoxConstraints.tightFor(width: 560),
       title: Text(l10n?.editAlias(name) ?? 'Edit $name'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '${l10n?.level ?? 'Level'}: $_level',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          Slider(
-            value: _level.toDouble(),
-            min: 1,
-            max: 5,
-            divisions: 4,
-            onChanged: (v) => setState(() => _level = v.round()),
-          ),
-          const Divider(),
-          SwitchListTile(
-            title: Text(l10n?.firstCostume ?? 'First costume (Avatar)'),
-            value: _avatar,
-            onChanged: (v) => setState(() => _avatar = v),
-          ),
-        ],
+      content: SizedBox(
+        width: 560,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${l10n?.level ?? 'Level'}: $_level',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Slider(
+              value: _level.toDouble(),
+              min: 1,
+              max: 5,
+              divisions: 4,
+              onChanged: (v) => setState(() => _level = v.round()),
+            ),
+            const Divider(),
+            ResponsiveSwitchTile(
+              tile: SwitchListTile(
+                title: Text(l10n?.firstCostume ?? 'First costume (Avatar)'),
+                value: _avatar,
+                onChanged: (v) => setState(() => _avatar = v),
+              ),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(

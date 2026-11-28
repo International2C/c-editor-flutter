@@ -224,18 +224,20 @@ class _TimeEnergyModuleScreenState extends State<TimeEnergyModuleScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Card(
-          child: SwitchListTile(
-            key: const ValueKey('timeEnergyCustomSwitch'),
-            secondary: Icon(
-              Icons.hourglass_bottom,
-              color: theme.colorScheme.primary,
+          child: ResponsiveSwitchTile(
+            tile: SwitchListTile(
+              key: const ValueKey('timeEnergyCustomSwitch'),
+              secondary: Icon(
+                Icons.hourglass_bottom,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(l10n.customLocalParams),
+              subtitle: Text(
+                _isCustom ? l10n.currentModeLocal : l10n.currentModeSystem,
+              ),
+              value: _isCustom,
+              onChanged: _loadingReference ? null : _toggleCustom,
             ),
-            title: Text(l10n.customLocalParams),
-            subtitle: Text(
-              _isCustom ? l10n.currentModeLocal : l10n.currentModeSystem,
-            ),
-            value: _isCustom,
-            onChanged: _loadingReference ? null : _toggleCustom,
           ),
         ),
         if (_loadingReference) const LinearProgressIndicator(),

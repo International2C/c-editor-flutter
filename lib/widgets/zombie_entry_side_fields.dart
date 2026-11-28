@@ -1,6 +1,7 @@
 import 'package:c_editor/data/pvz_models/ZombieSpawnData.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'responsive_switch_tile.dart';
 
 /// Shared controls for the common spawn instruction's three entry-side values.
 class ZombieEntrySideFields extends StatefulWidget {
@@ -44,30 +45,34 @@ class _ZombieEntrySideFieldsState extends State<ZombieEntrySideFields> {
       children: [
         Text(
           l10n.zombieEntrySideLabel,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
+          style: Theme.of(
+            context,
+          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            key: const ValueKey('zombieRandomEntrySide'),
+            title: Text(l10n.zombieRandomSide),
+            subtitle: Text(l10n.zombieRandomSideDescription),
+            value: random,
+            onChanged: (enabled) {
+              if (enabled) _fixedDirection = widget.direction;
+              widget.onChanged(enabled ? 'random' : _fixedDirection);
+            },
           ),
         ),
-        SwitchListTile(
-          key: const ValueKey('zombieRandomEntrySide'),
-          title: Text(l10n.zombieRandomSide),
-          subtitle: Text(l10n.zombieRandomSideDescription),
-          value: random,
-          onChanged: (enabled) {
-            if (enabled) _fixedDirection = widget.direction;
-            widget.onChanged(enabled ? 'random' : _fixedDirection);
-          },
-        ),
-        SwitchListTile(
-          key: const ValueKey('zombieLeftEntrySide'),
-          title: Text(l10n.zombieFromLeft),
-          subtitle: !random && !fromLeft ? Text(l10n.zombieFromRight) : null,
-          value: fromLeft,
-          onChanged: random
-              ? null
-              : (enabled) => widget.onChanged(
-                  ZombieSpawnData.directionForEntrySide(enabled),
-                ),
+        ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            key: const ValueKey('zombieLeftEntrySide'),
+            title: Text(l10n.zombieFromLeft),
+            subtitle: !random && !fromLeft ? Text(l10n.zombieFromRight) : null,
+            value: fromLeft,
+            onChanged: random
+                ? null
+                : (enabled) => widget.onChanged(
+                    ZombieSpawnData.directionForEntrySide(enabled),
+                  ),
+          ),
         ),
       ],
     );

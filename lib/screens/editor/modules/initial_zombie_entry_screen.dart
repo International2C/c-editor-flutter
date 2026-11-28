@@ -719,12 +719,15 @@ class _InitialZombieEditDialogState extends State<_InitialZombieEditDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SwitchListTile(
-                  title: Text(
-                    AppLocalizations.of(context)?.manualInput ?? 'Manual input',
+                ResponsiveSwitchTile(
+                  tile: SwitchListTile(
+                    title: Text(
+                      AppLocalizations.of(context)?.manualInput ??
+                          'Manual input',
+                    ),
+                    value: _isCustomInput,
+                    onChanged: (v) => setState(() => _isCustomInput = v),
                   ),
-                  value: _isCustomInput,
-                  onChanged: (v) => setState(() => _isCustomInput = v),
                 ),
                 const SizedBox(height: 16),
                 if (_isCustomInput) ...[

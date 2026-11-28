@@ -46,6 +46,9 @@ PvzLevelFile _savedAndReloaded(PvzLevelFile level) => PvzLevelFile.fromJson(
   jsonDecode(jsonEncode(level.toJson())) as Map<String, dynamic>,
 );
 
+Finder _switchIn(Finder tile) =>
+    find.descendant(of: tile, matching: find.byType(Switch));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(ReferenceRepository.init);
@@ -126,8 +129,8 @@ void main() {
       await _open(tester, level);
       expect(
         tester
-            .widget<SwitchListTile>(
-              find.byKey(const ValueKey('camelShowTutorial')),
+            .widget<Switch>(
+              _switchIn(find.byKey(const ValueKey('camelShowTutorial'))),
             )
             .value,
         isFalse,
@@ -156,7 +159,7 @@ void main() {
       final original = jsonEncode(level.toJson());
       await _open(tester, level);
       final toggle = find.byKey(const ValueKey('camelShowTutorial'));
-      expect(tester.widget<SwitchListTile>(toggle).value, initial == true);
+      expect(tester.widget<Switch>(_switchIn(toggle)).value, initial == true);
       expect(jsonEncode(level.toJson()), original);
 
       final increase = find.byKey(const ValueKey('camelCardTypesIncrease'));
@@ -173,7 +176,7 @@ void main() {
 
       level = _savedAndReloaded(level);
       await _open(tester, level);
-      expect(tester.widget<SwitchListTile>(toggle).value, initial == true);
+      expect(tester.widget<Switch>(_switchIn(toggle)).value, initial == true);
       expect(
         (level.objects.last.objData as Map).containsKey('ShowTutorial'),
         initial != null,
@@ -189,7 +192,7 @@ void main() {
 
       level = _savedAndReloaded(level);
       await _open(tester, level);
-      expect(tester.widget<SwitchListTile>(toggle).value, initial == true);
+      expect(tester.widget<Switch>(_switchIn(toggle)).value, initial == true);
       expect(level.objects.last.objData['ShowTutorial'], initial == true);
       expect(tester.takeException(), isNull);
     });

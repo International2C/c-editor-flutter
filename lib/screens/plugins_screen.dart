@@ -828,11 +828,13 @@ class _PluginDetailPane extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.pluginEnabled),
-          value: plugin.enabled,
-          onChanged: busy ? null : onToggle,
+        ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.pluginEnabled),
+            value: plugin.enabled,
+            onChanged: busy ? null : onToggle,
+          ),
         ),
         if (m.configurable) ...[
           Align(

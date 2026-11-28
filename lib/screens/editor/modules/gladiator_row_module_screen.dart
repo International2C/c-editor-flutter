@@ -526,18 +526,23 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
             ],
             _card([
               _heading(l10n.gladiatorSettings),
-              SwitchListTile(
-                key: const ValueKey('gladiator-custom-config'),
-                contentPadding: EdgeInsets.zero,
-                secondary: Icon(Icons.tune, color: theme.colorScheme.tertiary),
-                title: Text(l10n.customLocalParams),
-                subtitle: Text(
-                  isCustomConfig
-                      ? l10n.currentModeLocal
-                      : l10n.gladiatorDefaultConfig,
+              ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  key: const ValueKey('gladiator-custom-config'),
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    Icons.tune,
+                    color: theme.colorScheme.tertiary,
+                  ),
+                  title: Text(l10n.customLocalParams),
+                  subtitle: Text(
+                    isCustomConfig
+                        ? l10n.currentModeLocal
+                        : l10n.gladiatorDefaultConfig,
+                  ),
+                  value: isCustomConfig,
+                  onChanged: _toggleCustomConfig,
                 ),
-                value: isCustomConfig,
-                onChanged: _toggleCustomConfig,
               ),
               if (isCustomConfig) ...[
                 for (final option in options.entries)

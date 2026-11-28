@@ -323,25 +323,27 @@ class _InitialPlantPropertiesScreenState
                   ),
                   const SizedBox(height: 16),
                   Card(
-                    child: SwitchListTile(
-                      title: Text(
-                        l10n.frozenPlantPlacementLastStand,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        'IsInitialIntensiveCarrotPlacements',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                    child: ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        title: Text(
+                          l10n.frozenPlantPlacementLastStand,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
+                        subtitle: Text(
+                          'IsInitialIntensiveCarrotPlacements',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        value: _data.isInitialIntensiveCarrotPlacements == true,
+                        onChanged: (v) {
+                          _data = InitialPlantPropertiesData(
+                            placements: _data.placements,
+                            isInitialIntensiveCarrotPlacements: v ? true : null,
+                          );
+                          _sync();
+                        },
                       ),
-                      value: _data.isInitialIntensiveCarrotPlacements == true,
-                      onChanged: (v) {
-                        _data = InitialPlantPropertiesData(
-                          placements: _data.placements,
-                          isInitialIntensiveCarrotPlacements: v ? true : null,
-                        );
-                        _sync();
-                      },
                     ),
                   ),
                   const SizedBox(height: 16),

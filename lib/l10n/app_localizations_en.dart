@@ -4401,7 +4401,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get existDurationSec => 'Exist duration (sec)';
+  String get existDurationSec => 'Exist duration (seconds)';
 
   @override
   String get mirror1 => 'Mirror 1';

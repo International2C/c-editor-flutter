@@ -10,6 +10,8 @@ import 'package:c_editor/plugins/plugin_autosave.dart';
 import 'package:c_editor/widgets/app_ui_scale.dart';
 import 'package:c_editor/widgets/dropdown_pointer_focus.dart';
 import 'package:c_editor/widgets/locale_flag_icon.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
+import 'package:c_editor/widgets/responsive_switch_tile.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -208,21 +210,25 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
               ),
             );
           }
-          return SegmentedButton<String>(
-            showSelectedIcon: false,
-            expandedInsets: EdgeInsets.zero,
-            segments: [
-              for (final language in languages)
-                ButtonSegment<String>(
-                  value: language.code,
-                  icon: LocaleFlagIcon(language.code, width: 24, height: 16),
-                  label: Text(language.label),
-                ),
-            ],
-            selected: {languageCode},
-            onSelectionChanged: (selection) {
-              context.read<SettingsCubit>().setLocale(Locale(selection.first));
-            },
+          return ResponsiveSegmentedButton<String>(
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
+              segments: [
+                for (final language in languages)
+                  ButtonSegment<String>(
+                    value: language.code,
+                    icon: LocaleFlagIcon(language.code, width: 24, height: 16),
+                    label: Text(language.label),
+                  ),
+              ],
+              selected: {languageCode},
+              onSelectionChanged: (selection) {
+                context.read<SettingsCubit>().setLocale(
+                  Locale(selection.first),
+                );
+              },
+            ),
           );
         },
       ),
@@ -248,34 +254,36 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < 520;
-            final selector = SegmentedButton<ThemeMode>(
-              key: const ValueKey('interfaceSettingsThemeSelector'),
-              showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
-              segments: [
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.light,
-                  icon: Semantics(
-                    label: l10n.lightTheme,
-                    child: const Icon(Icons.light_mode),
+            final selector = ResponsiveSegmentedButton<ThemeMode>(
+              child: SegmentedButton<ThemeMode>(
+                key: const ValueKey('interfaceSettingsThemeSelector'),
+                showSelectedIcon: false,
+                expandedInsets: EdgeInsets.zero,
+                segments: [
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.light,
+                    icon: Semantics(
+                      label: l10n.lightTheme,
+                      child: const Icon(Icons.light_mode),
+                    ),
+                    label: compact ? null : Text(l10n.lightTheme),
+                    tooltip: l10n.lightTheme,
                   ),
-                  label: compact ? null : Text(l10n.lightTheme),
-                  tooltip: l10n.lightTheme,
-                ),
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.dark,
-                  icon: Semantics(
-                    label: l10n.darkTheme,
-                    child: const Icon(Icons.dark_mode),
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.dark,
+                    icon: Semantics(
+                      label: l10n.darkTheme,
+                      child: const Icon(Icons.dark_mode),
+                    ),
+                    label: compact ? null : Text(l10n.darkTheme),
+                    tooltip: l10n.darkTheme,
                   ),
-                  label: compact ? null : Text(l10n.darkTheme),
-                  tooltip: l10n.darkTheme,
-                ),
-              ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (selection) {
-                context.read<SettingsCubit>().setThemeMode(selection.first);
-              },
+                ],
+                selected: {settings.themeMode},
+                onSelectionChanged: (selection) {
+                  context.read<SettingsCubit>().setThemeMode(selection.first);
+                },
+              ),
             );
             if (!compact) return selector;
             return Column(
@@ -841,41 +849,15 @@ class _ResponsiveSettingSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 360) {
-          return SwitchListTile.adaptive(
-            value: value,
-            onChanged: onChanged,
-            title: Text(title),
-            subtitle: Text(description),
-            contentPadding: EdgeInsets.zero,
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Switch.adaptive(value: value, onChanged: onChanged),
-              ],
-            ),
-            Text(
-              description,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        );
-      },
+    return ResponsiveSwitchTile(
+      adaptive: true,
+      tile: SwitchListTile.adaptive(
+        value: value,
+        onChanged: onChanged,
+        title: Text(title),
+        subtitle: Text(description),
+        contentPadding: EdgeInsets.zero,
+      ),
     );
   }
 }
@@ -1067,19 +1049,21 @@ class _SurfaceSelector extends StatelessWidget {
                 ),
           );
         }
-        return SegmentedButton<InterfaceMenuSurface>(
-          showSelectedIcon: false,
-          expandedInsets: EdgeInsets.zero,
-          segments: [
-            for (final surface in InterfaceMenuSurface.values)
-              ButtonSegment<InterfaceMenuSurface>(
-                value: surface,
-                icon: Icon(_icon(surface)),
-                label: Text(_label(surface)),
-              ),
-          ],
-          selected: {selected},
-          onSelectionChanged: (selection) => onSelected(selection.first),
+        return ResponsiveSegmentedButton<InterfaceMenuSurface>(
+          child: SegmentedButton<InterfaceMenuSurface>(
+            showSelectedIcon: false,
+            expandedInsets: EdgeInsets.zero,
+            segments: [
+              for (final surface in InterfaceMenuSurface.values)
+                ButtonSegment<InterfaceMenuSurface>(
+                  value: surface,
+                  icon: Icon(_icon(surface)),
+                  label: Text(_label(surface)),
+                ),
+            ],
+            selected: {selected},
+            onSelectionChanged: (selection) => onSelected(selection.first),
+          ),
         );
       },
     );
@@ -1282,36 +1266,38 @@ class _PlacementControl extends StatelessWidget {
         ),
       );
     }
-    return SizedBox(
-      height: controlHeight,
-      child: SegmentedButton<InterfaceMenuPlacement>(
-        showSelectedIcon: false,
-        expandedInsets: EdgeInsets.zero,
-        style: SegmentedButton.styleFrom(
-          textStyle: labelStyle,
-          visualDensity: theme.visualDensity,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        segments: [
-          ButtonSegment(
-            value: InterfaceMenuPlacement.toolbar,
-            icon: const Icon(Icons.push_pin_outlined),
-            label: Text(toolbarLabel),
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: controlHeight),
+      child: ResponsiveSegmentedButton<InterfaceMenuPlacement>(
+        child: SegmentedButton<InterfaceMenuPlacement>(
+          showSelectedIcon: false,
+          expandedInsets: EdgeInsets.zero,
+          style: SegmentedButton.styleFrom(
+            textStyle: labelStyle,
+            visualDensity: theme.visualDensity,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          ButtonSegment(
-            value: InterfaceMenuPlacement.overflow,
-            icon: const Icon(Icons.more_vert),
-            label: Text(overflowLabel),
-          ),
-          if (allowSettingsPage)
+          segments: [
             ButtonSegment(
-              value: InterfaceMenuPlacement.settingsPage,
-              icon: const Icon(Icons.tune),
-              label: Text(settingsPageLabel),
+              value: InterfaceMenuPlacement.toolbar,
+              icon: const Icon(Icons.push_pin_outlined),
+              label: Text(toolbarLabel),
             ),
-        ],
-        selected: {placement},
-        onSelectionChanged: (selection) => onChanged(selection.first),
+            ButtonSegment(
+              value: InterfaceMenuPlacement.overflow,
+              icon: const Icon(Icons.more_vert),
+              label: Text(overflowLabel),
+            ),
+            if (allowSettingsPage)
+              ButtonSegment(
+                value: InterfaceMenuPlacement.settingsPage,
+                icon: const Icon(Icons.tune),
+                label: Text(settingsPageLabel),
+              ),
+          ],
+          selected: {placement},
+          onSelectionChanged: (selection) => onChanged(selection.first),
+        ),
       ),
     );
   }

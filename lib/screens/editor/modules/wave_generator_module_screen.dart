@@ -527,23 +527,26 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
             ),
             const SizedBox(height: 16),
             Card(
-              child: SwitchListTile(
-                title: Text(
-                  l10n?.waveGeneratorRiseFromGround ?? 'Rise from ground mode',
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  title: Text(
+                    l10n?.waveGeneratorRiseFromGround ??
+                        'Rise from ground mode',
+                  ),
+                  subtitle: Text(
+                    l10n?.waveGeneratorRiseFromGroundHint ??
+                        'IsRiseFromGroundMode',
+                  ),
+                  value: _data.isRiseFromGroundMode,
+                  onChanged: (v) {
+                    _data.isRiseFromGroundMode = v;
+                    if (v) {
+                      _data.spawnColStart = 2;
+                      _data.spawnColEnd = 2;
+                    }
+                    _sync();
+                  },
                 ),
-                subtitle: Text(
-                  l10n?.waveGeneratorRiseFromGroundHint ??
-                      'IsRiseFromGroundMode',
-                ),
-                value: _data.isRiseFromGroundMode,
-                onChanged: (v) {
-                  _data.isRiseFromGroundMode = v;
-                  if (v) {
-                    _data.spawnColStart = 2;
-                    _data.spawnColEnd = 2;
-                  }
-                  _sync();
-                },
               ),
             ),
             if (_data.isRiseFromGroundMode) ...[

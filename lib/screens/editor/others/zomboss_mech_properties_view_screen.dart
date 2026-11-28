@@ -8,6 +8,7 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/editor/others/zomboss_mech_action_detail_screen.dart';
 import 'package:c_editor/widgets/zomboss_mech_editor_widgets.dart';
+import 'package:c_editor/widgets/editor_components.dart';
 
 class ZombossMechPropertiesViewScreen extends StatelessWidget {
   const ZombossMechPropertiesViewScreen({
@@ -290,8 +291,11 @@ class ZombossMechReadOnlyBoolRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(label),
-      trailing: Switch.adaptive(value: value, onChanged: null),
+      title: EditorResponsiveActionRow(
+        scaleBreakpointWithText: true,
+        content: Text(label),
+        action: Switch.adaptive(value: value, onChanged: null),
+      ),
     );
   }
 }

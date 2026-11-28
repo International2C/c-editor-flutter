@@ -48,6 +48,9 @@ PvzObject _event({String objClass = _styledClass, Object? data}) => PvzObject(
 List<dynamic> _pairs(PvzObject event) =>
     (event.objData as Map)['MagicMirrorTeleportationArrays'] as List;
 
+Finder _switchIn(Finder tile) =>
+    find.descendant(of: tile, matching: find.byType(Switch));
+
 Widget _app(
   PvzLevelFile level, {
   VoidCallback? onChanged,
@@ -149,15 +152,15 @@ void main() {
           tester.getSize(_style(0)).width,
           closeTo(fieldBounds.width, 0.5),
         );
-        if (width > 1000) {
-          // The short choice list must not stretch across the landscape form.
-          expect(fieldBounds.width, lessThanOrEqualTo(600));
-          expect(fieldBounds.width, lessThan(width / 2));
-        } else {
-          expect(fieldBounds.left, greaterThanOrEqualTo(16));
-          expect(fieldBounds.right, lessThanOrEqualTo(width - 16));
-          expect(fieldBounds.width, greaterThan(width * 0.7));
-        }
+        final durationDecorator = find.descendant(
+          of: _duration(0),
+          matching: find.byType(InputDecorator),
+        );
+        expect(durationDecorator, findsOneWidget);
+        final durationBounds = tester.getRect(durationDecorator);
+        expect(decoratorBounds.left, closeTo(durationBounds.left, 0.5));
+        expect(decoratorBounds.right, closeTo(durationBounds.right, 0.5));
+        expect(decoratorBounds.width, closeTo(durationBounds.width, 0.5));
 
         await _tap(tester, _style(0));
         final menu = find.byType(ListView);
@@ -369,7 +372,7 @@ void main() {
       expect(event.objClass, _plainClass);
       expect(_pairs(event), hasLength(1));
       expect(
-        tester.widget<SwitchListTile>(find.byKey(_styleSwitch)).value,
+        tester.widget<Switch>(_switchIn(find.byKey(_styleSwitch))).value,
         isFalse,
       );
       expect(_style(0), findsNothing);
@@ -397,7 +400,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<SwitchListTile>(find.byKey(_styleSwitch)).value,
+        tester.widget<Switch>(_switchIn(find.byKey(_styleSwitch))).value,
         isTrue,
       );
       expect(tester.state<FormFieldState<int>>(_style(0)).value, 3);
@@ -516,7 +519,7 @@ void main() {
       await tester.pumpWidget(_app(PvzLevelFile(objects: [event])));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<SwitchListTile>(find.byKey(_styleSwitch)).value,
+        tester.widget<Switch>(_switchIn(find.byKey(_styleSwitch))).value,
         isFalse,
       );
       expect(jsonEncode(event.toJson()), saved);
@@ -537,7 +540,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<SwitchListTile>(find.byKey(_styleSwitch)).value,
+        tester.widget<Switch>(_switchIn(find.byKey(_styleSwitch))).value,
         isTrue,
       );
       expect(tester.state<FormFieldState<int>>(_style(0)).value, 1);
@@ -561,7 +564,7 @@ void main() {
 
         expect(event.objClass, _styledClass);
         expect(
-          tester.widget<SwitchListTile>(find.byKey(_styleSwitch)).value,
+          tester.widget<Switch>(_switchIn(find.byKey(_styleSwitch))).value,
           isTrue,
         );
         expect(jsonEncode(event.objData), before);
@@ -591,7 +594,7 @@ void main() {
 
     expect(event.objClass, _plainClass);
     expect(
-      tester.widget<SwitchListTile>(find.byKey(_styleSwitch)).value,
+      tester.widget<Switch>(_switchIn(find.byKey(_styleSwitch))).value,
       isFalse,
     );
     expect(jsonEncode(event.objData), before);

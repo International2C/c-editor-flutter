@@ -38,6 +38,7 @@ import 'package:c_editor/widgets/editor_components.dart'
         EditorPopupMenuTile,
         showEditorChoiceDialog;
 import 'package:c_editor/widgets/web_transfer_progress_dialog.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
 
 enum LevelViewMode { all, favorites }
 
@@ -1502,39 +1503,41 @@ class _LevelListScreenState extends State<LevelListScreen> {
             final compact = constraints.maxWidth < 240;
             return SizedBox(
               width: double.infinity,
-              child: SegmentedButton<LevelViewMode>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  selectedBackgroundColor: fabBgColor,
-                  selectedForegroundColor: fabFgColor,
+              child: ResponsiveSegmentedButton<LevelViewMode>(
+                child: SegmentedButton<LevelViewMode>(
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    selectedBackgroundColor: fabBgColor,
+                    selectedForegroundColor: fabFgColor,
+                  ),
+                  segments: [
+                    ButtonSegment(
+                      value: LevelViewMode.all,
+                      icon: const Icon(Icons.folder_outlined, size: 20),
+                      label: compact ? null : Text(l10n.allLevelsCategory),
+                      tooltip: l10n.allLevelsCategory,
+                    ),
+                    ButtonSegment(
+                      value: LevelViewMode.favorites,
+                      icon: const Icon(Icons.favorite_outline, size: 20),
+                      label: compact ? null : Text(l10n.favoritesCategory),
+                      tooltip: l10n.favoritesCategory,
+                    ),
+                  ],
+                  selected: {_viewMode},
+                  onSelectionChanged: (newSelection) {
+                    setState(() {
+                      _viewMode = newSelection.first;
+                      if (_viewMode == LevelViewMode.favorites &&
+                          _pathStack.isNotEmpty) {
+                        _pathStack = [_pathStack.first];
+                        _resetListScrollToTop();
+                      }
+                      _loadCurrentDirectory();
+                    });
+                  },
                 ),
-                segments: [
-                  ButtonSegment(
-                    value: LevelViewMode.all,
-                    icon: const Icon(Icons.folder_outlined, size: 20),
-                    label: compact ? null : Text(l10n.allLevelsCategory),
-                    tooltip: l10n.allLevelsCategory,
-                  ),
-                  ButtonSegment(
-                    value: LevelViewMode.favorites,
-                    icon: const Icon(Icons.favorite_outline, size: 20),
-                    label: compact ? null : Text(l10n.favoritesCategory),
-                    tooltip: l10n.favoritesCategory,
-                  ),
-                ],
-                selected: {_viewMode},
-                onSelectionChanged: (newSelection) {
-                  setState(() {
-                    _viewMode = newSelection.first;
-                    if (_viewMode == LevelViewMode.favorites &&
-                        _pathStack.isNotEmpty) {
-                      _pathStack = [_pathStack.first];
-                      _resetListScrollToTop();
-                    }
-                    _loadCurrentDirectory();
-                  });
-                },
               ),
             );
           },
@@ -2037,7 +2040,19 @@ class _LevelListScreenState extends State<LevelListScreen> {
                                 onNotification: _onListUserScroll,
                                 child: ListView.builder(
                                   controller: _listScrollController,
-                                  padding: const EdgeInsets.all(16),
+                                  // Keep the last row clear of the upload FAB,
+                                  // even when the files exactly fill the viewport.
+                                  // Retain the space while it hides on scroll so
+                                  // the scroll range does not shrink mid-gesture.
+                                  padding: EdgeInsets.fromLTRB(
+                                    16,
+                                    16,
+                                    16,
+                                    56 +
+                                        kFloatingActionButtonMargin +
+                                        16 +
+                                        MediaQuery.paddingOf(context).bottom,
+                                  ),
                                   itemCount: filteredItems.length,
                                   itemExtentBuilder: (index, _) {
                                     if (index < 0 ||

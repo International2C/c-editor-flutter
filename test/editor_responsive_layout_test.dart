@@ -419,12 +419,15 @@ void main() {
   testWidgets('responsive switch stays horizontal when space is available', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     const labelKey = Key('wide-responsive-switch-label');
     const switchKey = Key('wide-responsive-switch-control');
 
     await tester.pumpWidget(
       _testApp(
-        width: 700,
+        width: 1200,
         child: EditorResponsiveSwitchRow(
           label: 'Can spawn Plant Food',
           value: true,

@@ -7735,7 +7735,7 @@ abstract class AppLocalizations {
   /// No description provided for @existDurationSec.
   ///
   /// In en, this message translates to:
-  /// **'Exist duration (sec)'**
+  /// **'Exist duration (seconds)'**
   String get existDurationSec;
 
   /// No description provided for @mirror1.

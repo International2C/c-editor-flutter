@@ -587,12 +587,14 @@ class _HamsterZombieEventScreenState extends State<HamsterZombieEventScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.hamsterballHasPlantfood),
-              value: zombie.hasPlantfood,
-              onChanged: (value) =>
-                  _updateZombie(index, zombie.copyWith(hasPlantfood: value)),
+            ResponsiveSwitchTile(
+              tile: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.hamsterballHasPlantfood),
+                value: zombie.hasPlantfood,
+                onChanged: (value) =>
+                    _updateZombie(index, zombie.copyWith(hasPlantfood: value)),
+              ),
             ),
             if (widget.onEditCustomZombie != null ||
                 widget.onInjectCustomZombie != null)

@@ -5,6 +5,7 @@ import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
 
 /// Frost wind event editor. Ported from Z-Editor-master FrostWindEventEP.kt
 class FrostWindEventScreen extends StatefulWidget {
@@ -253,44 +254,72 @@ class _FrostWindEventScreenState extends State<FrostWindEventScreen> {
                             color: theme.colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Row(
-                            children: [
-                              Text(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final label = Text(
                                 l10n?.windDirectionLabel ?? 'Direction',
                                 style: theme.textTheme.bodyLarge,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: SegmentedButton<String>(
-                                  showSelectedIcon: false,
-                                  expandedInsets: EdgeInsets.zero,
-                                  segments: [
-                                    ButtonSegment<String>(
-                                      value: 'left',
-                                      icon: const Icon(Icons.arrow_forward),
-                                      label: Text(l10n?.left ?? 'Left'),
+                              );
+                              final selector =
+                                  ResponsiveSegmentedButton<String>(
+                                    child: SegmentedButton<String>(
+                                      showSelectedIcon: false,
+                                      expandedInsets: EdgeInsets.zero,
+                                      segments: [
+                                        ButtonSegment<String>(
+                                          value: 'left',
+                                          icon: const Icon(Icons.arrow_forward),
+                                          label: Text(l10n?.left ?? 'Left'),
+                                        ),
+                                        ButtonSegment<String>(
+                                          value: 'right',
+                                          icon: const Icon(Icons.arrow_back),
+                                          label: Text(l10n?.right ?? 'Right'),
+                                        ),
+                                      ],
+                                      selected: {
+                                        wind.direction == 'left'
+                                            ? 'left'
+                                            : 'right',
+                                      },
+                                      onSelectionChanged: (selection) {
+                                        _updateWind(
+                                          idx,
+                                          FrostWindData(
+                                            row: wind.row,
+                                            direction: selection.first,
+                                          ),
+                                        );
+                                      },
                                     ),
-                                    ButtonSegment<String>(
-                                      value: 'right',
-                                      icon: const Icon(Icons.arrow_back),
-                                      label: Text(l10n?.right ?? 'Right'),
-                                    ),
+                                  );
+                              final fontSize =
+                                  theme.textTheme.bodyLarge?.fontSize ?? 16;
+                              final scale =
+                                  MediaQuery.textScalerOf(
+                                    context,
+                                  ).scale(fontSize) /
+                                  fontSize;
+                              if (constraints.maxWidth <
+                                  400 * (scale < 1 ? 1 : scale)) {
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    label,
+                                    const SizedBox(height: 8),
+                                    selector,
                                   ],
-                                  selected: {
-                                    wind.direction == 'left' ? 'left' : 'right',
-                                  },
-                                  onSelectionChanged: (selection) {
-                                    _updateWind(
-                                      idx,
-                                      FrostWindData(
-                                        row: wind.row,
-                                        direction: selection.first,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
+                                );
+                              }
+                              return Row(
+                                children: [
+                                  label,
+                                  const SizedBox(width: 12),
+                                  Expanded(child: selector),
+                                ],
+                              );
+                            },
                           ),
                         ),
                       ],

@@ -268,11 +268,13 @@ class StarChallengeLabeledBoolField extends StatelessWidget {
             ],
           );
         }
-        return SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(label, key: ValueKey('starChallengeBoolLabel_$label')),
-          value: value,
-          onChanged: onChanged,
+        return ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(label, key: ValueKey('starChallengeBoolLabel_$label')),
+            value: value,
+            onChanged: onChanged,
+          ),
         );
       },
     );

@@ -124,6 +124,9 @@ Future<void> _selectLevel(WidgetTester tester, String scope, int value) async {
   await _tap(tester, item);
 }
 
+Finder _switchIn(Finder tile) =>
+    find.descendant(of: tile, matching: find.byType(Switch));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -265,8 +268,8 @@ void main() {
       expect(gladiatorBaseConfigObject(level, module), isNull);
       expect(
         tester
-            .widget<SwitchListTile>(
-              find.byKey(const ValueKey('gladiator-custom-config')),
+            .widget<Switch>(
+              _switchIn(find.byKey(const ValueKey('gladiator-custom-config'))),
             )
             .value,
         isFalse,
@@ -316,7 +319,7 @@ void main() {
     await tester.pumpWidget(_app(_editor(level)));
     await tester.pumpAndSettle();
     final toggle = find.byKey(const ValueKey('gladiator-custom-config'));
-    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(tester.widget<Switch>(_switchIn(toggle)).value, isTrue);
     await _tap(tester, toggle);
     expect(
       module.objData['BaseConfig'],

@@ -8,6 +8,7 @@ import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/select/renai_statue_selection_screen.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
 
 /// Renai (Renaissance) module editor. Enables roller/tiles, configures day/night statues.
 class RenaiModuleScreen extends StatefulWidget {
@@ -330,33 +331,35 @@ class _RenaiModuleScreenState extends State<RenaiModuleScreen> {
                   ),
                   const SizedBox(height: 16),
                   Card(
-                    child: SwitchListTile(
-                      title: Text(
-                        l10n?.renaiModuleEnableNight ?? 'Enable night',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.primary,
+                    child: ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        title: Text(
+                          l10n?.renaiModuleEnableNight ?? 'Enable night',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
+                        subtitle: Text(
+                          l10n?.renaiModuleEnableNightSubtitle ??
+                              'Allow night start wave and night statues',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        value: _data.nightEnabled,
+                        onChanged: (v) {
+                          _data = RenaiModulePropertiesData(
+                            nightEnabled: v,
+                            nightStartWaveNum: v ? _data.nightStartWaveNum : 0,
+                            statueInfos: _data.statueInfos,
+                            statueNightInfos: v ? _data.statueNightInfos : [],
+                          );
+                          if (!v) {
+                            _nightStartCtrl.text = '0';
+                            _isDayStatues = true;
+                          }
+                          _sync();
+                        },
                       ),
-                      subtitle: Text(
-                        l10n?.renaiModuleEnableNightSubtitle ??
-                            'Allow night start wave and night statues',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      value: _data.nightEnabled,
-                      onChanged: (v) {
-                        _data = RenaiModulePropertiesData(
-                          nightEnabled: v,
-                          nightStartWaveNum: v ? _data.nightStartWaveNum : 0,
-                          statueInfos: _data.statueInfos,
-                          statueNightInfos: v ? _data.statueNightInfos : [],
-                        );
-                        if (!v) {
-                          _nightStartCtrl.text = '0';
-                          _isDayStatues = true;
-                        }
-                        _sync();
-                      },
                     ),
                   ),
                   if (_data.nightEnabled) ...[
@@ -414,62 +417,64 @@ class _RenaiModuleScreenState extends State<RenaiModuleScreen> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  SegmentedButton<bool>(
-                    segments: [
-                      ButtonSegment(
-                        value: true,
-                        label: Text(
-                          l10n?.renaiModuleDayStatues ?? 'Day statues',
-                        ),
-                        icon: const Icon(Icons.wb_sunny),
-                      ),
-                      ButtonSegment(
-                        value: false,
-                        label: Opacity(
-                          opacity: _canShowNightStatues ? 1 : 0.5,
-                          child: Text(
-                            l10n?.renaiModuleNightStatues ?? 'Night statues',
+                  ResponsiveSegmentedButton<bool>(
+                    child: SegmentedButton<bool>(
+                      segments: [
+                        ButtonSegment(
+                          value: true,
+                          label: Text(
+                            l10n?.renaiModuleDayStatues ?? 'Day statues',
                           ),
+                          icon: const Icon(Icons.wb_sunny),
                         ),
-                        icon: Opacity(
-                          opacity: _canShowNightStatues ? 1 : 0.5,
-                          child: const Icon(Icons.nightlight_round),
-                        ),
-                      ),
-                    ],
-                    selected: {_isDayStatues},
-                    onSelectionChanged: (s) {
-                      if (s.first == false && !_canShowNightStatues) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: const Color(0xFFB3E5FC),
-                            content: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.info_outline,
-                                  color: Color(0xFF01579B),
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    l10n?.renaiModuleNightStatuesDisabledHint ??
-                                        'Enable night first to add night statues',
-                                    style: const TextStyle(
-                                      color: Color(0xFF01579B),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                        ButtonSegment(
+                          value: false,
+                          label: Opacity(
+                            opacity: _canShowNightStatues ? 1 : 0.5,
+                            child: Text(
+                              l10n?.renaiModuleNightStatues ?? 'Night statues',
                             ),
                           ),
-                        );
-                        return;
-                      }
-                      setState(() => _isDayStatues = s.first);
-                    },
+                          icon: Opacity(
+                            opacity: _canShowNightStatues ? 1 : 0.5,
+                            child: const Icon(Icons.nightlight_round),
+                          ),
+                        ),
+                      ],
+                      selected: {_isDayStatues},
+                      onSelectionChanged: (s) {
+                        if (s.first == false && !_canShowNightStatues) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: const Color(0xFFB3E5FC),
+                              content: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.info_outline,
+                                    color: Color(0xFF01579B),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      l10n?.renaiModuleNightStatuesDisabledHint ??
+                                          'Enable night first to add night statues',
+                                      style: const TextStyle(
+                                        color: Color(0xFF01579B),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        setState(() => _isDayStatues = s.first);
+                      },
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Card(

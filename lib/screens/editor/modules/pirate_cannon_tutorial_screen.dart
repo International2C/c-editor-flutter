@@ -116,16 +116,18 @@ class _PirateCannonTutorialScreenState
             const SizedBox(height: 16),
             CannonMinigameWarnings(levelFile: widget.levelFile),
             Card(
-              child: SwitchListTile(
-                key: const ValueKey('cannonShowTutorial'),
-                title: Text('${l10n.cannonShowTutorial} (ShowTutorial)'),
-                value: data['ShowTutorial'] == true,
-                onChanged: (value) {
-                  data['ShowTutorial'] = value;
-                  _object.objData = data;
-                  widget.onChanged();
-                  setState(() {});
-                },
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  key: const ValueKey('cannonShowTutorial'),
+                  title: Text('${l10n.cannonShowTutorial} (ShowTutorial)'),
+                  value: data['ShowTutorial'] == true,
+                  onChanged: (value) {
+                    data['ShowTutorial'] = value;
+                    _object.objData = data;
+                    widget.onChanged();
+                    setState(() {});
+                  },
+                ),
               ),
             ),
           ],

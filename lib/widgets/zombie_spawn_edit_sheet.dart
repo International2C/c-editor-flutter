@@ -131,13 +131,15 @@ Future<void> showZombieSpawnEditSheet({
                         style: Theme.of(context).textTheme.bodySmall,
                       )
                     else ...[
-                      SwitchListTile(
-                        title: Text(l10n?.autoLevel ?? 'Auto level'),
-                        value: localLevel == 0,
-                        onChanged: (v) {
-                          setModalState(() => localLevel = v ? 0 : 1);
-                          onLevelChanged(v ? 0 : 1);
-                        },
+                      ResponsiveSwitchTile(
+                        tile: SwitchListTile(
+                          title: Text(l10n?.autoLevel ?? 'Auto level'),
+                          value: localLevel == 0,
+                          onChanged: (v) {
+                            setModalState(() => localLevel = v ? 0 : 1);
+                            onLevelChanged(v ? 0 : 1);
+                          },
+                        ),
                       ),
                       if (localLevel != 0)
                         Column(

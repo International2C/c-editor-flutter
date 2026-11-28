@@ -547,7 +547,7 @@ abstract final class MusicTypeCatalog {
       noteKeys: ['musicTypeNote_regularBossNoIntro'],
     ),
     MusicTypeModule(
-      suffix: 'rift',
+      suffix: 'Rift',
       choices: [
         MusicTypeChoice(
           value: mainPath,

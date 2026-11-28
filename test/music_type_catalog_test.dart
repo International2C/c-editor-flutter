@@ -52,7 +52,7 @@ void main() {
       ),
       (suffix: 'SilkRoad', labelKey: 'musicTypeLabel_dunhuang', zhLabel: '敦煌'),
       (
-        suffix: 'rift',
+        suffix: 'Rift',
         labelKey: 'musicTypeLabel_zCorpInternational',
         zhLabel: '国际版Z公司',
       ),
@@ -218,6 +218,37 @@ void main() {
   });
 
   test(
+    'Rift uses canonical casing while recognizing legacy lowercase suffixes',
+    () {
+      expect(MusicSuffixCatalog.orderedCodes, contains('Rift'));
+      expect(MusicSuffixCatalog.orderedCodes, isNot(contains('rift')));
+      final modules = MusicTypeCatalog.modules.map((module) => module.suffix);
+      expect(modules, contains('Rift'));
+      expect(modules, isNot(contains('rift')));
+      for (final code in ['rift', 'Rift', ' RIFT ']) {
+        expect(MusicSuffixCatalog.canonicalCode(code), 'Rift');
+        expect(MusicSuffixCatalog.resourceKey(code), 'musicSuffix_Rift');
+        expect(
+          MusicSuffixCatalog.iconAsset(code),
+          'assets/images/round_icons/Suffix_rift.webp',
+        );
+        final module = MusicTypeCatalog.forSuffix(code)!;
+        expect(module.suffix, 'Rift');
+        expect(module.suffixNameKey, 'musicSuffix_Rift');
+        expect(module.choices.map((choice) => choice.value), const [
+          'MainPath',
+          'MiniGame_A',
+          'MiniGame_B',
+        ]);
+        expect(module.choices.map((choice) => choice.labelKey).toSet(), {
+          'musicTypeLabel_zCorpInternational',
+        });
+        expect(module.noteKeys, const ['musicTypeNote_regularBossNoIntro']);
+      }
+    },
+  );
+
+  test(
     'Modern keeps legacy suffix recognition and adds the Feastivus track',
     () {
       expect(MusicSuffixCatalog.orderedCodes, contains('Modern'));
@@ -312,6 +343,7 @@ void main() {
       'musicSuffix_modern',
       'musicSuffix_mausoleum',
       'musicSuffix_ghostdom',
+      'musicSuffix_rift',
       'musicTypeLabel_fearless2',
     ];
     for (final locale in const ['en', 'zh', 'ru']) {

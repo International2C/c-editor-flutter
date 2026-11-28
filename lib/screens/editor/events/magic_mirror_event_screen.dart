@@ -8,6 +8,7 @@ import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
 
 /// Magic mirror event editor. Ported from Z-Editor-master MagicMirrorEventEP.kt
 class MagicMirrorEventScreen extends StatefulWidget {
@@ -254,18 +255,20 @@ class _MagicMirrorEventScreenState extends State<MagicMirrorEventScreen> {
                     ),
                     const SizedBox(height: 16),
                     Card(
-                      child: SwitchListTile(
-                        key: const ValueKey('magicMirrorUseStyles'),
-                        title: Text(
-                          l10n?.magicMirrorUseStyles ??
-                              'Customize mirror appearance',
+                      child: ResponsiveSwitchTile(
+                        tile: SwitchListTile(
+                          key: const ValueKey('magicMirrorUseStyles'),
+                          title: Text(
+                            l10n?.magicMirrorUseStyles ??
+                                'Customize mirror appearance',
+                          ),
+                          subtitle: Text(
+                            l10n?.magicMirrorStylesScope ??
+                                'When disabled, mirrors use their default appearance without gemstones.',
+                          ),
+                          value: _useStyles,
+                          onChanged: _setUseStyles,
                         ),
-                        subtitle: Text(
-                          l10n?.magicMirrorStylesScope ??
-                              'When disabled, mirrors use their default appearance without gemstones.',
-                        ),
-                        value: _useStyles,
-                        onChanged: _setUseStyles,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -319,77 +322,71 @@ class _MagicMirrorEventScreenState extends State<MagicMirrorEventScreen> {
                               ),
                               const SizedBox(height: 12),
                               if (_useStyles) ...[
-                                Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: ConstrainedBox(
-                                    key: const ValueKey(
-                                      'magicMirrorAppearanceField',
-                                    ),
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 560,
-                                    ),
-                                    child: EditorResponsiveInputField(
-                                      label:
-                                          l10n?.typeIndex ??
-                                          'Mirror appearance (TypeIndex)',
-                                      builder: (context, decoration) =>
-                                          ButtonTheme.fromButtonThemeData(
-                                            data: ButtonTheme.of(
-                                              context,
-                                            ).copyWith(alignedDropdown: true),
-                                            child: DropdownButtonFormField<int>(
-                                              key: ValueKey(
-                                                'magicMirrorStyle$_selectedIndex',
-                                              ),
-                                              isExpanded: true,
-                                              isDense: false,
-                                              itemHeight: null,
-                                              initialValue:
-                                                  currentArray.typeIndex ?? 1,
-                                              decoration: decoration,
-                                              items: [
-                                                if (currentArray.typeIndex !=
-                                                        null &&
-                                                    ![1, 2, 3].contains(
-                                                      currentArray.typeIndex,
-                                                    ))
-                                                  DropdownMenuItem<int>(
-                                                    value:
-                                                        currentArray.typeIndex,
-                                                    child: Text(
-                                                      l10n?.styleN(
-                                                            currentArray
-                                                                .typeIndex!,
-                                                          ) ??
-                                                          'Style ${currentArray.typeIndex}',
-                                                    ),
-                                                  ),
-                                                ...([1, 2, 3].map(
-                                                  (i) => DropdownMenuItem<int>(
-                                                    value: i,
-                                                    child: Text(
-                                                      ResourceNames.lookupOrFallback(
-                                                        context,
-                                                        'griditem_magic_mirror$i',
-                                                        l10n?.styleN(i) ??
-                                                            'Style $i',
-                                                      ),
-                                                    ),
-                                                  ),
-                                                )),
-                                              ],
-                                              onChanged: (v) {
-                                                if (v == null) return;
-                                                _updateArray(
-                                                  _selectedIndex,
-                                                  currentArray.copyWith(
-                                                    typeIndex: v,
-                                                  ),
-                                                );
-                                              },
+                                SizedBox(
+                                  key: const ValueKey(
+                                    'magicMirrorAppearanceField',
+                                  ),
+                                  width: double.infinity,
+                                  child: EditorResponsiveInputField(
+                                    label:
+                                        l10n?.typeIndex ??
+                                        'Mirror appearance (TypeIndex)',
+                                    builder: (context, decoration) =>
+                                        ButtonTheme.fromButtonThemeData(
+                                          data: ButtonTheme.of(
+                                            context,
+                                          ).copyWith(alignedDropdown: true),
+                                          child: DropdownButtonFormField<int>(
+                                            key: ValueKey(
+                                              'magicMirrorStyle$_selectedIndex',
                                             ),
+                                            isExpanded: true,
+                                            isDense: false,
+                                            itemHeight: null,
+                                            initialValue:
+                                                currentArray.typeIndex ?? 1,
+                                            decoration: decoration,
+                                            items: [
+                                              if (currentArray.typeIndex !=
+                                                      null &&
+                                                  ![1, 2, 3].contains(
+                                                    currentArray.typeIndex,
+                                                  ))
+                                                DropdownMenuItem<int>(
+                                                  value: currentArray.typeIndex,
+                                                  child: Text(
+                                                    l10n?.styleN(
+                                                          currentArray
+                                                              .typeIndex!,
+                                                        ) ??
+                                                        'Style ${currentArray.typeIndex}',
+                                                  ),
+                                                ),
+                                              ...([1, 2, 3].map(
+                                                (i) => DropdownMenuItem<int>(
+                                                  value: i,
+                                                  child: Text(
+                                                    ResourceNames.lookupOrFallback(
+                                                      context,
+                                                      'griditem_magic_mirror$i',
+                                                      l10n?.styleN(i) ??
+                                                          'Style $i',
+                                                    ),
+                                                  ),
+                                                ),
+                                              )),
+                                            ],
+                                            onChanged: (v) {
+                                              if (v == null) return;
+                                              _updateArray(
+                                                _selectedIndex,
+                                                currentArray.copyWith(
+                                                  typeIndex: v,
+                                                ),
+                                              );
+                                            },
                                           ),
-                                    ),
+                                        ),
                                   ),
                                 ),
                                 const SizedBox(height: 12),
@@ -424,22 +421,25 @@ class _MagicMirrorEventScreenState extends State<MagicMirrorEventScreen> {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              SegmentedButton<bool>(
-                                segments: [
-                                  ButtonSegment(
-                                    value: false,
-                                    label: Text(l10n?.mirror1 ?? 'Mirror 1'),
-                                    icon: const Icon(Icons.login),
+                              ResponsiveSegmentedButton<bool>(
+                                child: SegmentedButton<bool>(
+                                  segments: [
+                                    ButtonSegment(
+                                      value: false,
+                                      label: Text(l10n?.mirror1 ?? 'Mirror 1'),
+                                      icon: const Icon(Icons.login),
+                                    ),
+                                    ButtonSegment(
+                                      value: true,
+                                      label: Text(l10n?.mirror2 ?? 'Mirror 2'),
+                                      icon: const Icon(Icons.logout),
+                                    ),
+                                  ],
+                                  selected: {_isEditingMirror2},
+                                  onSelectionChanged: (s) => setState(
+                                    () => _isEditingMirror2 = s.first,
                                   ),
-                                  ButtonSegment(
-                                    value: true,
-                                    label: Text(l10n?.mirror2 ?? 'Mirror 2'),
-                                    icon: const Icon(Icons.logout),
-                                  ),
-                                ],
-                                selected: {_isEditingMirror2},
-                                onSelectionChanged: (s) =>
-                                    setState(() => _isEditingMirror2 = s.first),
+                                ),
                               ),
                               const SizedBox(height: 12),
                               Wrap(

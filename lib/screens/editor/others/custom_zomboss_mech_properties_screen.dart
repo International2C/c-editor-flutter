@@ -753,23 +753,29 @@ class _CustomZombossMechPropertiesScreenState
                 max: 9,
                 onChanged: (v) => _updateScalar('MaxColumn', v),
               ),
-              SwitchListTile.adaptive(
-                key: const ValueKey('squashZombiesSwitch'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n?.zombossMechSquashZombies ?? 'Can squash zombies',
+              ResponsiveSwitchTile(
+                adaptive: true,
+                tile: SwitchListTile.adaptive(
+                  key: const ValueKey('squashZombiesSwitch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    l10n?.zombossMechSquashZombies ?? 'Can squash zombies',
+                  ),
+                  value: _readBoolProperty('SquashZombies'),
+                  onChanged: (value) => _updateScalar('SquashZombies', value),
                 ),
-                value: _readBoolProperty('SquashZombies'),
-                onChanged: (value) => _updateScalar('SquashZombies', value),
               ),
-              SwitchListTile.adaptive(
-                key: const ValueKey('squashGridItemsSwitch'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n?.zombossMechSquashGridItems ?? 'Can squash grid items',
+              ResponsiveSwitchTile(
+                adaptive: true,
+                tile: SwitchListTile.adaptive(
+                  key: const ValueKey('squashGridItemsSwitch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    l10n?.zombossMechSquashGridItems ?? 'Can squash grid items',
+                  ),
+                  value: _readBoolProperty('SquashGridItems'),
+                  onChanged: (value) => _updateScalar('SquashGridItems', value),
                 ),
-                value: _readBoolProperty('SquashGridItems'),
-                onChanged: (value) => _updateScalar('SquashGridItems', value),
               ),
               const SizedBox(height: 24),
               Row(

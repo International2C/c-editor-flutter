@@ -205,11 +205,13 @@ class _CamelMinigameScreenState extends State<CamelMinigameScreen> {
             ]),
             const SizedBox(height: 12),
             Card(
-              child: SwitchListTile(
-                key: const ValueKey('camelShowTutorial'),
-                title: Text(l10n.camelShowTutorial),
-                value: _data['ShowTutorial'] == true,
-                onChanged: (value) => _set('ShowTutorial', value),
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  key: const ValueKey('camelShowTutorial'),
+                  title: Text(l10n.camelShowTutorial),
+                  value: _data['ShowTutorial'] == true,
+                  onChanged: (value) => _set('ShowTutorial', value),
+                ),
               ),
             ),
           ],

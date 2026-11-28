@@ -1495,7 +1495,7 @@
   "noStyle": "No style",
   "styleN": "Style {n}",
   "@styleN": {"placeholders": {"n": {"type": "int"}}},
-  "existDurationSec": "Exist duration (sec)",
+  "existDurationSec": "Exist duration (seconds)",
   "mirror1": "Mirror 1",
   "mirror2": "Mirror 2",
   "ignoreGravestone": "Ignore tombstone (IgnoreGraveStone)",

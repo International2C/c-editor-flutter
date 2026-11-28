@@ -412,19 +412,16 @@ class _ZombossBattleTabState extends State<ZombossBattleTab> {
         const SizedBox(height: 12),
         Tooltip(
           message: l10n?.zombossBattleSkipPlantingHint ?? '',
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n?.zombossBattleSkipPlantingLabel ?? 'Skip planting phase',
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ),
-              Switch(
-                value: _data.skipPlanting,
-                onChanged: (v) => _sync(extra: () => _data.skipPlanting = v),
-              ),
-            ],
+          child: EditorResponsiveActionRow(
+            scaleBreakpointWithText: true,
+            content: Text(
+              l10n?.zombossBattleSkipPlantingLabel ?? 'Skip planting phase',
+              style: theme.textTheme.bodyLarge,
+            ),
+            action: Switch(
+              value: _data.skipPlanting,
+              onChanged: (v) => _sync(extra: () => _data.skipPlanting = v),
+            ),
           ),
         ),
       ],
