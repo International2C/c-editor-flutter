@@ -55,6 +55,9 @@ class CannonLaneCanvas extends StatelessWidget {
     final green = Theme.of(context).brightness == Brightness.dark
         ? Colors.green.shade400
         : Colors.green.shade700;
+    final fieldLineColor = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFB0BEC5)
+        : const Color(0xFF546E7A);
     final viewport = MediaQuery.sizeOf(context);
     // Divide before subtracting to keep finite imports near double.maxFinite
     // renderable. Extreme aspect ratios still receive a useful editing surface.
@@ -98,7 +101,7 @@ class CannonLaneCanvas extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 6,
                     children: [
-                      Icon(Icons.crop_square, color: green, size: 18),
+                      Icon(Icons.crop_square, color: fieldLineColor, size: 18),
                       Text(AppLocalizations.of(context)!.cannonPlayfield),
                     ],
                   ),
@@ -147,7 +150,11 @@ class CannonLaneCanvas extends StatelessWidget {
                       children: [
                         Positioned.fill(
                           child: CustomPaint(
-                            painter: _LaneGridPainter(bounds, colors),
+                            painter: _LaneGridPainter(
+                              bounds,
+                              colors,
+                              playfield: mappedField,
+                            ),
                           ),
                         ),
                         if (mappedField != null)
@@ -158,10 +165,16 @@ class CannonLaneCanvas extends StatelessWidget {
                                 key: const ValueKey('cannonLanePlayfield'),
                                 decoration: BoxDecoration(
                                   color: green.withValues(alpha: .10),
-                                  border: Border.all(color: green, width: 2),
+                                  border: Border.all(
+                                    color: fieldLineColor,
+                                    width: 1.5,
+                                  ),
                                 ),
                                 child: CustomPaint(
-                                  painter: _PlayfieldGridPainter(rows, green),
+                                  painter: _PlayfieldGridPainter(
+                                    rows,
+                                    fieldLineColor,
+                                  ),
                                 ),
                               ),
                             ),
@@ -221,9 +234,10 @@ Offset _project(Offset point, Rect bounds, Size size) => Offset(
 );
 
 class _LaneGridPainter extends CustomPainter {
-  _LaneGridPainter(this.bounds, this.colors);
+  _LaneGridPainter(this.bounds, this.colors, {this.playfield});
   final Rect bounds;
   final ColorScheme colors;
+  final Rect? playfield;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
@@ -233,6 +247,21 @@ class _LaneGridPainter extends CustomPainter {
     final grid = Paint()
       ..color = colors.outline.withValues(alpha: .4)
       ..strokeWidth = 1;
+    // The 64-unit coordinate grid is useful outside the lawn. Inside it, show
+    // only the actual tile divisions so the 76-unit rows remain unambiguous.
+    final exterior = playfield == null
+        ? null
+        : (Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(Offset.zero & size)
+            ..addRect(playfield!));
+    void referenceLine(Offset start, Offset end) {
+      canvas.save();
+      if (exterior != null) canvas.clipPath(exterior);
+      canvas.drawLine(start, end, grid);
+      canvas.restore();
+    }
+
     void label(String value, Offset offset) {
       final text = TextPainter(
         text: TextSpan(
@@ -255,7 +284,7 @@ class _LaneGridPainter extends CustomPainter {
     for (final value in _coordinateTicks(bounds.left, bounds.right)) {
       final x =
           _canvasCoordinate(value, bounds.left, bounds.right) * size.width;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+      referenceLine(Offset(x, 0), Offset(x, size.height));
       if (x - previousLabelX >= 42) {
         label(_coordinateLabel(value), Offset(x + 2, 2));
         previousLabelX = x;
@@ -265,7 +294,7 @@ class _LaneGridPainter extends CustomPainter {
     for (final value in _coordinateTicks(bounds.top, bounds.bottom)) {
       final y =
           _canvasCoordinate(value, bounds.top, bounds.bottom) * size.height;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+      referenceLine(Offset(0, y), Offset(size.width, y));
       if (y - previousLabelY >= 18) {
         label(_coordinateLabel(value), Offset(2, y + 2));
         previousLabelY = y;
@@ -275,7 +304,9 @@ class _LaneGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _LaneGridPainter oldDelegate) =>
-      oldDelegate.bounds != bounds || oldDelegate.colors != colors;
+      oldDelegate.bounds != bounds ||
+      oldDelegate.colors != colors ||
+      oldDelegate.playfield != playfield;
 }
 
 class _LanePathPainter extends CustomPainter {
@@ -333,15 +364,29 @@ class _PlayfieldGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final line = Paint()
-      ..color = color.withValues(alpha: .35)
-      ..strokeWidth = .75;
+      ..color = color.withValues(alpha: .85)
+      ..strokeWidth = 1;
+    void dashedLine(Offset start, Offset end) {
+      final delta = end - start;
+      final length = delta.distance;
+      if (length <= 0) return;
+      final direction = delta / length;
+      for (var distance = 0.0; distance < length; distance += 7) {
+        canvas.drawLine(
+          start + direction * distance,
+          start + direction * math.min(distance + 4, length),
+          line,
+        );
+      }
+    }
+
     for (var column = 1; column < 9; column++) {
       final x = size.width * column / 9;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
+      dashedLine(Offset(x, 0), Offset(x, size.height));
     }
     for (var row = 1; row < rows; row++) {
       final y = size.height * row / rows;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+      dashedLine(Offset(0, y), Offset(size.width, y));
     }
   }
 
