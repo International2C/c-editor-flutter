@@ -35,6 +35,9 @@ android {
 
     signingConfigs {
         create("release") {
+            enableV2Signing = true
+            enableV3Signing = true
+
             val keystorePropertiesFile = project.file("local.properties")
             val keystoreProperties = Properties()
             if (keystorePropertiesFile.exists()) {
