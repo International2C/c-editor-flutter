@@ -38,15 +38,13 @@ class ZombieTentData extends PvzModel {
       column: _parseInt(json['Column']) ?? 1,
       row: _parseInt(json['Row']) ?? 1,
       hitpoints: _parseInt(json['Hitpoints']) ?? 4000,
-      productionInterval:
-          _parseDouble(json['ProductionInterval']) ?? 5.0,
+      productionInterval: _parseDouble(json['ProductionInterval']) ?? 5.0,
       tentType: json['TentType'] as String? ?? zombieTentTypeNormal,
       zombieTypesToSpawn: raw
           .whereType<Map>()
           .map(
-            (e) => ZombieTentSpawnEntryData.fromJson(
-              Map<String, dynamic>.from(e),
-            ),
+            (e) =>
+                ZombieTentSpawnEntryData.fromJson(Map<String, dynamic>.from(e)),
           )
           .toList(),
     );
@@ -59,9 +57,7 @@ class ZombieTentData extends PvzModel {
     'Hitpoints': hitpoints,
     'ProductionInterval': productionInterval,
     'TentType': tentType,
-    'ZombieTypesToSpawn': zombieTypesToSpawn
-        .map((e) => e.toJson())
-        .toList(),
+    'ZombieTypesToSpawn': zombieTypesToSpawn.map((e) => e.toJson()).toList(),
   };
 
   ZombieTentData copyWith({
@@ -80,15 +76,7 @@ class ZombieTentData extends PvzModel {
       tentType: tentType ?? this.tentType,
       zombieTypesToSpawn:
           zombieTypesToSpawn ??
-          this.zombieTypesToSpawn
-              .map(
-                (e) => ZombieTentSpawnEntryData(
-                  zombieTypeName: e.zombieTypeName,
-                  weight: e.weight,
-                  level: e.level,
-                ),
-              )
-              .toList(),
+          this.zombieTypesToSpawn.map((e) => e.copyWith()).toList(),
     );
   }
 

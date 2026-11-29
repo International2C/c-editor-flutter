@@ -8,6 +8,9 @@ import 'package:c_editor/screens/editor/others/custom_stage_properties_screen.da
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Finder _switchIn(Finder tile) =>
+    find.descendant(of: tile, matching: find.byType(Switch));
+
 void main() {
   setUpAll(() async {
     await ResourceNames.ensureLoaded();
@@ -112,6 +115,69 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final suffix in const [
+    (legacy: 'modern', canonical: 'Modern', label: 'Modern Day'),
+    (legacy: 'rift', canonical: 'Rift', label: 'ZCorp (International)'),
+  ]) {
+    testWidgets(
+      'reselecting legacy ${suffix.legacy} music writes the canonical ${suffix.canonical} suffix',
+      (tester) async {
+        final stage = PvzObject(
+          aliases: ['Legacy${suffix.canonical}'],
+          objClass: 'ModernStageProperties',
+          objData: {
+            'MusicSuffix': suffix.legacy,
+            'ResourceGroupNames': <String>[],
+            'GroupsToUnloadForAds': <String>[],
+            'Untouched': {'value': 7},
+          },
+        );
+        final level = PvzLevelFile(objects: [stage]);
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: CustomStagePropertiesScreen(
+              alias: 'Legacy${suffix.canonical}',
+              levelFile: level,
+              onChanged: () {},
+              onBack: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(stage.objData['MusicSuffix'], suffix.legacy);
+        final alias = find.byType(TextFormField).first;
+        await tester.ensureVisible(alias);
+        await tester.enterText(alias, 'Renamed${suffix.canonical}');
+        await tester.pumpAndSettle();
+        expect(stage.objData['MusicSuffix'], suffix.legacy);
+        expect(
+          PvzLevelFile.fromJson(
+            level.toJson(),
+          ).objects.single.objData['MusicSuffix'],
+          suffix.legacy,
+        );
+
+        final music = find.text(suffix.label).last;
+        await tester.ensureVisible(music);
+        await tester.tap(music);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), suffix.legacy);
+        await tester.pumpAndSettle();
+        expect(find.text(suffix.canonical), findsOneWidget);
+        await tester.tap(find.text(suffix.canonical));
+        await tester.pumpAndSettle();
+
+        final exported = PvzLevelFile.fromJson(level.toJson()).objects.single;
+        expect(exported.objData['MusicSuffix'], suffix.canonical);
+        expect(exported.objData['Untouched'], {'value': 7});
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('Moon custom stage exposes the cosmic Plant Food interval', (
     tester,
   ) async {
@@ -193,7 +259,7 @@ void main() {
 
       final toggle = find.byKey(const ValueKey('moonPart2AppearanceSwitch'));
       await open(PvzLevelFile(objects: [stage]));
-      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(tester.widget<Switch>(_switchIn(toggle)).value, isFalse);
       await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();
       await tester.tap(toggle);
@@ -207,7 +273,7 @@ void main() {
         PvzLevelFile(objects: [stage]).toJson(),
       );
       await open(restored);
-      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(tester.widget<Switch>(_switchIn(toggle)).value, isTrue);
       await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();
       await tester.tap(toggle);

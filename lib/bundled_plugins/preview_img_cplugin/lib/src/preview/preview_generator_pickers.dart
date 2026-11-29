@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:c_editor/widgets/editor_components.dart' show EditorOptionTile;
 
 import 'preview_document.dart';
+import 'preview_module_info.dart' show previewInitialLawnOverviewOption;
 import 'preview_picker_scroll_area.dart';
 import 'preview_picker_session.dart';
 
@@ -166,10 +167,9 @@ class _PreviewModuleInfoPickerDialogState
                   EditorOptionTile(
                     key: ValueKey('previewModuleInfo-$objClass'),
                     title: Text(widget.titleForClass(ctx, objClass)),
-                    subtitle: Text(
-                      objClass,
-                      style: const TextStyle(fontSize: 11),
-                    ),
+                    subtitle: objClass == previewInitialLawnOverviewOption
+                        ? null
+                        : Text(objClass, style: const TextStyle(fontSize: 11)),
                     onTap: () => Navigator.pop(ctx, objClass),
                   ),
               ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/halloween_content.dart';
+import 'package:c_editor/data/cannon_minigame_data.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/data/pvz_models.dart';
 
@@ -61,6 +62,7 @@ class ModuleMetadata {
 
 class ModuleRegistry {
   static const String defaultMetadataKey = 'Unknown';
+  static const IconData cannonMinigameIcon = Icons.track_changes;
 
   static ModuleMetadata getMetadata(String objClass) {
     final meta = registry[objClass];
@@ -113,6 +115,8 @@ class ModuleRegistry {
   static String getTitle(BuildContext context, String key) {
     final l10n = AppLocalizations.of(context)!;
     switch (key) {
+      case defaultMetadataKey:
+        return l10n.unknownModuleName;
       case 'moduleTitle_WaveManagerModuleProperties':
         return l10n.moduleTitle_WaveManagerModuleProperties;
       case 'moduleTitle_WaveGeneratorProperties':
@@ -149,6 +153,8 @@ class ModuleRegistry {
         return l10n.moduleTitle_RadiationMeteorModuleProperties;
       case 'moduleTitle_GladiatorRowModuleProperties':
         return l10n.moduleTitle_GladiatorRowModuleProperties;
+      case 'moduleTitle_TimeEnergyModuleProperties':
+        return l10n.moduleTitle_TimeEnergyModuleProperties;
       case 'moduleTitle_LevelMutatorMaxSunProps':
         return l10n.moduleTitle_LevelMutatorMaxSunProps;
       case 'moduleTitle_LevelMutatorStartingPlantfoodProps':
@@ -185,6 +191,10 @@ class ModuleRegistry {
         return l10n.moduleTitle_SeedRainProperties;
       case 'moduleTitle_LastStandMinigameProperties':
         return l10n.moduleTitle_LastStandMinigameProperties;
+      case 'moduleTitle_CannonMinigameProperties':
+        return l10n.moduleTitle_CannonMinigameProperties;
+      case 'moduleTitle_PirateCannonTutorialProperties':
+        return l10n.moduleTitle_PirateCannonTutorialProperties;
       case 'moduleTitle_CowboyMinigameProperties':
         return l10n.moduleTitle_CowboyMinigameProperties;
       case 'moduleTitle_SingleHandedProperties':
@@ -303,6 +313,8 @@ class ModuleRegistry {
   static String getDescription(BuildContext context, String key) {
     final l10n = AppLocalizations.of(context)!;
     switch (key) {
+      case defaultMetadataKey:
+        return l10n.unknownModuleDescription;
       case 'moduleDesc_WaveManagerModuleProperties':
         return l10n.moduleDesc_WaveManagerModuleProperties;
       case 'moduleDesc_WaveGeneratorProperties':
@@ -339,6 +351,8 @@ class ModuleRegistry {
         return l10n.moduleDesc_RadiationMeteorModuleProperties;
       case 'moduleDesc_GladiatorRowModuleProperties':
         return l10n.moduleDesc_GladiatorRowModuleProperties;
+      case 'moduleDesc_TimeEnergyModuleProperties':
+        return l10n.moduleDesc_TimeEnergyModuleProperties;
       case 'moduleDesc_LevelMutatorMaxSunProps':
         return l10n.moduleDesc_LevelMutatorMaxSunProps;
       case 'moduleDesc_LevelMutatorStartingPlantfoodProps':
@@ -375,6 +389,10 @@ class ModuleRegistry {
         return l10n.moduleDesc_SeedRainProperties;
       case 'moduleDesc_LastStandMinigameProperties':
         return l10n.moduleDesc_LastStandMinigameProperties;
+      case 'moduleDesc_CannonMinigameProperties':
+        return l10n.moduleDesc_CannonMinigameProperties;
+      case 'moduleDesc_PirateCannonTutorialProperties':
+        return l10n.moduleDesc_PirateCannonTutorialProperties;
       case 'moduleDesc_CowboyMinigameProperties':
         return l10n.moduleDesc_CowboyMinigameProperties;
       case 'moduleDesc_SingleHandedProperties':
@@ -723,6 +741,26 @@ class ModuleRegistry {
       initialDataFactory: () => LastStandMinigamePropertiesData(),
       routeId: 'LastStandMinigame',
     ),
+    'CannonMinigameProperties': ModuleMetadata(
+      titleKey: 'moduleTitle_CannonMinigameProperties',
+      descriptionKey: 'moduleDesc_CannonMinigameProperties',
+      icon: cannonMinigameIcon,
+      isCore: true,
+      category: ModuleCategory.mode,
+      defaultAlias: 'CannonMinigame',
+      initialDataFactory: () => CannonMinigameData(),
+      routeId: 'CannonMinigame',
+    ),
+    'PirateCannonTutorialProperties': ModuleMetadata(
+      titleKey: 'moduleTitle_PirateCannonTutorialProperties',
+      descriptionKey: 'moduleDesc_PirateCannonTutorialProperties',
+      icon: cannonMinigameIcon,
+      isCore: false,
+      category: ModuleCategory.mode,
+      defaultAlias: 'PirateCannonTutorial',
+      initialDataFactory: () => PirateCannonTutorialData(),
+      routeId: 'PirateCannonTutorial',
+    ),
     'CowboyMinigameProperties': ModuleMetadata(
       titleKey: 'moduleTitle_CowboyMinigameProperties',
       descriptionKey: 'moduleDesc_CowboyMinigameProperties',
@@ -1005,6 +1043,7 @@ class ModuleRegistry {
       isCore: true,
       category: ModuleCategory.mode,
       defaultAlias: 'PickupCollectableTutorial',
+      allowMultiple: true,
       initialDataFactory: () => PickupCollectableTutorialData(),
       routeId: 'PickupCollectableTutorial',
     ),
@@ -1440,6 +1479,16 @@ class ModuleRegistry {
       defaultAlias: 'GladiatorRowModule',
       initialDataFactory: () => GladiatorRowModulePropertiesData(),
       routeId: 'GladiatorRowModule',
+    ),
+    'TimeEnergyModuleProperties': const ModuleMetadata(
+      titleKey: 'moduleTitle_TimeEnergyModuleProperties',
+      descriptionKey: 'moduleDesc_TimeEnergyModuleProperties',
+      icon: Icons.hourglass_bottom,
+      isCore: true,
+      category: ModuleCategory.gimmick,
+      defaultAlias: 'TimeEnergy',
+      defaultSource: 'LevelModules',
+      routeId: 'TimeEnergyModule',
     ),
     'WitchModuleProperties': const ModuleMetadata(
       titleKey: 'moduleTitle_WitchModuleProperties',

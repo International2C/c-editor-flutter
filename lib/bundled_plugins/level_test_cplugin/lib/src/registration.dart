@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/export/export_screen.dart';
 import 'package:c_editor/plugin_api/c_plugin_host.dart';
 import 'package:c_editor/plugins/plugin_host_hooks.dart';
@@ -10,20 +11,44 @@ const kLevelTestingModPluginId = 'team.international2c.level_testing_mod';
 /// Deprecated alias for [kLevelTestingModPluginId].
 const kDynamicFetchPluginId = kLevelTestingModPluginId;
 
+const kLevelTestingModScreenId = 'level_testing_mod';
+const kLevelTestingModOverflowId = 'level_testing_mod_overflow';
+
+/// Explain the unavailable format before navigating to the package creator.
+Future<void> showLevelTestPackageUnavailableDialog(BuildContext context) {
+  final l10n = AppLocalizations.of(context)!;
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      scrollable: true,
+      content: Text(l10n.levelTestPackageUnavailable),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(l10n.helpDialogGotIt),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Wires [PluginHostHooks.offerExternalDynamic] when this plugin is enabled.
 void registerLevelTestingMod(CPluginHost host) {
   // The download hook lives inside the global level-testing package flow.
   // Register that host screen as a level-independent destination so the
-  // Plugins page can expose a direct entry under Features & screens.
+  // Plugins page can expose a direct entry under Features & screens. The host
+  // intercepts both registered entries before constructing their destination
+  // while the game's 4.2.9 package format is unsupported.
+  final packageIcon = Icons.inventory_2.codePoint;
   host.registerScreen(
-    'level_testing_mod',
+    kLevelTestingModScreenId,
     'levelTestingMod',
     (_) => const ExportScreen(),
+    packageIcon,
   );
 
-  final packageIcon = Icons.inventory_2.codePoint;
   host.registerUiElement(
-    'level_testing_mod_overflow',
+    kLevelTestingModOverflowId,
     'levelTestingMod',
     CPluginUiSlots.levelListOverflow,
     (_) => const ExportScreen(),

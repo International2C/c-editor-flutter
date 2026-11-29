@@ -94,7 +94,7 @@ class $IconButton implements $Instance {
       highlightColor: args[8]?.$value,
       splashColor: args[9]?.$value,
       disabledColor: args[10]?.$value,
-      onPressed: args[11] == null
+      onPressed: args[11] == null || args[11] is $null
           ? null
           : () => (args[11]! as EvalCallable).call(runtime, null, []),
       autofocus: args[12]?.$value ?? false,

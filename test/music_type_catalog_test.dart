@@ -17,8 +17,21 @@ void main() {
     await MusicSuffixCatalog.init();
   });
 
+  test('Roman Glory follows Ghostdom and uses the shared Roman stage icon', () {
+    final suffixes = MusicSuffixCatalog.orderedCodes;
+    expect(suffixes.indexOf('Roman'), suffixes.indexOf('Ghostdom') + 1);
+    final modules = MusicTypeCatalog.modules
+        .map((module) => module.suffix)
+        .toList();
+    expect(modules.indexOf('Roman'), modules.indexOf('Ghostdom') + 1);
+    expect(
+      MusicSuffixCatalog.iconAsset('Roman'),
+      'assets/images/round_icons/Stage_Roman.webp',
+    );
+  });
+
   test('catalog contains every guide and supplemental module', () {
-    expect(MusicTypeCatalog.modules, hasLength(36));
+    expect(MusicTypeCatalog.modules, hasLength(38));
     final halloween = MusicTypeCatalog.forSuffix('Halloween')!;
     expect(halloween.choices.map((choice) => choice.value), [
       'MainPath',
@@ -26,8 +39,8 @@ void main() {
       'MiniGame_B',
     ]);
     expect(halloween.noteKeys, contains('musicTypeNote_regularBossNoIntro'));
-    expect(MusicTypeCatalog.forSuffix('modern')?.suffix, 'modern');
-    expect(MusicTypeCatalog.forSuffix('Modern')?.suffix, 'modern');
+    expect(MusicTypeCatalog.forSuffix('modern')?.suffix, 'Modern');
+    expect(MusicTypeCatalog.forSuffix('Modern')?.suffix, 'Modern');
     expect(MusicTypeCatalog.forSuffix('MAUSOLEUM')?.suffix, 'Mausoleum');
     expect(MusicTypeCatalog.forSuffix('ghostdom')?.suffix, 'Ghostdom');
 
@@ -39,7 +52,7 @@ void main() {
       ),
       (suffix: 'SilkRoad', labelKey: 'musicTypeLabel_dunhuang', zhLabel: '敦煌'),
       (
-        suffix: 'rift',
+        suffix: 'Rift',
         labelKey: 'musicTypeLabel_zCorpInternational',
         zhLabel: '国际版Z公司',
       ),
@@ -124,6 +137,152 @@ void main() {
     );
   });
 
+  test('pool music suffixes retain their tracks, notes, names and icons', () {
+    final codes = MusicSuffixCatalog.orderedCodes;
+    final modules = MusicTypeCatalog.modules
+        .map((module) => module.suffix)
+        .toList();
+    for (final order in [codes, modules]) {
+      final start = order.indexOf('BGMd');
+      expect(order.sublist(start, start + 4), [
+        'BGMd',
+        'Pool',
+        'Fog',
+        'TeamBoss',
+      ]);
+    }
+    for (final expected in const [
+      (
+        suffix: 'Pool',
+        zhTitle: '泳池白天',
+        enTitle: 'Pool (Day)',
+        zhTrack: '泳池白天 / Watery Graves',
+        enTrack: 'Watery Graves / Pool (Day)',
+      ),
+      (
+        suffix: 'Fog',
+        zhTitle: '泳池夜晚',
+        enTitle: 'Pool (Night)',
+        zhTrack: '泳池夜晚 / Rigor Mormist',
+        enTrack: 'Rigor Mormist',
+      ),
+    ]) {
+      final module = MusicTypeCatalog.forSuffix(expected.suffix)!;
+      expect(module.choices.map((choice) => choice.value), const [
+        MusicTypeCatalog.mainPath,
+        MusicTypeCatalog.miniGameA,
+        MusicTypeCatalog.miniGameB,
+      ]);
+      expect(module.noteKeys, const ['musicTypeNote_regularBossNoIntro']);
+      expect(
+        MusicSuffixCatalog.canonicalCode(expected.suffix.toLowerCase()),
+        expected.suffix,
+      );
+      expect(
+        MusicSuffixCatalog.iconAsset(expected.suffix),
+        'assets/images/round_icons/Suffix_${expected.suffix}.webp',
+      );
+      expect(
+        ResourceNames.lookupWithLocale('zh', module.suffixNameKey),
+        expected.zhTitle,
+      );
+      expect(
+        ResourceNames.lookupWithLocale('en', module.suffixNameKey),
+        expected.enTitle,
+      );
+      for (final choice in module.choices) {
+        expect(
+          ResourceNames.lookupWithLocale('zh', choice.labelKey),
+          expected.zhTrack,
+        );
+        expect(
+          ResourceNames.lookupWithLocale('en', choice.labelKey),
+          expected.enTrack,
+        );
+        expect(
+          ResourceNames.lookupWithLocale('ru', choice.labelKey),
+          isNot(choice.labelKey),
+        );
+      }
+    }
+    final symphonic = MusicTypeCatalog.forSuffix('Twister')!.choices
+        .singleWhere((choice) => choice.value == MusicTypeCatalog.miniGameC);
+    expect(
+      ResourceNames.lookupWithLocale('zh', symphonic.labelKey),
+      '前院白天（回忆之旅交响版）',
+    );
+    expect(
+      ResourceNames.lookupWithLocale('en', symphonic.labelKey),
+      'Grasswalk / Day (Symphonic)',
+    );
+  });
+
+  test(
+    'Rift uses canonical casing while recognizing legacy lowercase suffixes',
+    () {
+      expect(MusicSuffixCatalog.orderedCodes, contains('Rift'));
+      expect(MusicSuffixCatalog.orderedCodes, isNot(contains('rift')));
+      final modules = MusicTypeCatalog.modules.map((module) => module.suffix);
+      expect(modules, contains('Rift'));
+      expect(modules, isNot(contains('rift')));
+      for (final code in ['rift', 'Rift', ' RIFT ']) {
+        expect(MusicSuffixCatalog.canonicalCode(code), 'Rift');
+        expect(MusicSuffixCatalog.resourceKey(code), 'musicSuffix_Rift');
+        expect(
+          MusicSuffixCatalog.iconAsset(code),
+          'assets/images/round_icons/Suffix_rift.webp',
+        );
+        final module = MusicTypeCatalog.forSuffix(code)!;
+        expect(module.suffix, 'Rift');
+        expect(module.suffixNameKey, 'musicSuffix_Rift');
+        expect(module.choices.map((choice) => choice.value), const [
+          'MainPath',
+          'MiniGame_A',
+          'MiniGame_B',
+        ]);
+        expect(module.choices.map((choice) => choice.labelKey).toSet(), {
+          'musicTypeLabel_zCorpInternational',
+        });
+        expect(module.noteKeys, const ['musicTypeNote_regularBossNoIntro']);
+      }
+    },
+  );
+
+  test(
+    'Modern keeps legacy suffix recognition and adds the Feastivus track',
+    () {
+      expect(MusicSuffixCatalog.orderedCodes, contains('Modern'));
+      expect(MusicSuffixCatalog.orderedCodes, isNot(contains('modern')));
+      for (final code in ['modern', 'Modern', ' MODERN ']) {
+        expect(MusicSuffixCatalog.canonicalCode(code), 'Modern');
+        expect(MusicSuffixCatalog.resourceKey(code), 'musicSuffix_Modern');
+        expect(
+          MusicSuffixCatalog.iconAsset(code),
+          'assets/images/round_icons/Stage_Modern.webp',
+        );
+        final module = MusicTypeCatalog.forSuffix(code)!;
+        expect(module.suffixNameKey, 'musicSuffix_Modern');
+        expect(module.choices.map((choice) => choice.value), const [
+          'MainPath',
+          'MiniGame_A',
+          'MiniGame_B',
+          'MiniGame_C',
+        ]);
+        final feastivus = module.choices.singleWhere(
+          (choice) => choice.value == 'MiniGame_C',
+        );
+        expect(
+          ResourceNames.lookupWithLocale('zh', feastivus.labelKey),
+          '圣诞派对 / 冰雪的礼物',
+        );
+        expect(
+          ResourceNames.lookupWithLocale('en', feastivus.labelKey),
+          "Feastivus Party / Winter's Blessing",
+        );
+      }
+    },
+  );
+
   test(
     'unconfigured modules default to three tracks using the suffix name',
     () {
@@ -181,9 +340,10 @@ void main() {
   test('obsolete default, casing, and abstract label keys are removed', () {
     const obsoleteKeys = [
       'musicSuffix_default',
-      'musicSuffix_Modern',
+      'musicSuffix_modern',
       'musicSuffix_mausoleum',
       'musicSuffix_ghostdom',
+      'musicSuffix_rift',
       'musicTypeLabel_fearless2',
     ];
     for (final locale in const ['en', 'zh', 'ru']) {
@@ -344,6 +504,118 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('legacy modern music offers the Feastivus track in the picker', (
+    tester,
+  ) async {
+    final data = await _pumpCustomMusicScreen(tester, suffix: 'modern');
+    final mainPath = find.text('主线音乐 (MainPath)');
+    await tester.ensureVisible(mainPath);
+    await tester.tap(mainPath);
+    await tester.pumpAndSettle();
+    expect(find.text('Modern'), findsOneWidget);
+    expect(find.text('摩登世界'), findsOneWidget);
+    expect(find.text('圣诞派对 / 冰雪的礼物'), findsOneWidget);
+    final track = find.text('MiniGame_C');
+    await tester.ensureVisible(track);
+    await tester.tap(track);
+    await tester.pumpAndSettle();
+    expect(data.definition.musicType, 'MiniGame_C');
+    expect(data.definitionObject.objData['MusicType'], 'MiniGame_C');
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final expected in const [
+    (suffix: 'Pool', locale: 'zh', label: '泳池白天 / Watery Graves'),
+    (suffix: 'Pool', locale: 'en', label: 'Watery Graves / Pool (Day)'),
+    (suffix: 'Fog', locale: 'zh', label: '泳池夜晚 / Rigor Mormist'),
+    (suffix: 'Fog', locale: 'en', label: 'Rigor Mormist'),
+  ]) {
+    testWidgets(
+      '${expected.suffix} picker shows ${expected.locale} tracks and saves their code',
+      (tester) async {
+        final data = await _pumpCustomMusicScreen(
+          tester,
+          suffix: expected.suffix,
+          locale: expected.locale,
+        );
+        final current = find.text('${expected.label} (MainPath)');
+        await tester.ensureVisible(current);
+        await tester.tap(current);
+        await tester.pumpAndSettle();
+        final sheet = find.byType(BottomSheet);
+        for (final code in ['MainPath', 'MiniGame_A', 'MiniGame_B']) {
+          expect(
+            find.descendant(of: sheet, matching: find.text(code)),
+            findsOneWidget,
+          );
+        }
+        expect(
+          find.descendant(of: sheet, matching: find.text(expected.label)),
+          findsNWidgets(3),
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.text(
+              ResourceNames.lookupWithLocale(
+                expected.locale,
+                'musicTypeNote_regularBossNoIntro',
+              ),
+            ),
+          ),
+          findsOneWidget,
+        );
+        final selected = find.descendant(
+          of: sheet,
+          matching: find.text('MiniGame_B'),
+        );
+        await tester.ensureVisible(selected);
+        await tester.tap(selected);
+        await tester.pumpAndSettle();
+        expect(data.definition.musicType, 'MiniGame_B');
+        expect(data.definitionObject.objData['MusicType'], 'MiniGame_B');
+        expect(find.text('${expected.label} (MiniGame_B)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final expected in const [
+    (locale: 'zh', current: '前院白天 / Grasswalk', symphonic: '前院白天（回忆之旅交响版）'),
+    (
+      locale: 'en',
+      current: 'Grasswalk / Day',
+      symphonic: 'Grasswalk / Day (Symphonic)',
+    ),
+  ]) {
+    testWidgets(
+      'Twister symphonic track displays in ${expected.locale} and exports MiniGame_C',
+      (tester) async {
+        final data = await _pumpCustomMusicScreen(
+          tester,
+          suffix: 'Twister',
+          locale: expected.locale,
+        );
+        final current = find.text('${expected.current} (MainPath)');
+        await tester.ensureVisible(current);
+        await tester.tap(current);
+        await tester.pumpAndSettle();
+        expect(find.text(expected.symphonic), findsOneWidget);
+        final selected = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('MiniGame_C'),
+        );
+        await tester.ensureVisible(selected);
+        await tester.tap(selected);
+        await tester.pumpAndSettle();
+        expect(data.definition.musicType, 'MiniGame_C');
+        expect(data.definitionObject.objData['MusicType'], 'MiniGame_C');
+        expect(find.text('${expected.symphonic} (MiniGame_C)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('empty stage music suffix overrides stale level suffix', (
     tester,
@@ -558,6 +830,7 @@ _pumpCustomMusicScreen(
   WidgetTester tester, {
   required String suffix,
   String musicType = MusicTypeCatalog.mainPath,
+  String locale = 'zh',
 }) async {
   final definition = LevelDefinitionData(
     name: 'Before',
@@ -585,7 +858,7 @@ _pumpCustomMusicScreen(
   );
   await tester.pumpWidget(
     MaterialApp(
-      locale: const Locale('zh'),
+      locale: Locale(locale),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: BasicInfoScreen(

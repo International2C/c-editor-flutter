@@ -624,18 +624,20 @@ class _ZombieSpawnEventScreenState extends State<ZombieSpawnEventScreen> {
                         style: Theme.of(context).textTheme.bodySmall,
                       )
                     else ...[
-                      SwitchListTile(
-                        title: Text(l10n?.autoLevel ?? 'Auto level'),
-                        value: levelValue == 0,
-                        onChanged: (v) {
-                          setModalState(() => levelValue = v ? 0 : 1);
-                          updateCurrentZombie(
-                            currentZombie.copyWith(
-                              level: v ? null : 1,
-                              clearLevel: v,
-                            ),
-                          );
-                        },
+                      ResponsiveSwitchTile(
+                        tile: SwitchListTile(
+                          title: Text(l10n?.autoLevel ?? 'Auto level'),
+                          value: levelValue == 0,
+                          onChanged: (v) {
+                            setModalState(() => levelValue = v ? 0 : 1);
+                            updateCurrentZombie(
+                              currentZombie.copyWith(
+                                level: v ? null : 1,
+                                clearLevel: v,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                       if (levelValue != 0)
                         Column(
@@ -716,6 +718,9 @@ class _ZombieSpawnEventScreenState extends State<ZombieSpawnEventScreen> {
                               backgroundColor: Theme.of(
                                 context,
                               ).colorScheme.error,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onError,
                             ),
                             onPressed: () {
                               final liveIndex = currentZombieIndex();

@@ -51,6 +51,7 @@
     "sectionMemorySeason30": "Season 30",
     "sectionMemorySeason31": "Season 31",
     "sectionMemorySeason32": "Season 32",
+    "sectionMemorySeason33": "Season 33",
     "sectionSecretRealm": "Secret Realm",
     "sectionPvpMode": "PvP Mode",
     "sectionCardClash": "Card Clash",
@@ -16459,7 +16460,7 @@
       "number": "2.6.17",
       "tag": "mainWorlds",
       "icon": "assets/images/round_icons/Stage_Atlantis.webp",
-      "title": "Underwater World - Day 17 (Urchin-pult Zombie)",
+      "title": "Underwater World - Day 17 (Urchin-pult Zombie Introduction)",
       "characters": [
         "crazydave",
         "winnie"
@@ -16497,7 +16498,7 @@
         {
           "key": "NARRATIVE_ATLANTIS_17_INTRO_4",
           "kind": "speech",
-          "text": "Plants don't think so, Dave.",
+          "text": "Plants don't think so, User Dave.",
           "speaker": "Penny",
           "npc": "winnie"
         },
@@ -17589,7 +17590,7 @@
       "number": "3.1.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 1: Pinch Pennies",
+      "title": "Memory Lane Season 27 Hard Mode - Level 1: Pinch Pennies",
       "characters": [
         "winnie",
         "crazydave"
@@ -17629,7 +17630,7 @@
       "number": "3.1.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 2: Full-On Firepower",
+      "title": "Memory Lane Season 27 Hard Mode - Level 2: Full-On Firepower",
       "characters": [
         "crazydave",
         "winnie"
@@ -17670,7 +17671,7 @@
       "number": "3.1.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 3: All-Out Counterstrike",
+      "title": "Memory Lane Season 27 Hard Mode - Level 3: All-Out Counterstrike",
       "characters": [
         "winnie",
         "crazydave"
@@ -17717,7 +17718,7 @@
       "number": "3.1.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 4: Mechanical Surge",
+      "title": "Memory Lane Season 27 Hard Mode - Level 4: Mechanical Surge",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -17784,7 +17785,7 @@
       "number": "3.1.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 5: Assault from the Clouds",
+      "title": "Memory Lane Season 27 Hard Mode - Level 5: Assault from the Clouds",
       "characters": [
         "crazydave",
         "winnie"
@@ -17831,7 +17832,7 @@
       "number": "3.1.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 6: Evacuation Drill",
+      "title": "Memory Lane Season 27 Hard Mode - Level 6: Evacuation Drill",
       "characters": [
         "winnie",
         "crazydave"
@@ -17906,7 +17907,7 @@
       "number": "3.1.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 7: Backup Power",
+      "title": "Memory Lane Season 27 Hard Mode - Level 7: Backup Power",
       "characters": [
         "crazydave",
         "winnie"
@@ -17953,7 +17954,7 @@
       "number": "3.1.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 8: Survival of the Fittest",
+      "title": "Memory Lane Season 27 Hard Mode - Level 8: Survival of the Fittest",
       "characters": [
         "crazydave",
         "winnie"
@@ -18000,7 +18001,7 @@
       "number": "3.1.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 9: Remembrance of Earth's Past",
+      "title": "Memory Lane Season 27 Hard Mode - Level 9: Remembrance of Earth's Past",
       "characters": [
         "crazydave",
         "winnie"
@@ -18047,7 +18048,7 @@
       "number": "3.1.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 10: Mobiliarbus",
+      "title": "Memory Lane Season 27 Hard Mode - Level 10: Mobiliarbus",
       "characters": [
         "crazydave",
         "winnie"
@@ -18101,7 +18102,7 @@
       "number": "3.1.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 11: The Dark Forest",
+      "title": "Memory Lane Season 27 Hard Mode - Level 11: The Dark Forest",
       "characters": [
         "winnie",
         "crazydave"
@@ -18148,7 +18149,7 @@
       "number": "3.1.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 12: Natural Selection",
+      "title": "Memory Lane Season 27 Hard Mode - Level 12: Natural Selection",
       "characters": [
         "winnie",
         "crazydave"
@@ -18196,7 +18197,7 @@
       "number": "3.1.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 13: Death's End",
+      "title": "Memory Lane Season 27 Hard Mode - Level 13: Death's End",
       "characters": [
         "crazydave",
         "winnie"
@@ -18243,7 +18244,7 @@
       "number": "3.1.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 14: Swift as the Wind and Quick as Lightning",
+      "title": "Memory Lane Season 27 Hard Mode - Level 14: Swift as the Wind and Quick as Lightning",
       "characters": [
         "winnie",
         "crazydave"
@@ -18290,7 +18291,7 @@
       "number": "3.1.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 15: Snowbound Companion",
+      "title": "Memory Lane Season 27 Hard Mode - Level 15: Snowbound Companion",
       "characters": [
         "winnie",
         "crazydave"
@@ -18337,7 +18338,7 @@
       "number": "3.1.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Memory Lane Season 27 - Level 16: Haunting Eve",
+      "title": "Memory Lane Season 27 Hard Mode - Level 16: Haunting Eve",
       "characters": [
         "crazydave",
         "winnie",
@@ -18397,7 +18398,7 @@
       "number": "3.2.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 1: Heavy-Nucleus Fission",
+      "title": "Memory Lane Season 28 Hard Mode - Level 1: Heavy-Nucleus Fission",
       "characters": [
         "crazydave",
         "winnie"
@@ -18444,7 +18445,7 @@
       "number": "3.2.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 2: Celestial Storm",
+      "title": "Memory Lane Season 28 Hard Mode - Level 2: Celestial Storm",
       "characters": [
         "winnie",
         "crazydave"
@@ -18491,7 +18492,7 @@
       "number": "3.2.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 3: Meteoric Destruction",
+      "title": "Memory Lane Season 28 Hard Mode - Level 3: Meteoric Destruction",
       "characters": [
         "winnie",
         "crazydave"
@@ -18545,7 +18546,7 @@
       "number": "3.2.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 4: Spectacular Finale",
+      "title": "Memory Lane Season 28 Hard Mode - Level 4: Spectacular Finale",
       "characters": [
         "zombossicon",
         "winnie",
@@ -18606,7 +18607,7 @@
       "number": "3.2.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 5: Doomsday Judgment",
+      "title": "Memory Lane Season 28 Hard Mode - Level 5: Doomsday Judgment",
       "characters": [
         "winnie"
       ],
@@ -18652,7 +18653,7 @@
       "number": "3.2.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 6: Total Freeze",
+      "title": "Memory Lane Season 28 Hard Mode - Level 6: Total Freeze",
       "characters": [
         "crazydave",
         "winnie"
@@ -18700,7 +18701,7 @@
       "number": "3.2.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 7: Under the Spotlight",
+      "title": "Memory Lane Season 28 Hard Mode - Level 7: Under the Spotlight",
       "characters": [
         "crazydave",
         "winnie"
@@ -18747,7 +18748,7 @@
       "number": "3.2.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 8: Universal Gravitation",
+      "title": "Memory Lane Season 28 Hard Mode - Level 8: Universal Gravitation",
       "characters": [
         "crazydave",
         "winnie",
@@ -18808,7 +18809,7 @@
       "number": "3.2.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 9: Advance or Fall Behind",
+      "title": "Memory Lane Season 28 Hard Mode - Level 9: Advance or Fall Behind",
       "characters": [
         "winnie",
         "crazydave"
@@ -18855,7 +18856,7 @@
       "number": "3.2.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 10: Dazzling Display",
+      "title": "Memory Lane Season 28 Hard Mode - Level 10: Dazzling Display",
       "characters": [
         "winnie",
         "crazydave"
@@ -18902,7 +18903,7 @@
       "number": "3.2.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 11: Spacetime Chaos",
+      "title": "Memory Lane Season 28 Hard Mode - Level 11: Spacetime Chaos",
       "characters": [
         "crazydave",
         "winnie"
@@ -18957,7 +18958,7 @@
       "number": "3.2.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 12: Last-Ditch Battle",
+      "title": "Memory Lane Season 28 Hard Mode - Level 12: Last-Ditch Battle",
       "characters": [
         "crazydave",
         "winnie"
@@ -19013,7 +19014,7 @@
       "number": "3.2.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 13: Blazing Heart",
+      "title": "Memory Lane Season 28 Hard Mode - Level 13: Blazing Heart",
       "characters": [
         "winnie",
         "crazydave"
@@ -19067,7 +19068,7 @@
       "number": "3.2.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 14: Impossible to Guard Against",
+      "title": "Memory Lane Season 28 Hard Mode - Level 14: Impossible to Guard Against",
       "characters": [
         "crazydave",
         "winnie"
@@ -19114,7 +19115,7 @@
       "number": "3.2.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 15: Raging Azure Tide",
+      "title": "Memory Lane Season 28 Hard Mode - Level 15: Raging Azure Tide",
       "characters": [
         "crazydave",
         "winnie"
@@ -19169,7 +19170,7 @@
       "number": "3.2.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Memory Lane Season 28 - Level 16: Treading Frost, Solid Ice",
+      "title": "Memory Lane Season 28 Hard Mode - Level 16: Treading Frost, Solid Ice",
       "characters": [
         "zombossicon",
         "winnie",
@@ -19243,7 +19244,7 @@
       "number": "3.3.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 1: The Wicked Wolf Advances",
+      "title": "Memory Lane Season 29 Hard Mode - Level 1: The Wicked Wolf Advances",
       "characters": [
         "crazydave",
         "winnie"
@@ -19291,7 +19292,7 @@
       "number": "3.3.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 2: Asteroid Belt",
+      "title": "Memory Lane Season 29 Hard Mode - Level 2: Asteroid Belt",
       "characters": [
         "crazydave",
         "winnie"
@@ -19345,7 +19346,7 @@
       "number": "3.3.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 3: Angry Crow Takes Flight",
+      "title": "Memory Lane Season 29 Hard Mode - Level 3: Angry Crow Takes Flight",
       "characters": [
         "crazydave",
         "winnie"
@@ -19392,7 +19393,7 @@
       "number": "3.3.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 4: Tornado Destroys the Parking Lot",
+      "title": "Memory Lane Season 29 Hard Mode - Level 4: Tornado Destroys the Parking Lot",
       "characters": [
         "zombossicon",
         "winnie",
@@ -19452,7 +19453,7 @@
       "number": "3.3.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 5: Projectile Motion",
+      "title": "Memory Lane Season 29 Hard Mode - Level 5: Projectile Motion",
       "characters": [
         "winnie",
         "crazydave"
@@ -19492,7 +19493,7 @@
       "number": "3.3.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 6: New Frontier",
+      "title": "Memory Lane Season 29 Hard Mode - Level 6: New Frontier",
       "characters": [
         "crazydave",
         "winnie"
@@ -19533,7 +19534,7 @@
       "number": "3.3.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 7: Repel Enemies from Afar",
+      "title": "Memory Lane Season 29 Hard Mode - Level 7: Repel Enemies from Afar",
       "characters": [
         "crazydave",
         "winnie"
@@ -19580,7 +19581,7 @@
       "number": "3.3.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 8: All Forms Shine Together",
+      "title": "Memory Lane Season 29 Hard Mode - Level 8: All Forms Shine Together",
       "characters": [
         "winnie",
         "crazydave"
@@ -19620,7 +19621,7 @@
       "number": "3.3.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 9: Cliffside Defense",
+      "title": "Memory Lane Season 29 Hard Mode - Level 9: Cliffside Defense",
       "characters": [
         "crazydave",
         "winnie"
@@ -19667,7 +19668,7 @@
       "number": "3.3.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 10: Hands and Feet Tied",
+      "title": "Memory Lane Season 29 Hard Mode - Level 10: Hands and Feet Tied",
       "characters": [
         "crazydave",
         "winnie"
@@ -19714,7 +19715,7 @@
       "number": "3.3.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 11: Dragon Ridge Shakes the Wilds",
+      "title": "Memory Lane Season 29 Hard Mode - Level 11: Dragon Ridge Shakes the Wilds",
       "characters": [
         "winnie",
         "crazydave"
@@ -19761,7 +19762,7 @@
       "number": "3.3.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 12: Time Bomb",
+      "title": "Memory Lane Season 29 Hard Mode - Level 12: Time Bomb",
       "characters": [
         "winnie",
         "crazydave"
@@ -19809,7 +19810,7 @@
       "number": "3.3.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 13: Paphiana Jones",
+      "title": "Memory Lane Season 29 Hard Mode - Level 13: Paphiana Jones",
       "characters": [
         "winnie",
         "crazydave"
@@ -19849,7 +19850,7 @@
       "number": "3.3.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 14: Nip It in the Bud",
+      "title": "Memory Lane Season 29 Hard Mode - Level 14: Nip It in the Bud",
       "characters": [
         "winnie",
         "crazydave"
@@ -19896,7 +19897,7 @@
       "number": "3.3.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 15: Take Aim",
+      "title": "Memory Lane Season 29 Hard Mode - Level 15: Take Aim",
       "characters": [
         "winnie",
         "crazydave"
@@ -19943,7 +19944,7 @@
       "number": "3.3.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Memory Lane Season 29 - Level 16: Kings, Generals, and Ministers",
+      "title": "Memory Lane Season 29 Hard Mode - Level 16: Kings, Generals, and Ministers",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -20003,7 +20004,7 @@
       "number": "3.4.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 1: Electromagnetic Induction",
+      "title": "Memory Lane Season 30 Hard Mode - Level 1: Electromagnetic Induction",
       "characters": [
         "crazydave",
         "winnie"
@@ -20050,7 +20051,7 @@
       "number": "3.4.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 2: Blend of Ice and Fire",
+      "title": "Memory Lane Season 30 Hard Mode - Level 2: Blend of Ice and Fire",
       "characters": [
         "winnie",
         "crazydave"
@@ -20097,7 +20098,7 @@
       "number": "3.4.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 3: Propulsion Motion",
+      "title": "Memory Lane Season 30 Hard Mode - Level 3: Propulsion Motion",
       "characters": [
         "winnie",
         "crazydave"
@@ -20145,7 +20146,7 @@
       "number": "3.4.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 5: Drive the Tiger to Devour the Wolf",
+      "title": "Memory Lane Season 30 Hard Mode - Level 5: Drive the Tiger to Devour the Wolf",
       "characters": [
         "winnie",
         "crazydave"
@@ -20192,7 +20193,7 @@
       "number": "3.4.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 6: Lure Zombies into Formation",
+      "title": "Memory Lane Season 30 Hard Mode - Level 6: Lure Zombies into Formation",
       "characters": [
         "winnie",
         "crazydave"
@@ -20239,7 +20240,7 @@
       "number": "3.4.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 7: All-In Gamble",
+      "title": "Memory Lane Season 30 Hard Mode - Level 7: All-In Gamble",
       "characters": [
         "winnie",
         "crazydave"
@@ -20286,7 +20287,7 @@
       "number": "3.4.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 8: Using Zombies Against Zombies",
+      "title": "Memory Lane Season 30 Hard Mode - Level 8: Using Zombies Against Zombies",
       "characters": [
         "winnie",
         "crazydave"
@@ -20326,7 +20327,7 @@
       "number": "3.4.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 9: Mystery of the Foggy City",
+      "title": "Memory Lane Season 30 Hard Mode - Level 9: Mystery of the Foggy City",
       "characters": [
         "winnie",
         "crazydave"
@@ -20373,7 +20374,7 @@
       "number": "3.4.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 10: Counter Violence with Explosions",
+      "title": "Memory Lane Season 30 Hard Mode - Level 10: Counter Violence with Explosions",
       "characters": [
         "crazydave",
         "winnie"
@@ -20421,7 +20422,7 @@
       "number": "3.4.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 11: Fight Through the Sky",
+      "title": "Memory Lane Season 30 Hard Mode - Level 11: Fight Through the Sky",
       "characters": [
         "winnie",
         "crazydave"
@@ -20468,7 +20469,7 @@
       "number": "3.4.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 12: Body of a Titan",
+      "title": "Memory Lane Season 30 Hard Mode - Level 12: Body of a Titan",
       "characters": [
         "crazydave",
         "zbcommander"
@@ -20542,7 +20543,7 @@
       "number": "3.4.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 13: Strike from the Side",
+      "title": "Memory Lane Season 30 Hard Mode - Level 13: Strike from the Side",
       "characters": [
         "crazydave",
         "winnie"
@@ -20589,7 +20590,7 @@
       "number": "3.4.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 14: No Room to Maneuver",
+      "title": "Memory Lane Season 30 Hard Mode - Level 14: No Room to Maneuver",
       "characters": [
         "winnie",
         "crazydave"
@@ -20636,7 +20637,7 @@
       "number": "3.4.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 15: Endless Bouncing",
+      "title": "Memory Lane Season 30 Hard Mode - Level 15: Endless Bouncing",
       "characters": [
         "crazydave",
         "winnie"
@@ -20683,7 +20684,7 @@
       "number": "3.4.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Memory Lane Season 30 - Level 16: Raging Winds",
+      "title": "Memory Lane Season 30 Hard Mode - Level 16: Raging Winds",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -20743,7 +20744,7 @@
       "number": "3.5.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 1: Gargantuar Crisis",
+      "title": "Memory Lane Season 31 Hard Mode - Level 1: Gargantuar Crisis",
       "characters": [
         "winnie",
         "crazydave"
@@ -20797,7 +20798,7 @@
       "number": "3.5.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 2: First Movement",
+      "title": "Memory Lane Season 31 Hard Mode - Level 2: First Movement",
       "characters": [
         "crazydave",
         "winnie"
@@ -20844,7 +20845,7 @@
       "number": "3.5.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 3: Target Number One",
+      "title": "Memory Lane Season 31 Hard Mode - Level 3: Target Number One",
       "characters": [
         "crazydave",
         "winnie"
@@ -20891,7 +20892,7 @@
       "number": "3.5.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 5: Three Feet of Ice",
+      "title": "Memory Lane Season 31 Hard Mode - Level 5: Three Feet of Ice",
       "characters": [
         "crazydave",
         "winnie"
@@ -20938,7 +20939,7 @@
       "number": "3.5.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 6: Cleansing Flames",
+      "title": "Memory Lane Season 31 Hard Mode - Level 6: Cleansing Flames",
       "characters": [
         "crazydave",
         "winnie"
@@ -20978,7 +20979,7 @@
       "number": "3.5.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 7: Renovation Project",
+      "title": "Memory Lane Season 31 Hard Mode - Level 7: Renovation Project",
       "characters": [
         "crazydave",
         "winnie"
@@ -21018,7 +21019,7 @@
       "number": "3.5.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 8: Sporting Spectacle",
+      "title": "Memory Lane Season 31 Hard Mode - Level 8: Sporting Spectacle",
       "characters": [
         "zombossicon",
         "crazydave"
@@ -21070,7 +21071,7 @@
       "number": "3.5.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 9: Turning Foes into Friends",
+      "title": "Memory Lane Season 31 Hard Mode - Level 9: Turning Foes into Friends",
       "characters": [
         "crazydave",
         "winnie"
@@ -21117,7 +21118,7 @@
       "number": "3.5.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 10: Icy Guardian",
+      "title": "Memory Lane Season 31 Hard Mode - Level 10: Icy Guardian",
       "characters": [
         "winnie",
         "crazydave"
@@ -21164,7 +21165,7 @@
       "number": "3.5.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 11: Journey Toward the End",
+      "title": "Memory Lane Season 31 Hard Mode - Level 11: Journey Toward the End",
       "characters": [
         "crazydave",
         "winnie"
@@ -21211,7 +21212,7 @@
       "number": "3.5.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 12: Gate of the Netherworld",
+      "title": "Memory Lane Season 31 Hard Mode - Level 12: Gate of the Netherworld",
       "characters": [
         "crazydave",
         "winnie"
@@ -21251,7 +21252,7 @@
       "number": "3.5.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 13: Clash of Light and Shadow",
+      "title": "Memory Lane Season 31 Hard Mode - Level 13: Clash of Light and Shadow",
       "characters": [
         "crazydave",
         "winnie"
@@ -21298,7 +21299,7 @@
       "number": "3.5.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 14: Night Without Mushrooms",
+      "title": "Memory Lane Season 31 Hard Mode - Level 14: Night Without Mushrooms",
       "characters": [
         "crazydave",
         "winnie"
@@ -21345,7 +21346,7 @@
       "number": "3.5.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 15: Lamb to the Slaughter",
+      "title": "Memory Lane Season 31 Hard Mode - Level 15: Lamb to the Slaughter",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -21405,7 +21406,7 @@
       "number": "3.5.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Memory Lane Season 31 - Level 16: It Takes Two",
+      "title": "Memory Lane Season 31 Hard Mode - Level 16: It Takes Two",
       "characters": [
         "crazydave",
         "winnie",
@@ -21472,7 +21473,7 @@
       "number": "3.6.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 2: Cold as Frost",
+      "title": "Memory Lane Season 32 Hard Mode - Level 2: Cold as Frost",
       "characters": [
         "winnie",
         "crazydave"
@@ -21519,7 +21520,7 @@
       "number": "3.6.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 3: Icy Wind and Flame Shadow",
+      "title": "Memory Lane Season 32 Hard Mode - Level 3: Icy Wind and Flame Shadow",
       "characters": [
         "crazydave",
         "winnie"
@@ -21566,7 +21567,7 @@
       "number": "3.6.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 4: High-Energy Alert",
+      "title": "Memory Lane Season 32 Hard Mode - Level 4: High-Energy Alert",
       "characters": [
         "zombossicon"
       ],
@@ -21612,7 +21613,7 @@
       "number": "3.6.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 5: Multiplication Plan",
+      "title": "Memory Lane Season 32 Hard Mode - Level 5: Multiplication Plan",
       "characters": [
         "crazydave"
       ],
@@ -21659,7 +21660,7 @@
       "number": "3.6.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 6: Between the Tides",
+      "title": "Memory Lane Season 32 Hard Mode - Level 6: Between the Tides",
       "characters": [
         "winnie",
         "crazydave"
@@ -21713,7 +21714,7 @@
       "number": "3.6.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 7: Perfect Partners",
+      "title": "Memory Lane Season 32 Hard Mode - Level 7: Perfect Partners",
       "characters": [
         "crazydave",
         "winnie"
@@ -21767,7 +21768,7 @@
       "number": "3.6.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 8: No Takebacks",
+      "title": "Memory Lane Season 32 Hard Mode - Level 8: No Takebacks",
       "characters": [
         "winnie",
         "crazydave"
@@ -21814,7 +21815,7 @@
       "number": "3.6.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 9: Live Off the Enemy",
+      "title": "Memory Lane Season 32 Hard Mode - Level 9: Live Off the Enemy",
       "characters": [
         "winnie",
         "crazydave"
@@ -21861,7 +21862,7 @@
       "number": "3.6.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 10: Cowboy on the Run",
+      "title": "Memory Lane Season 32 Hard Mode - Level 10: Cowboy on the Run",
       "characters": [
         "winnie",
         "crazydave"
@@ -21908,7 +21909,7 @@
       "number": "3.6.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 11: Enemy at the Gates",
+      "title": "Memory Lane Season 32 Hard Mode - Level 11: Enemy at the Gates",
       "characters": [
         "crazydave",
         "winnie"
@@ -21955,7 +21956,7 @@
       "number": "3.6.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 12: Sidestep the Onslaught",
+      "title": "Memory Lane Season 32 Hard Mode - Level 12: Sidestep the Onslaught",
       "characters": [
         "winnie",
         "crazydave"
@@ -22002,7 +22003,7 @@
       "number": "3.6.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 13: Floating City",
+      "title": "Memory Lane Season 32 Hard Mode - Level 13: Floating City",
       "characters": [
         "crazydave",
         "winnie"
@@ -22049,7 +22050,7 @@
       "number": "3.6.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 14: Hanging by a Thread",
+      "title": "Memory Lane Season 32 Hard Mode - Level 14: Hanging by a Thread",
       "characters": [
         "winnie",
         "crazydave"
@@ -22096,7 +22097,7 @@
       "number": "3.6.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 15: Disaster from Above",
+      "title": "Memory Lane Season 32 Hard Mode - Level 15: Disaster from Above",
       "characters": [
         "crazydave",
         "winnie"
@@ -22143,7 +22144,7 @@
       "number": "3.6.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Memory Lane Season 32 - Level 16: Mutual Destruction",
+      "title": "Memory Lane Season 32 Hard Mode - Level 16: Mutual Destruction",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -22193,6 +22194,38 @@
           "key": "NARRATIVE_PVZ1_S32_16_H_INTRO_4",
           "kind": "stage",
           "text": "(Dr. Zomboss, Crazy Dave, and Penny leave.)"
+        }
+      ]
+    },
+    {
+      "value": "S34_060_KLOTSKI_HINT",
+      "id": "S34_060_KLOTSKI_HINT",
+      "groupId": "S34_060_KLOTSKI_HINT",
+      "number": "3.8.1",
+      "tag": "memoryLane",
+      "icon": "assets/images/round_icons/Mode_MemoryLaneS33.webp",
+      "title": "Memory Lane Season 33 Week 8 - Level 4: Huarong Road",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_1",
+          "kind": "stage",
+          "text": "(Crazy Dave enters.)"
+        },
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_1",
+          "kind": "speech",
+          "text": "Drag the vehicles on the lawn to push the tires.",
+          "speaker": "Crazy Dave",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_2",
+          "kind": "stage",
+          "text": "(Crazy Dave exits.)"
         }
       ]
     },

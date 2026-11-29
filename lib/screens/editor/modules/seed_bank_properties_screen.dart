@@ -326,7 +326,9 @@ class _SeedBankPropertiesScreenState extends State<SeedBankPropertiesScreen> {
           objClass: _objClass,
           foregroundColor: isZombieMode ? theme.colorScheme.surface : null,
         ),
-        backgroundColor: isZombieMode ? izombieColor : null,
+        backgroundColor: isZombieMode
+            ? purpleHeaderColor(theme.brightness)
+            : null,
         foregroundColor: isZombieMode ? theme.colorScheme.surface : null,
         iconTheme: isZombieMode
             ? IconThemeData(color: theme.colorScheme.surface)
@@ -648,25 +650,27 @@ class _SeedBankPropertiesScreenState extends State<SeedBankPropertiesScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Card(
-          child: SwitchListTile(
-            title: Text(
-              l10n?.seedBankAddGridItemsTitle ?? 'Add grid items',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+          child: ResponsiveSwitchTile(
+            tile: SwitchListTile(
+              title: Text(
+                l10n?.seedBankAddGridItemsTitle ?? 'Add grid items',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                l10n?.seedBankAddGridItemsSubtitle ??
+                    'Append grid items to PresetPlantList. Duplicates are allowed.',
+              ),
+              value: gridMode,
+              onChanged: (enabled) {
+                setState(() {
+                  _data.gridItemMode = enabled;
+                  if (!enabled) {
+                    _removeGridItemsFromPreset();
+                  }
+                  _sync();
+                });
+              },
             ),
-            subtitle: Text(
-              l10n?.seedBankAddGridItemsSubtitle ??
-                  'Append grid items to PresetPlantList. Duplicates are allowed.',
-            ),
-            value: gridMode,
-            onChanged: (enabled) {
-              setState(() {
-                _data.gridItemMode = enabled;
-                if (!enabled) {
-                  _removeGridItemsFromPreset();
-                }
-                _sync();
-              });
-            },
           ),
         ),
         if (gridMode) ...[
@@ -720,31 +724,34 @@ class _SeedBankPropertiesScreenState extends State<SeedBankPropertiesScreen> {
             }),
           ),
         ),
-        child: SwitchListTile(
-          title: Text(
-            AppLocalizations.of(context)?.izombieModeTitle ?? 'I, Zombie mode',
-            style: const TextStyle(fontWeight: FontWeight.bold),
+        child: ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            title: Text(
+              AppLocalizations.of(context)?.izombieModeTitle ??
+                  'I, Zombie mode',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(
+              AppLocalizations.of(context)?.izombieModeSubtitle ??
+                  'Enable to place zombies. Locks selection method.',
+            ),
+            value: isZombieMode,
+            onChanged: (v) {
+              setState(() {
+                if (_data.zombieMode != v) {
+                  _clearSeedBankLists();
+                }
+                _data.zombieMode = v;
+                if (v) {
+                  _data.selectionMethod = 'preset';
+                  _data.seedPacketType = null;
+                } else {
+                  _data.seedPacketType = null;
+                }
+                _sync();
+              });
+            },
           ),
-          subtitle: Text(
-            AppLocalizations.of(context)?.izombieModeSubtitle ??
-                'Enable to place zombies. Locks selection method.',
-          ),
-          value: isZombieMode,
-          onChanged: (v) {
-            setState(() {
-              if (_data.zombieMode != v) {
-                _clearSeedBankLists();
-              }
-              _data.zombieMode = v;
-              if (v) {
-                _data.selectionMethod = 'preset';
-                _data.seedPacketType = null;
-              } else {
-                _data.seedPacketType = null;
-              }
-              _sync();
-            });
-          },
         ),
       ),
     );
@@ -771,23 +778,25 @@ class _SeedBankPropertiesScreenState extends State<SeedBankPropertiesScreen> {
             }),
           ),
         ),
-        child: SwitchListTile(
-          title: Text(
-            AppLocalizations.of(context)?.reverseZombieFactionTitle ??
-                'Reverse zombie faction',
-            style: const TextStyle(fontWeight: FontWeight.bold),
+        child: ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            title: Text(
+              AppLocalizations.of(context)?.reverseZombieFactionTitle ??
+                  'Reverse zombie faction',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(
+              AppLocalizations.of(context)?.reverseZombieFactionSubtitle ??
+                  'Enable to make zombies plant faction. For ZvZ.',
+            ),
+            value: isReversedZombie,
+            onChanged: (v) {
+              setState(() {
+                _data.seedPacketType = v ? 'UIIZombieSeedPacket' : null;
+                _sync();
+              });
+            },
           ),
-          subtitle: Text(
-            AppLocalizations.of(context)?.reverseZombieFactionSubtitle ??
-                'Enable to make zombies plant faction. For ZvZ.',
-          ),
-          value: isReversedZombie,
-          onChanged: (v) {
-            setState(() {
-              _data.seedPacketType = v ? 'UIIZombieSeedPacket' : null;
-              _sync();
-            });
-          },
         ),
       ),
     );

@@ -11,6 +11,7 @@ import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/unused_level_object_utils.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/escape_override.dart';
+import 'package:c_editor/services/app_update_work_state.dart';
 import 'package:c_editor/utils/json_viewer_search.dart';
 import 'package:c_editor/widgets/app_message.dart';
 import 'package:c_editor/widgets/autosave.dart';
@@ -174,6 +175,12 @@ class _JsonViewerScreenState extends State<JsonViewerScreen> {
   @override
   void initState() {
     super.initState();
+    AppUpdateWorkTracker.instance.register(
+      this,
+      () => AppUpdateWorkState(
+        hasUnsavedJson: _isEditing && _editController.text != _editInitialText,
+      ),
+    );
     _loadFontSize();
     _loadSearchHistories();
     _pushEscapeHandler();
@@ -673,6 +680,7 @@ class _JsonViewerScreenState extends State<JsonViewerScreen> {
 
   @override
   void dispose() {
+    AppUpdateWorkTracker.instance.unregister(this);
     _popEscapeHandler();
     _verticalController.dispose();
     _editController.dispose();

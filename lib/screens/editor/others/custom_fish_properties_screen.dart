@@ -210,7 +210,7 @@ class _CustomFishPropertiesScreenState
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-      constraints: const BoxConstraints.tightFor(width: 480),
+        constraints: const BoxConstraints.tightFor(width: 480),
         title: Text(title),
         content: Row(
           children: [
@@ -281,9 +281,7 @@ class _CustomFishPropertiesScreenState
     }
   }
 
-  Color get _themeColor => Theme.of(context).brightness == Brightness.dark
-      ? pvzFishDark
-      : pvzFishLight;
+  Color get _themeColor => fishAccentColor(Theme.of(context).brightness);
 
   Widget _editRow({
     required String title,
@@ -368,7 +366,7 @@ class _CustomFishPropertiesScreenState
           ),
           title: Text(l10n?.customFishProperties ?? 'Custom fish properties'),
           backgroundColor: _themeColor,
-          foregroundColor: theme.colorScheme.onPrimary,
+          foregroundColor: fishOnAccentColor(theme.brightness),
         ),
         body: Padding(
           padding: const EdgeInsets.all(24),
@@ -417,7 +415,7 @@ class _CustomFishPropertiesScreenState
         ),
         title: Text(l10n?.customFishProperties ?? 'Custom fish properties'),
         backgroundColor: _themeColor,
-        foregroundColor: theme.colorScheme.onPrimary,
+        foregroundColor: fishOnAccentColor(theme.brightness),
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),
@@ -472,10 +470,8 @@ class _CustomFishPropertiesScreenState
                       hintText: l10n?.aliasLabel ?? 'Alias',
                     ),
                     autovalidateMode: AutovalidateMode.onUserInteraction,
-                    validator: (value) => aliasCharacterValidationError(
-                      l10n,
-                      value ?? '',
-                    ),
+                    validator: (value) =>
+                        aliasCharacterValidationError(l10n, value ?? ''),
                     onChanged: (v) {
                       if (aliasCharacterValidationError(l10n, v) != null) {
                         return;

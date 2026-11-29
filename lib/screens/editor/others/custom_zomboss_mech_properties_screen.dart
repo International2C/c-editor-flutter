@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/data/models/zomboss_custom_action_preset.dart';
 import 'package:c_editor/data/models/zomboss_mech_catalog.dart';
 import 'package:c_editor/data/pvz_models.dart';
@@ -651,8 +652,8 @@ class _CustomZombossMechPropertiesScreenState
       },
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: accent,
-          foregroundColor: Colors.white,
+          backgroundColor: purpleHeaderColor(theme.brightness),
+          foregroundColor: theme.colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: widget.onBack,
@@ -696,166 +697,176 @@ class _CustomZombossMechPropertiesScreenState
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-            Card(
-              color: accent.withValues(alpha: 0.12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: accent.withValues(alpha: 0.35)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _displayName(context, widget.catalog.id),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${l10n?.zombossMechPropertiesLabel ?? 'Properties'}: ${widget.catalog.editableInstancePropsName}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${l10n?.zombossMechAliasLabel ?? 'Alias'}: ${widget.catalog.editableInstance}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
+              Card(
+                color: accent.withValues(alpha: 0.12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: accent.withValues(alpha: 0.35)),
                 ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n?.customZombossMechScalars ?? 'General',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: accent,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _ScalarStepper(
-              label: l10n?.zombossMechMinColumn ?? 'Min column',
-              value: _readInt(_propsData['MinColumn'], 1),
-              min: 0,
-              max: 9,
-              onChanged: (v) => _updateScalar('MinColumn', v),
-            ),
-            _ScalarStepper(
-              label: l10n?.zombossMechMaxColumn ?? 'Max column',
-              value: _readInt(_propsData['MaxColumn'], 7),
-              min: 0,
-              max: 9,
-              onChanged: (v) => _updateScalar('MaxColumn', v),
-            ),
-            SwitchListTile.adaptive(
-              key: const ValueKey('squashZombiesSwitch'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n?.zombossMechSquashZombies ?? 'Can squash zombies',
-              ),
-              value: _readBoolProperty('SquashZombies'),
-              onChanged: (value) => _updateScalar('SquashZombies', value),
-            ),
-            SwitchListTile.adaptive(
-              key: const ValueKey('squashGridItemsSwitch'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n?.zombossMechSquashGridItems ?? 'Can squash grid items',
-              ),
-              value: _readBoolProperty('SquashGridItems'),
-              onChanged: (value) => _updateScalar('SquashGridItems', value),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n?.customZombossMechStages ?? 'Battle phases',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w600,
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _displayName(context, widget.catalog.id),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: accent,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${l10n?.zombossMechPropertiesLabel ?? 'Properties'}: ${widget.catalog.editableInstancePropsName}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${l10n?.zombossMechAliasLabel ?? 'Alias'}: ${widget.catalog.editableInstance}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  tooltip: l10n?.zombossMechAddPhase ?? 'Add phase',
-                  onPressed: _addPhase,
-                  icon: Icon(Icons.add_circle_outline, color: accent),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n?.customZombossMechScalars ?? 'General',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w600,
                 ),
+              ),
+              const SizedBox(height: 8),
+              _ScalarStepper(
+                label: l10n?.zombossMechMinColumn ?? 'Min column',
+                value: _readInt(_propsData['MinColumn'], 1),
+                min: 0,
+                max: 9,
+                onChanged: (v) => _updateScalar('MinColumn', v),
+              ),
+              _ScalarStepper(
+                label: l10n?.zombossMechMaxColumn ?? 'Max column',
+                value: _readInt(_propsData['MaxColumn'], 7),
+                min: 0,
+                max: 9,
+                onChanged: (v) => _updateScalar('MaxColumn', v),
+              ),
+              ResponsiveSwitchTile(
+                adaptive: true,
+                tile: SwitchListTile.adaptive(
+                  key: const ValueKey('squashZombiesSwitch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    l10n?.zombossMechSquashZombies ?? 'Can squash zombies',
+                  ),
+                  value: _readBoolProperty('SquashZombies'),
+                  onChanged: (value) => _updateScalar('SquashZombies', value),
+                ),
+              ),
+              ResponsiveSwitchTile(
+                adaptive: true,
+                tile: SwitchListTile.adaptive(
+                  key: const ValueKey('squashGridItemsSwitch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    l10n?.zombossMechSquashGridItems ?? 'Can squash grid items',
+                  ),
+                  value: _readBoolProperty('SquashGridItems'),
+                  onChanged: (value) => _updateScalar('SquashGridItems', value),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n?.customZombossMechStages ?? 'Battle phases',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n?.zombossMechAddPhase ?? 'Add phase',
+                    onPressed: _addPhase,
+                    icon: Icon(Icons.add_circle_outline, color: accent),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_supportsEightiesStageOrders) ...[
+                _EightiesStageOrderCard(
+                  key: const ValueKey('stageJamOrderCard'),
+                  title:
+                      l10n?.zombossMechStageJamOrder ??
+                      'Music playback order (StageJamOrder)',
+                  values: _stringOrder(_kStageJamOrderKey),
+                  valueLabel: (value) => _stageJamLabel(l10n, value),
+                  onReorderItem: (oldIndex, newIndex) => _reorderStringOrder(
+                    _kStageJamOrderKey,
+                    oldIndex,
+                    newIndex,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                _EightiesStageOrderCard(
+                  key: const ValueKey('zombossAnimOrderCard'),
+                  title:
+                      l10n?.zombossMechZombossAnimOrder ??
+                      'Zomboss animation order (ZombossAnimOrder)',
+                  values: _stringOrder(_kZombossAnimOrderKey),
+                  valueLabel: (value) => _zombossAnimLabel(l10n, value),
+                  onReorderItem: (oldIndex, newIndex) => _reorderStringOrder(
+                    _kZombossAnimOrderKey,
+                    oldIndex,
+                    newIndex,
+                  ),
+                ),
+                const SizedBox(height: 4),
               ],
-            ),
-            const SizedBox(height: 8),
-            if (_supportsEightiesStageOrders) ...[
-              _EightiesStageOrderCard(
-                key: const ValueKey('stageJamOrderCard'),
-                title:
-                    l10n?.zombossMechStageJamOrder ??
-                    'Music playback order (StageJamOrder)',
-                values: _stringOrder(_kStageJamOrderKey),
-                valueLabel: (value) => _stageJamLabel(l10n, value),
-                onReorderItem: (oldIndex, newIndex) =>
-                    _reorderStringOrder(_kStageJamOrderKey, oldIndex, newIndex),
-              ),
-              const SizedBox(height: 4),
-              _EightiesStageOrderCard(
-                key: const ValueKey('zombossAnimOrderCard'),
-                title:
-                    l10n?.zombossMechZombossAnimOrder ??
-                    'Zomboss animation order (ZombossAnimOrder)',
-                values: _stringOrder(_kZombossAnimOrderKey),
-                valueLabel: (value) => _zombossAnimLabel(l10n, value),
-                onReorderItem: (oldIndex, newIndex) => _reorderStringOrder(
-                  _kZombossAnimOrderKey,
-                  oldIndex,
-                  newIndex,
+              for (var i = 0; i < stages.length; i++)
+                _StageCard(
+                  index: i,
+                  catalog: widget.catalog,
+                  levelFile: widget.levelFile,
+                  accentColor: accent,
+                  stage: stages[i],
+                  canDelete: stages.length > 1,
+                  selectedActions: _stageActions(stages[i]),
+                  retreatRtid: _retreatRtid(stages[i]),
+                  supportsRetreat: _supportsRetreat,
+                  onDelete: () => _confirmDeletePhase(i),
+                  onHitPointsChanged: (hp) {
+                    stages[i]['HitPoints'] = hp;
+                    _propsData['Stages'] = stages;
+                    _sync();
+                  },
+                  onActionsChanged: (rtids) => _setStageActions(i, rtids),
+                  onRemoveAction: (actionIndex) =>
+                      _confirmRemoveStageAction(i, actionIndex),
+                  onAddAction: () => _pickAction(stageIndex: i, retreat: false),
+                  onPickRetreat: () =>
+                      _pickAction(stageIndex: i, retreat: true),
+                  onEditStageAction: (actionIndex, rtid) => _editStageAction(
+                    stageIndex: i,
+                    actionIndex: actionIndex,
+                    rtid: rtid,
+                  ),
+                  onEditRetreatAction: _editCustomAction,
+                  onInspectAction: _openActionDetails,
+                  phaseLabel:
+                      l10n?.zombossMechPhaseNumber(i + 1) ?? 'Phase ${i + 1}',
+                  hitPointsLabel: l10n?.zombossMechHitPoints ?? 'Hit points',
+                  actionsLabel: l10n?.zombossMechActions ?? 'Actions',
+                  retreatLabel:
+                      l10n?.zombossMechRetreatAction ?? 'Retreat action',
+                  deleteTooltip: l10n?.zombossMechDeletePhase ?? 'Delete phase',
+                  addActionTooltip: l10n?.zombossMechAddAction ?? 'Add action',
                 ),
-              ),
-              const SizedBox(height: 4),
-            ],
-            for (var i = 0; i < stages.length; i++)
-              _StageCard(
-                index: i,
-                catalog: widget.catalog,
-                levelFile: widget.levelFile,
-                accentColor: accent,
-                stage: stages[i],
-                canDelete: stages.length > 1,
-                selectedActions: _stageActions(stages[i]),
-                retreatRtid: _retreatRtid(stages[i]),
-                supportsRetreat: _supportsRetreat,
-                onDelete: () => _confirmDeletePhase(i),
-                onHitPointsChanged: (hp) {
-                  stages[i]['HitPoints'] = hp;
-                  _propsData['Stages'] = stages;
-                  _sync();
-                },
-                onActionsChanged: (rtids) => _setStageActions(i, rtids),
-                onRemoveAction: (actionIndex) =>
-                    _confirmRemoveStageAction(i, actionIndex),
-                onAddAction: () => _pickAction(stageIndex: i, retreat: false),
-                onPickRetreat: () => _pickAction(stageIndex: i, retreat: true),
-                onEditStageAction: (actionIndex, rtid) => _editStageAction(
-                  stageIndex: i,
-                  actionIndex: actionIndex,
-                  rtid: rtid,
-                ),
-                onEditRetreatAction: _editCustomAction,
-                onInspectAction: _openActionDetails,
-                phaseLabel:
-                    l10n?.zombossMechPhaseNumber(i + 1) ?? 'Phase ${i + 1}',
-                hitPointsLabel: l10n?.zombossMechHitPoints ?? 'Hit points',
-                actionsLabel: l10n?.zombossMechActions ?? 'Actions',
-                retreatLabel:
-                    l10n?.zombossMechRetreatAction ?? 'Retreat action',
-                deleteTooltip: l10n?.zombossMechDeletePhase ?? 'Delete phase',
-                addActionTooltip: l10n?.zombossMechAddAction ?? 'Add action',
-              ),
             ],
           ),
         ),

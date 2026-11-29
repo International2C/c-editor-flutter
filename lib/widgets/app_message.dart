@@ -244,17 +244,19 @@ class _AppMessageBannerState extends State<AppMessageBanner>
                         Icon(icon, size: 20, color: fg),
                         const SizedBox(width: 8),
                       ],
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: _maxWidth - 56,
-                        ),
-                        child: Text(
-                          text,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: fg,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: _maxWidth - 56,
+                          ),
+                          child: Text(
+                            text,
+                            style:
+                                Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: fg,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                          ),
                         ),
                       ),
                     ],

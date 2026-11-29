@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'dart:convert';
 import 'package:flutter/widgets.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'character_favorites.dart';
 import 'package:c_editor/data/asset_loader.dart';
 import 'package:c_editor/data/tag_assets.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
@@ -11,8 +12,10 @@ const String _kToBeContinuedIconPath =
 enum PlantCategory { quality, role, attribute, world, other, collection }
 
 extension PlantCategoryExtension on PlantCategory {
-  String getLabel(BuildContext context) {
-    final s = AppLocalizations.of(context)!;
+  String getLabel(BuildContext context) =>
+      localizedLabel(AppLocalizations.of(context)!);
+
+  String localizedLabel(AppLocalizations s) {
     switch (this) {
       case PlantCategory.quality:
         return s.plantCategoryQuality;
@@ -82,8 +85,10 @@ enum PlantTag {
 }
 
 extension PlantTagExtension on PlantTag {
-  String getLabel(BuildContext context) {
-    final s = AppLocalizations.of(context)!;
+  String getLabel(BuildContext context) =>
+      localizedLabel(AppLocalizations.of(context)!);
+
+  String localizedLabel(AppLocalizations s) {
     switch (this) {
       case PlantTag.all:
         return s.plantTagAll;
@@ -341,7 +346,9 @@ class PlantRepository {
   PlantRepository._internal();
 
   List<PlantInfo> _allPlants = [];
-  final List<String> _favoriteIds = [];
+  final CharacterFavorites _favorites = CharacterFavorites('favorite_plants');
+  List<String> get _favoriteIds => _favorites.ids;
+  ValueListenable<int> get favoritesRevision => _favorites.revision;
   bool _isLoaded = false;
   final Set<String> _uiConfiguredAliases = {};
   final Map<PlantTag, List<String>> _worldPlantOrder = {};
@@ -434,7 +441,7 @@ class PlantRepository {
 
   Future<void> init() async {
     if (_isLoaded) return;
-    await _loadFavorites();
+    await loadFavorites();
     try {
       final worldAssignments = await _loadWorldAssignments();
       await _loadAttributeTags();
@@ -490,14 +497,8 @@ class PlantRepository {
     }
   }
 
-  Future<void> _loadFavorites() async {
-    final prefs = await SharedPreferences.getInstance();
-    final favorites = prefs.getStringList('favorite_plants');
-    if (favorites != null) {
-      _favoriteIds.clear();
-      _favoriteIds.addAll(favorites);
-    }
-  }
+  /// Loads only shared preferences; does not initialize the catalogue.
+  Future<void> loadFavorites() => _favorites.load();
 
   /// Returns the name key for localization (e.g. "plant_sunflower").
   /// Use ResourceNames.lookup(context, getName(id)) for display.
@@ -582,13 +583,5 @@ class PlantRepository {
     return _finalizePlantList(baseList, tag, query);
   }
 
-  Future<void> toggleFavorite(String id) async {
-    if (_favoriteIds.contains(id)) {
-      _favoriteIds.remove(id);
-    } else {
-      _favoriteIds.add(id);
-    }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('favorite_plants', _favoriteIds);
-  }
+  Future<void> toggleFavorite(String id) => _favorites.toggle(id);
 }

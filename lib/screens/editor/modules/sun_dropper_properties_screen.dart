@@ -209,52 +209,55 @@ class _SunDropperPropertiesScreenState
               elevation: 2,
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(Icons.wb_sunny, color: themeColor),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n?.customLocalParams ?? 'Custom local params',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: themeColor,
+                child: EditorResponsiveActionRow(
+                  scaleBreakpointWithText: true,
+                  content: Row(
+                    children: [
+                      Icon(Icons.wb_sunny, color: themeColor),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n?.customLocalParams ?? 'Custom local params',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: themeColor,
+                              ),
                             ),
-                          ),
-                          Text(
-                            isCustom
-                                ? (l10n?.currentModeLocal ??
-                                      'Current: local (@CurrentLevel)')
-                                : (l10n?.currentModeSystem ??
-                                      'Current: system default (@LevelModules)'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                            Text(
+                              isCustom
+                                  ? (l10n?.currentModeLocal ??
+                                        'Current: local (@CurrentLevel)')
+                                  : (l10n?.currentModeSystem ??
+                                        'Current: system default (@LevelModules)'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Theme(
-                      data: theme.copyWith(
-                        switchTheme: SwitchThemeData(
-                          thumbColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
-                                ? themeColor
-                                : null,
-                          ),
-                          trackColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
-                                ? themeColor.withValues(alpha: 0.5)
-                                : null,
-                          ),
+                          ],
                         ),
                       ),
-                      child: Switch(value: isCustom, onChanged: _onToggleMode),
+                    ],
+                  ),
+                  action: Theme(
+                    data: theme.copyWith(
+                      switchTheme: SwitchThemeData(
+                        thumbColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.selected)
+                              ? themeColor
+                              : null,
+                        ),
+                        trackColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.selected)
+                              ? themeColor.withValues(alpha: 0.5)
+                              : null,
+                        ),
+                      ),
                     ),
-                  ],
+                    child: Switch(value: isCustom, onChanged: _onToggleMode),
+                  ),
                 ),
               ),
             ),

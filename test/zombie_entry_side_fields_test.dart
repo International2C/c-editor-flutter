@@ -3,6 +3,9 @@ import 'package:c_editor/widgets/zombie_entry_side_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Finder _switchIn(Finder tile) =>
+    find.descendant(of: tile, matching: find.byType(Switch));
+
 void main() {
   for (final locale in ['zh', 'en', 'ru']) {
     testWidgets(
@@ -49,11 +52,11 @@ void main() {
         await tester.tap(random);
         await tester.pumpAndSettle();
         expect(direction, 'random');
-        expect(tester.widget<SwitchListTile>(left).onChanged, isNull);
+        expect(tester.widget<Switch>(_switchIn(left)).onChanged, isNull);
         await tester.tap(random);
         await tester.pumpAndSettle();
         expect(direction, 'left');
-        expect(tester.widget<SwitchListTile>(left).value, isTrue);
+        expect(tester.widget<Switch>(_switchIn(left)).value, isTrue);
         expect(tester.takeException(), isNull);
       },
     );

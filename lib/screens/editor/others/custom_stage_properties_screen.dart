@@ -772,19 +772,21 @@ class _CustomStagePropertiesScreenState
               ),
               const SizedBox(height: 8),
               Card(
-                child: SwitchListTile(
-                  title: Text(
-                    l10n?.customStageEnableAmbient ?? 'Enable ambient',
+                child: ResponsiveSwitchTile(
+                  tile: SwitchListTile(
+                    title: Text(
+                      l10n?.customStageEnableAmbient ?? 'Enable ambient',
+                    ),
+                    value: _ambientEnabled,
+                    activeThumbColor: accent,
+                    onChanged: (enabled) {
+                      CustomStageLevelUtils.applyAmbientEnabled(
+                        _objdata,
+                        enabled: enabled,
+                      );
+                      _sync();
+                    },
                   ),
-                  value: _ambientEnabled,
-                  activeThumbColor: accent,
-                  onChanged: (enabled) {
-                    CustomStageLevelUtils.applyAmbientEnabled(
-                      _objdata,
-                      enabled: enabled,
-                    );
-                    _sync();
-                  },
                 ),
               ),
               if (_ambientEnabled) ...[
@@ -939,65 +941,75 @@ class _CustomStagePropertiesScreenState
                   ),
                 if (CustomStageLevelUtils.supportsMoonPart2Appearance(_objdata))
                   Card(
-                    child: SwitchListTile(
-                      key: const ValueKey('moonPart2AppearanceSwitch'),
-                      title: Text(
-                        l10n?.customStageMoonPart2Appearance ??
-                            'Use part 2 lawn appearance',
+                    child: ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        key: const ValueKey('moonPart2AppearanceSwitch'),
+                        title: Text(
+                          l10n?.customStageMoonPart2Appearance ??
+                              'Use part 2 lawn appearance',
+                        ),
+                        value:
+                            CustomStageLevelUtils.isMoonPart2AppearanceEnabled(
+                              _objdata,
+                            ),
+                        activeThumbColor: accent,
+                        onChanged: (enabled) {
+                          CustomStageLevelUtils.applyMoonPart2Appearance(
+                            _objdata,
+                            enabled: enabled,
+                          );
+                          _sync();
+                        },
                       ),
-                      value: CustomStageLevelUtils.isMoonPart2AppearanceEnabled(
-                        _objdata,
-                      ),
-                      activeThumbColor: accent,
-                      onChanged: (enabled) {
-                        CustomStageLevelUtils.applyMoonPart2Appearance(
-                          _objdata,
-                          enabled: enabled,
-                        );
-                        _sync();
-                      },
                     ),
                   ),
                 if (CustomStageLevelUtils.supportsBeachMinigame(_objdata)) ...[
                   if (_objclass == 'FutureStageProperties')
                     const SizedBox(height: 8),
                   Card(
-                    child: SwitchListTile(
-                      title: Text(
-                        l10n?.customStageBeachMinigame ??
-                            'Use minigame version',
-                      ),
-                      value: CustomStageLevelUtils.isBeachMinigameEnabled(
-                        _objdata,
-                      ),
-                      activeThumbColor: accent,
-                      onChanged: (enabled) {
-                        CustomStageLevelUtils.applyBeachMinigame(
+                    child: ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        title: Text(
+                          l10n?.customStageBeachMinigame ??
+                              'Use minigame version',
+                        ),
+                        value: CustomStageLevelUtils.isBeachMinigameEnabled(
                           _objdata,
-                          enabled: enabled,
-                        );
-                        _sync();
-                      },
+                        ),
+                        activeThumbColor: accent,
+                        onChanged: (enabled) {
+                          CustomStageLevelUtils.applyBeachMinigame(
+                            _objdata,
+                            enabled: enabled,
+                          );
+                          _sync();
+                        },
+                      ),
                     ),
                   ),
                 ],
                 if (CustomStageLevelUtils.supportsSubmarine(_objclass)) ...[
                   const SizedBox(height: 8),
                   Card(
-                    child: SwitchListTile(
-                      title: Text(
-                        l10n?.customStageEnableSubmarine ?? 'Enable submarine',
-                      ),
-                      value: CustomStageLevelUtils.isSubmarineEnabled(_objdata),
-                      activeThumbColor: accent,
-                      onChanged: (enabled) {
-                        CustomStageLevelUtils.applySubmarineEnabled(
+                    child: ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        title: Text(
+                          l10n?.customStageEnableSubmarine ??
+                              'Enable submarine',
+                        ),
+                        value: CustomStageLevelUtils.isSubmarineEnabled(
                           _objdata,
-                          enabled: enabled,
-                          hitpoints: double.tryParse(_submarineHpCtrl.text),
-                        );
-                        _sync();
-                      },
+                        ),
+                        activeThumbColor: accent,
+                        onChanged: (enabled) {
+                          CustomStageLevelUtils.applySubmarineEnabled(
+                            _objdata,
+                            enabled: enabled,
+                            hitpoints: double.tryParse(_submarineHpCtrl.text),
+                          );
+                          _sync();
+                        },
+                      ),
                     ),
                   ),
                   if (CustomStageLevelUtils.isSubmarineEnabled(_objdata))
@@ -1035,20 +1047,22 @@ class _CustomStagePropertiesScreenState
                 )) ...[
                   const SizedBox(height: 8),
                   Card(
-                    child: SwitchListTile(
-                      title: Text(_fieldLabel(context, 'HasGridItemAirShip')),
-                      value: CustomStageLevelUtils.readBool(
-                        _objdata,
-                        'HasGridItemAirShip',
-                      ),
-                      activeThumbColor: accent,
-                      onChanged: (enabled) {
-                        CustomStageLevelUtils.applySkyCityAirship(
+                    child: ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        title: Text(_fieldLabel(context, 'HasGridItemAirShip')),
+                        value: CustomStageLevelUtils.readBool(
                           _objdata,
-                          enabled: enabled,
-                        );
-                        _sync();
-                      },
+                          'HasGridItemAirShip',
+                        ),
+                        activeThumbColor: accent,
+                        onChanged: (enabled) {
+                          CustomStageLevelUtils.applySkyCityAirship(
+                            _objdata,
+                            enabled: enabled,
+                          );
+                          _sync();
+                        },
+                      ),
                     ),
                   ),
                   if (CustomStageLevelUtils.readBool(
@@ -1056,29 +1070,32 @@ class _CustomStagePropertiesScreenState
                     'HasGridItemAirShip',
                   )) ...[
                     Card(
-                      child: SwitchListTile(
-                        title: Text(_fieldLabel(context, 'HasCannon')),
-                        value: CustomStageLevelUtils.readBool(
-                          _objdata,
-                          'HasCannon',
-                        ),
-                        activeThumbColor: accent,
-                        onChanged: (enabled) {
-                          CustomStageLevelUtils.applySkyCityCannon(
+                      child: ResponsiveSwitchTile(
+                        tile: SwitchListTile(
+                          title: Text(_fieldLabel(context, 'HasCannon')),
+                          value: CustomStageLevelUtils.readBool(
                             _objdata,
-                            enabled: enabled,
-                          );
-                          for (final key
-                              in CustomStageLevelUtils
-                                  .skycityCannonFieldNames) {
-                            _skycityCtrls.putIfAbsent(
-                              key,
-                              () => TextEditingController(),
+                            'HasCannon',
+                          ),
+                          activeThumbColor: accent,
+                          onChanged: (enabled) {
+                            CustomStageLevelUtils.applySkyCityCannon(
+                              _objdata,
+                              enabled: enabled,
                             );
-                            _skycityCtrls[key]!.text = '${_objdata[key] ?? ''}';
-                          }
-                          _sync();
-                        },
+                            for (final key
+                                in CustomStageLevelUtils
+                                    .skycityCannonFieldNames) {
+                              _skycityCtrls.putIfAbsent(
+                                key,
+                                () => TextEditingController(),
+                              );
+                              _skycityCtrls[key]!.text =
+                                  '${_objdata[key] ?? ''}';
+                            }
+                            _sync();
+                          },
+                        ),
                       ),
                     ),
                     if (CustomStageLevelUtils.readBool(_objdata, 'HasCannon'))

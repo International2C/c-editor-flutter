@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:c_editor/data/repository/rift_theme_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
+import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/utils/selection_search.dart';
 import 'package:c_editor/utils/selection_view_memory.dart';
 import 'package:c_editor/widgets/editor_components.dart';
@@ -116,8 +117,8 @@ class _RiftThemeSelectionScreenState extends State<RiftThemeSelectionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: widget.accentColor,
-        foregroundColor: Colors.white,
+        backgroundColor: purpleHeaderColor(theme.brightness),
+        foregroundColor: theme.colorScheme.surface,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: l10n?.back ?? 'Back',
@@ -140,7 +141,7 @@ class _RiftThemeSelectionScreenState extends State<RiftThemeSelectionScreen> {
           onPressed: () =>
               widget.onThemesConfirmed(List<String>.from(_selectedIds)),
           backgroundColor: widget.accentColor,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.surface,
           tooltip: l10n?.confirm ?? 'Confirm',
           child: const Icon(Icons.check),
         ),

@@ -474,24 +474,26 @@ class _TunnelDefendModuleScreenState extends State<TunnelDefendModuleScreen> {
     Color accentColor,
   ) {
     return Card(
-      child: SwitchListTile(
-        title: Text(l10n?.sodPlantingPromptTitle ?? 'Sod Planting Prompt'),
-        subtitle: Text(
-          _isExpedition
-              ? (l10n?.expeditionTilesSodPromptBody ??
-                    'Whether to show a Sod requirement prompt when planting.')
-              : (l10n?.tunnelDefendSodPromptBody ??
-                    'Whether to show a Sod requirement prompt when planting. Enabled by default.'),
+      child: ResponsiveSwitchTile(
+        tile: SwitchListTile(
+          title: Text(l10n?.sodPlantingPromptTitle ?? 'Sod Planting Prompt'),
+          subtitle: Text(
+            _isExpedition
+                ? (l10n?.expeditionTilesSodPromptBody ??
+                      'Whether to show a Sod requirement prompt when planting.')
+                : (l10n?.tunnelDefendSodPromptBody ??
+                      'Whether to show a Sod requirement prompt when planting. Enabled by default.'),
+          ),
+          value: _data.reportError,
+          activeColor: accentColor,
+          onChanged: (value) {
+            setState(() => _data.reportError = value);
+            _moduleObj.objData = _data.toJson(
+              includeTunnelSequenceInterval: !_isExpedition,
+            );
+            widget.onChanged();
+          },
         ),
-        value: _data.reportError,
-        activeColor: accentColor,
-        onChanged: (value) {
-          setState(() => _data.reportError = value);
-          _moduleObj.objData = _data.toJson(
-            includeTunnelSequenceInterval: !_isExpedition,
-          );
-          widget.onChanged();
-        },
       ),
     );
   }

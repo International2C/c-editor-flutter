@@ -1,4 +1,5 @@
 import 'package:c_editor/widgets/autosave.dart';
+import 'package:c_editor/services/app_update_work_state.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart'
     show kIsWeb, listEquals, visibleForTesting;
@@ -34,8 +35,7 @@ import 'package:c_editor/data/registry/module_registry.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/app_ui_scale.dart';
-import 'package:c_editor/widgets/asset_image.dart'
-    show canonicalImageAssetPath;
+import 'package:c_editor/widgets/asset_image.dart' show canonicalImageAssetPath;
 import 'package:c_editor/plugin_api/c_plugin_host.dart';
 import 'dart:ui' as ui;
 
@@ -253,6 +253,13 @@ class _PreviewGeneratorScreenState extends State<PreviewGeneratorScreen> {
   @override
   void initState() {
     super.initState();
+    AppUpdateWorkTracker.instance.register(
+      this,
+      () => AppUpdateWorkState(
+        hasUnsavedPreview: _hasUnsavedChanges,
+        isExportingPreview: _exporting,
+      ),
+    );
     _textController.addListener(_onTextControllerTick);
     _textContentController.addListener(_onTextContentControllerTick);
     _textFocusNode.addListener(_onTextFocusChanged);
@@ -390,6 +397,7 @@ class _PreviewGeneratorScreenState extends State<PreviewGeneratorScreen> {
 
   @override
   void dispose() {
+    AppUpdateWorkTracker.instance.unregister(this);
     _textController.removeListener(_onTextControllerTick);
     _textContentController.removeListener(_onTextContentControllerTick);
     _textFocusNode.removeListener(_onTextFocusChanged);
@@ -1304,10 +1312,8 @@ class _PreviewGeneratorScreenState extends State<PreviewGeneratorScreen> {
       PreviewLayerKind.text => layer.plainText,
       PreviewLayerKind.iconGrid => layer.gridTitle ?? '',
       PreviewLayerKind.image =>
-        stickers[canonicalImageAssetPath(layer.imageAsset ?? '')]?.localizedName(
-              context,
-              _t,
-            ) ??
+        stickers[canonicalImageAssetPath(layer.imageAsset ?? '')]
+                ?.localizedName(context, _t) ??
             '',
       PreviewLayerKind.shape => _t(
         'previewFigure_${layer.shapeKind?.name ?? 'rect'}',

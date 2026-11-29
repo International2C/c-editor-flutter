@@ -484,6 +484,7 @@ class _RailcartPropertiesScreenState extends State<RailcartPropertiesScreen> {
                     ),
                     style: FilledButton.styleFrom(
                       backgroundColor: theme.colorScheme.error,
+                      foregroundColor: theme.colorScheme.onError,
                     ),
                   ),
                 ),

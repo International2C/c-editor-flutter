@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/level_parser.dart';
+import 'package:c_editor/data/placement_json_preserver.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
@@ -63,6 +64,10 @@ class _BronzeModuleScreenState extends State<BronzeModuleScreen> {
   late String _alias;
   late PvzObject _moduleObj;
   late BronzePropertiesData _data;
+  late PlacementJsonPreserver<BronzeStatueItemData> _itemJson;
+  late Map<String, dynamic> _moduleExtras;
+  final _batchExtras =
+      Map<BronzeStatueBatchData, Map<String, dynamic>>.identity();
   int _selectedX = 0;
   int _selectedY = 0;
   _BronzeItemRef? _itemToDelete;
@@ -134,23 +139,107 @@ class _BronzeModuleScreenState extends State<BronzeModuleScreen> {
     } catch (_) {
       _data = BronzePropertiesData();
     }
+    final raw = _moduleObj.objData is Map
+        ? Map<String, dynamic>.from(_moduleObj.objData as Map)
+        : <String, dynamic>{};
+    _moduleExtras = {...raw}
+      ..remove('data')
+      ..remove('shakeOffset');
+    final rawBatches = raw['data'] as List? ?? const [];
+    for (
+      var index = 0;
+      index < _data.data.length && index < rawBatches.length;
+      index++
+    ) {
+      final rawBatch = rawBatches[index];
+      if (rawBatch is Map) {
+        _batchExtras[_data.data[index]] = Map<String, dynamic>.from(rawBatch)
+          ..remove('itemList');
+      }
+    }
+    _itemJson = PlacementJsonPreserver(
+      moduleJson: {
+        'items': [
+          for (final batch in rawBatches.whereType<Map>())
+            ...(batch['itemList'] as List? ?? const []),
+        ],
+      },
+      items: _allItemsIndexed.map((item) => item.item),
+      fieldName: 'items',
+      itemFields: {'mX', 'mY', 'spawnTime', 'type'},
+    );
   }
 
   void _sync() {
-    _moduleObj.objData = _data.toJson();
+    _moduleObj.objData = {
+      ..._moduleExtras,
+      ..._data.toJson(),
+      'data': [
+        for (final batch in _data.data)
+          {
+            ...?_batchExtras[batch],
+            'itemList': [
+              for (final item in batch.itemList)
+                _itemJson.encodeItem(item, item.toJson()),
+            ],
+          },
+      ],
+    };
     widget.onChanged();
     setState(() {});
   }
 
+  void _copyBronze(BronzeStatueItemData item) {
+    final batch = _data.data.firstWhereOrNull((b) => b.itemList.contains(item));
+    if (batch == null) return;
+    final copy = BronzeStatueItemData.fromJson(item.toJson());
+    _itemJson.copyExtras(item, copy);
+    batch.itemList.add(copy);
+    _sync();
+  }
+
+  void _moveBronze(Object raw, int x, int y) {
+    if (raw is! BronzeStatueItemData ||
+        !_data.data.any((batch) => batch.itemList.contains(raw))) {
+      return;
+    }
+    if (raw.mX == x && raw.mY == y) return;
+    raw.mX = x;
+    raw.mY = y;
+    _selectedX = x;
+    _selectedY = y;
+    _sync();
+  }
+
+  Widget _dragBronze(BronzeStatueItemData? item, Widget child) => item == null
+      ? child
+      : PlacementDraggable(
+          key: ObjectKey(item),
+          scope: this,
+          item: item,
+          feedback: _BronzeZombieIcon(kind: item.kind, size: 48),
+          child: child,
+        );
+
+  Widget _bronzeCell(BronzeStatueItemData? item, int x, int y, Widget child) =>
+      PlacementDropTarget(
+        key: ValueKey('bronzePlacementCell-$x-$y'),
+        scope: this,
+        column: x,
+        row: y,
+        onMove: _moveBronze,
+        child: _dragBronze(item, child),
+      );
+
   void _replaceItemAt(_BronzeItemRef ref, BronzeStatueItemData next) {
-    final batches = List<BronzeStatueBatchData>.from(_data.data);
-    if (ref.batchIndex < 0 || ref.batchIndex >= batches.length) return;
-    final batch = batches[ref.batchIndex];
-    final items = List<BronzeStatueItemData>.from(batch.itemList);
+    if (ref.batchIndex < 0 || ref.batchIndex >= _data.data.length) return;
+    final items = _data.data[ref.batchIndex].itemList;
     if (ref.itemIndex < 0 || ref.itemIndex >= items.length) return;
-    items[ref.itemIndex] = next;
-    batches[ref.batchIndex] = BronzeStatueBatchData(itemList: items);
-    _data = BronzePropertiesData(data: batches, shakeOffset: _data.shakeOffset);
+    final item = items[ref.itemIndex];
+    item.mX = next.mX;
+    item.mY = next.mY;
+    item.spawnTime = next.spawnTime;
+    item.kind = next.kind;
     _sync();
   }
 
@@ -163,7 +252,9 @@ class _BronzeModuleScreenState extends State<BronzeModuleScreen> {
     if (items.isEmpty) {
       batches.removeAt(ref.batchIndex);
     } else {
-      batches[ref.batchIndex] = BronzeStatueBatchData(itemList: items);
+      final updatedBatch = BronzeStatueBatchData(itemList: items);
+      _batchExtras[updatedBatch] = _batchExtras[batch] ?? {};
+      batches[ref.batchIndex] = updatedBatch;
     }
     _data = BronzePropertiesData(data: batches, shakeOffset: _data.shakeOffset);
     _sync();
@@ -243,328 +334,352 @@ class _BronzeModuleScreenState extends State<BronzeModuleScreen> {
       ),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ModuleAliasInputField(
-                  rtid: widget.rtid,
-                  alias: _alias,
-                  levelFile: widget.levelFile,
-                  onAliasChanged: _handleAliasChanged,
-                  onChanged: widget.onChanged,
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n?.bronzeModuleShakeOffset ??
-                              'Revival shake offset',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: 240,
-                          child: EditorResponsiveInputField(
-                            label:
-                                l10n?.bronzeModuleShakeOffsetLabel ??
-                                'Shake offset',
-                            builder: (context, decoration) => TextFormField(
-                              initialValue: _data.shakeOffset.toString(),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: decoration,
-                              onChanged: (v) {
-                                final n = double.tryParse(v);
-                                if (n != null) {
-                                  _data = BronzePropertiesData(
-                                    data: _data.data,
-                                    shakeOffset: n,
-                                  );
-                                  _sync();
-                                }
-                              },
+          PlacementDragScrollArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ModuleAliasInputField(
+                    rtid: widget.rtid,
+                    alias: _alias,
+                    levelFile: widget.levelFile,
+                    onAliasChanged: _handleAliasChanged,
+                    onChanged: widget.onChanged,
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n?.bronzeModuleShakeOffset ??
+                                'Revival shake offset',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.primary,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: 240,
+                            child: EditorResponsiveInputField(
+                              label:
+                                  l10n?.bronzeModuleShakeOffsetLabel ??
+                                  'Shake offset',
+                              builder: (context, decoration) => TextFormField(
+                                initialValue: _data.shakeOffset.toString(),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: decoration,
+                                onChanged: (v) {
+                                  final n = double.tryParse(v);
+                                  if (n != null) {
+                                    _data = BronzePropertiesData(
+                                      data: _data.data,
+                                      shakeOffset: n,
+                                    );
+                                    _sync();
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l10n?.selectedPosition ??
-                                        'Selected position',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  Text(
-                                    'R${_selectedY + 1} : C${_selectedX + 1}',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        scaleTableForDesktop(
-                          context: context,
-                          child: Container(
-                            constraints: BoxConstraints(
-                              maxWidth:
-                                  EditorItemCardLayout.gridPreviewMaxWidth(
-                                    context,
-                                  ),
-                            ),
-                            child: AspectRatio(
-                              aspectRatio: _gridCols / _gridRows,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: theme.brightness == Brightness.dark
-                                      ? const Color(0xFF31383B)
-                                      : const Color(0xFFD7ECF1),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: const Color(0xFF6B899A),
-                                    width: 1,
-                                  ),
-                                ),
+                  const SizedBox(height: 16),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
                                 child: Column(
-                                  children: List.generate(_gridRows, (row) {
-                                    return Expanded(
-                                      child: Row(
-                                        children: List.generate(_gridCols, (
-                                          col,
-                                        ) {
-                                          final isSelected =
-                                              row == _selectedY &&
-                                              col == _selectedX;
-                                          final cellItems = _allItemsIndexed
-                                              .where(
-                                                (e) =>
-                                                    e.item.mX == col &&
-                                                    e.item.mY == row,
-                                              )
-                                              .toList();
-                                          final firstItem =
-                                              cellItems.firstOrNull;
-                                          final count = cellItems.length;
-                                          return Expanded(
-                                            child: GestureDetector(
-                                              onTap: () => setState(() {
-                                                _selectedX = col;
-                                                _selectedY = row;
-                                              }),
-                                              child: Container(
-                                                margin: const EdgeInsets.all(
-                                                  0.5,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: isSelected
-                                                      ? theme
-                                                            .colorScheme
-                                                            .primary
-                                                            .withValues(
-                                                              alpha: 0.2,
-                                                            )
-                                                      : Colors.transparent,
-                                                  border: Border.all(
-                                                    color: isSelected
-                                                        ? theme
-                                                              .colorScheme
-                                                              .primary
-                                                        : const Color(
-                                                            0xFF6B899A,
-                                                          ),
-                                                    width: 0.5,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n?.selectedPosition ??
+                                          'Selected position',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                    Text(
+                                      'R${_selectedY + 1} : C${_selectedX + 1}',
+                                      style: theme.textTheme.titleLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          scaleTableForDesktop(
+                            context: context,
+                            child: Container(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    EditorItemCardLayout.gridPreviewMaxWidth(
+                                      context,
+                                    ),
+                              ),
+                              child: AspectRatio(
+                                aspectRatio: _gridCols / _gridRows,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: theme.brightness == Brightness.dark
+                                        ? const Color(0xFF31383B)
+                                        : const Color(0xFFD7ECF1),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: const Color(0xFF6B899A),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: List.generate(_gridRows, (row) {
+                                      return Expanded(
+                                        child: Row(
+                                          children: List.generate(_gridCols, (
+                                            col,
+                                          ) {
+                                            final isSelected =
+                                                row == _selectedY &&
+                                                col == _selectedX;
+                                            final cellItems = _allItemsIndexed
+                                                .where(
+                                                  (e) =>
+                                                      e.item.mX == col &&
+                                                      e.item.mY == row,
+                                                )
+                                                .toList();
+                                            final firstItem =
+                                                cellItems.firstOrNull;
+                                            final count = cellItems.length;
+                                            return Expanded(
+                                              child: _bronzeCell(
+                                                firstItem?.item,
+                                                col,
+                                                row,
+                                                GestureDetector(
+                                                  onTap: () => setState(() {
+                                                    _selectedX = col;
+                                                    _selectedY = row;
+                                                  }),
+                                                  child: Container(
+                                                    margin:
+                                                        const EdgeInsets.all(
+                                                          0.5,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: isSelected
+                                                          ? theme
+                                                                .colorScheme
+                                                                .primary
+                                                                .withValues(
+                                                                  alpha: 0.2,
+                                                                )
+                                                          : Colors.transparent,
+                                                      border: Border.all(
+                                                        color: isSelected
+                                                            ? theme
+                                                                  .colorScheme
+                                                                  .primary
+                                                            : const Color(
+                                                                0xFF6B899A,
+                                                              ),
+                                                        width: 0.5,
+                                                      ),
+                                                    ),
+                                                    child:
+                                                        count > 0 &&
+                                                            firstItem != null
+                                                        ? LayoutBuilder(
+                                                            builder:
+                                                                (
+                                                                  context,
+                                                                  constraints,
+                                                                ) {
+                                                                  return Stack(
+                                                                    fit: StackFit
+                                                                        .expand,
+                                                                    children: [
+                                                                      Positioned.fill(
+                                                                        child: Padding(
+                                                                          padding:
+                                                                              const EdgeInsets.all(
+                                                                                2,
+                                                                              ),
+                                                                          child: FittedBox(
+                                                                            fit:
+                                                                                BoxFit.contain,
+                                                                            child: _BronzeZombieIcon(
+                                                                              kind: firstItem.item.kind,
+                                                                              size: 38,
+                                                                            ),
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                      if (count >
+                                                                          1)
+                                                                        GridCellCountBadge(
+                                                                          label:
+                                                                              '+${count - 1}',
+                                                                          cellWidth:
+                                                                              constraints.maxWidth,
+                                                                        ),
+                                                                    ],
+                                                                  );
+                                                                },
+                                                          )
+                                                        : null,
                                                   ),
                                                 ),
-                                                child:
-                                                    count > 0 &&
-                                                        firstItem != null
-                                                    ? LayoutBuilder(
-                                                        builder: (context, constraints) {
-                                                          return Stack(
-                                                            fit:
-                                                                StackFit.expand,
-                                                            children: [
-                                                              Positioned.fill(
-                                                                child: Padding(
-                                                                  padding:
-                                                                      const EdgeInsets.all(
-                                                                        2,
-                                                                      ),
-                                                                  child: FittedBox(
-                                                                    fit: BoxFit
-                                                                        .contain,
-                                                                    child: _BronzeZombieIcon(
-                                                                      kind: firstItem
-                                                                          .item
-                                                                          .kind,
-                                                                      size: 38,
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                              if (count > 1)
-                                                                GridCellCountBadge(
-                                                                  label:
-                                                                      '+${count - 1}',
-                                                                  cellWidth:
-                                                                      constraints
-                                                                          .maxWidth,
-                                                                ),
-                                                            ],
-                                                          );
-                                                        },
-                                                      )
-                                                    : null,
                                               ),
-                                            ),
-                                          );
-                                        }),
-                                      ),
-                                    );
-                                  }),
+                                            );
+                                          }),
+                                        ),
+                                      );
+                                    }),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          l10n?.bronzeModuleInCell ??
-                              'Bronze statues in selected tile',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            ..._allItemsIndexed
-                                .where(
-                                  (e) =>
-                                      e.item.mX == _selectedX &&
-                                      e.item.mY == _selectedY,
-                                )
-                                .map(
-                                  (e) => _BronzeStatueCard(
-                                    item: e.item,
-                                    showCoordinates: false,
-                                    onDelete: () => setState(
-                                      () => _itemToDelete = _BronzeItemRef(
-                                        batchIndex: e.batchIndex,
-                                        itemIndex: e.itemIndex,
-                                      ),
-                                    ),
-                                    onSpawnTimeChanged: (t) => _replaceItemAt(
-                                      _BronzeItemRef(
-                                        batchIndex: e.batchIndex,
-                                        itemIndex: e.itemIndex,
-                                      ),
-                                      BronzeStatueItemData(
-                                        mX: e.item.mX,
-                                        mY: e.item.mY,
-                                        spawnTime: t,
-                                        kind: e.item.kind,
-                                      ),
-                                    ),
-                                    deleteTooltip: l10n?.delete ?? 'Delete',
-                                  ),
-                                ),
-                            AddItemCard(
-                              onPressed: () => _showAddBronzeDialog(context),
-                              width: 140,
-                              minHeight: _kBronzeStatueCardHeight,
-                            ),
-                          ],
-                        ),
-                        if (_itemsOutsideLawn.isNotEmpty) ...[
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 16),
                           Text(
-                            l10n?.outsideLawnItems ??
-                                'Objects outside the lawn',
+                            l10n?.bronzeModuleInCell ??
+                                'Bronze statues in selected tile',
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Wrap(
+                          EditorItemCardGrid(
                             spacing: 8,
                             runSpacing: 8,
-                            children: _allItemsIndexed
-                                .where(
-                                  (e) =>
-                                      e.item.mX < 0 ||
-                                      e.item.mY < 0 ||
-                                      e.item.mX >= _gridCols ||
-                                      e.item.mY >= _gridRows,
-                                )
-                                .map(
-                                  (e) => _BronzeStatueCard(
-                                    item: e.item,
-                                    showCoordinates: true,
-                                    onDelete: () => setState(
-                                      () => _itemToDelete = _BronzeItemRef(
-                                        batchIndex: e.batchIndex,
-                                        itemIndex: e.itemIndex,
+                            children: [
+                              ..._allItemsIndexed
+                                  .where(
+                                    (e) =>
+                                        e.item.mX == _selectedX &&
+                                        e.item.mY == _selectedY,
+                                  )
+                                  .map(
+                                    (e) => _dragBronze(
+                                      e.item,
+                                      _BronzeStatueCard(
+                                        item: e.item,
+                                        onCopy: () => _copyBronze(e.item),
+                                        showCoordinates: false,
+                                        onDelete: () => setState(
+                                          () => _itemToDelete = _BronzeItemRef(
+                                            batchIndex: e.batchIndex,
+                                            itemIndex: e.itemIndex,
+                                          ),
+                                        ),
+                                        onSpawnTimeChanged: (t) =>
+                                            _replaceItemAt(
+                                              _BronzeItemRef(
+                                                batchIndex: e.batchIndex,
+                                                itemIndex: e.itemIndex,
+                                              ),
+                                              BronzeStatueItemData(
+                                                mX: e.item.mX,
+                                                mY: e.item.mY,
+                                                spawnTime: t,
+                                                kind: e.item.kind,
+                                              ),
+                                            ),
+                                        deleteTooltip: l10n?.delete ?? 'Delete',
                                       ),
                                     ),
-                                    onSpawnTimeChanged: (t) => _replaceItemAt(
-                                      _BronzeItemRef(
-                                        batchIndex: e.batchIndex,
-                                        itemIndex: e.itemIndex,
-                                      ),
-                                      BronzeStatueItemData(
-                                        mX: e.item.mX,
-                                        mY: e.item.mY,
-                                        spawnTime: t,
-                                        kind: e.item.kind,
-                                      ),
-                                    ),
-                                    deleteTooltip: l10n?.delete ?? 'Delete',
                                   ),
-                                )
-                                .toList(),
+                              AddItemCard(
+                                onPressed: () => _showAddBronzeDialog(context),
+                                width: 140,
+                                minHeight: _kBronzeStatueCardHeight,
+                              ),
+                            ],
                           ),
+                          if (_itemsOutsideLawn.isNotEmpty) ...[
+                            const SizedBox(height: 24),
+                            Text(
+                              l10n?.outsideLawnItems ??
+                                  'Objects outside the lawn',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: _allItemsIndexed
+                                  .where(
+                                    (e) =>
+                                        e.item.mX < 0 ||
+                                        e.item.mY < 0 ||
+                                        e.item.mX >= _gridCols ||
+                                        e.item.mY >= _gridRows,
+                                  )
+                                  .map(
+                                    (e) => _dragBronze(
+                                      e.item,
+                                      _BronzeStatueCard(
+                                        item: e.item,
+                                        onCopy: () => _copyBronze(e.item),
+                                        showCoordinates: true,
+                                        onDelete: () => setState(
+                                          () => _itemToDelete = _BronzeItemRef(
+                                            batchIndex: e.batchIndex,
+                                            itemIndex: e.itemIndex,
+                                          ),
+                                        ),
+                                        onSpawnTimeChanged: (t) =>
+                                            _replaceItemAt(
+                                              _BronzeItemRef(
+                                                batchIndex: e.batchIndex,
+                                                itemIndex: e.itemIndex,
+                                              ),
+                                              BronzeStatueItemData(
+                                                mX: e.item.mX,
+                                                mY: e.item.mY,
+                                                spawnTime: t,
+                                                kind: e.item.kind,
+                                              ),
+                                            ),
+                                        deleteTooltip: l10n?.delete ?? 'Delete',
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           if (_itemToDelete != null) _buildDeleteDialog(),
@@ -746,6 +861,7 @@ class _BronzeStatueCard extends StatefulWidget {
     required this.item,
     required this.showCoordinates,
     required this.onDelete,
+    required this.onCopy,
     required this.onSpawnTimeChanged,
     required this.deleteTooltip,
   });
@@ -753,6 +869,7 @@ class _BronzeStatueCard extends StatefulWidget {
   final BronzeStatueItemData item;
   final bool showCoordinates;
   final VoidCallback onDelete;
+  final VoidCallback onCopy;
   final void Function(int spawnTime) onSpawnTimeChanged;
   final String deleteTooltip;
 
@@ -795,83 +912,83 @@ class _BronzeStatueCardState extends State<_BronzeStatueCard> {
       child: Container(
         width: EditorItemCardLayout.cardWidth(context, base: 140),
         constraints: const BoxConstraints(minHeight: _kBronzeStatueCardHeight),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            EditorDeletableIconHeader(
-              onDelete: widget.onDelete,
-              deleteTooltip: widget.deleteTooltip,
-              iconSize: 77,
-              height: 88,
-              icon: _BronzeZombieIcon(kind: item.kind, size: 77),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      fontSize:
-                          (theme.textTheme.titleSmall?.fontSize ?? 14) * 1.08,
+        child: EditorItemCardBody(
+          iconSize: 77,
+          iconHeight: 88,
+          icon: _BronzeZombieIcon(kind: item.kind, size: 77),
+          onDelete: widget.onDelete,
+          onCopy: widget.onCopy,
+          deleteTooltip: widget.deleteTooltip,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      name,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize:
+                            (theme.textTheme.titleSmall?.fontSize ?? 14) * 1.08,
+                      ),
                     ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 2,
-                  ),
-                  if (widget.showCoordinates)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            editorWarningIcon,
-                            color: editorWarningBannerForeground(
-                              theme.brightness,
-                            ),
-                            size: 16,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'R${widget.item.mY + 1}:C${widget.item.mX + 1}',
-                            style: theme.textTheme.bodySmall?.copyWith(
+                    if (widget.showCoordinates)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              editorWarningIcon,
                               color: editorWarningBannerForeground(
                                 theme.brightness,
                               ),
+                              size: 16,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              'R${widget.item.mY + 1}:C${widget.item.mX + 1}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: editorWarningBannerForeground(
+                                  theme.brightness,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    EditorResponsiveInputField(
+                      label:
+                          l10n?.bronzeModuleSpawnTimeLabel ??
+                          'Revival time (s)',
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      builder: (context, decoration) => TextField(
+                        controller: _spawnCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: decoration,
+                        onChanged: (v) {
+                          final n = int.tryParse(v);
+                          if (n != null && n >= 0) {
+                            widget.onSpawnTimeChanged(n);
+                          }
+                        },
                       ),
                     ),
-                  const SizedBox(height: 8),
-                  EditorResponsiveInputField(
-                    label:
-                        l10n?.bronzeModuleSpawnTimeLabel ?? 'Revival time (s)',
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    builder: (context, decoration) => TextField(
-                      controller: _spawnCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: decoration,
-                      onChanged: (v) {
-                        final n = int.tryParse(v);
-                        if (n != null && n >= 0) {
-                          widget.onSpawnTimeChanged(n);
-                        }
-                      },
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

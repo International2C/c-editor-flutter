@@ -25,15 +25,33 @@ class AppLocalizationsZh extends AppLocalizations {
       '加速带会被「地宫坑道」或「远征地砖」模块添加的地块覆盖，从而无法生效，请勿同时使用。';
 
   @override
-  String get updateSaveWorkGuidance =>
-      '自动保存会在正常退出支持的编辑页面时执行，刷新或关闭网页可能跳过此流程。更新前请确认关卡和 JSON 已保存，测试包和预览图已导出完成。此弹窗不会代为保存，也不会自动刷新或重启。';
+  String get levelTestPackageUnavailable =>
+      '由于 4.2.9 及以上版本调整了游戏的压缩格式和资源加载方式，原有关卡测试包功能已无法正常使用，因此不再开放。\n当前如有测试关卡的需求，建议在官方上传网站中编辑已审核通过的关卡，或通过热更新 JSON 替换关卡进行测试。';
+
+  @override
+  String get updateUnsavedLevelGuidance => '当前关卡有未保存的修改，请先保存关卡再更新。';
+
+  @override
+  String get updateUnsavedJsonGuidance => 'JSON 中有未保存的修改，请先保存 JSON 再更新。';
+
+  @override
+  String get updateUnsavedPreviewGuidance => '当前预览图尚未导出，请先导出需要保留的预览图再更新。';
+
+  @override
+  String get updatePreviewExportingGuidance => '预览图正在导出，请等待导出完成后再更新。';
+
+  @override
+  String get updateSaveWorkGuidance => '自动保存会在正常退出相应编辑页面时执行。';
+
+  @override
+  String get webUpdateAutosaveGuidance => '刷新或关闭网页可能跳过自动保存，请先保存上述内容。';
 
   @override
   String get jsonDiscardEditsBody =>
       '要放弃本次 JSON 修改吗？尚未保存的文本（包括未通过语法检查的内容）将丢失。选择“留下”可继续编辑并保存。';
 
   @override
-  String get webUpdateSaveAndRefresh => '检测到编辑器有新版本。请先保存正在编辑的内容，再刷新页面加载新版。';
+  String get webUpdateSaveAndRefresh => '刷新页面即可加载新版编辑器。此弹窗不会自动刷新页面。';
 
   @override
   String get error => '错误';
@@ -489,7 +507,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String pluginUninstallConfirm(String name) {
-    return '要从编辑器中移除 $name 吗？';
+    return '确定要卸载“$name”吗？';
+  }
+
+  @override
+  String get pluginUninstallDataWarning => '插件及其本地设置、记录、浏览位置和功能偏好将被删除，且无法恢复。';
+
+  @override
+  String pluginUninstallFailed(String error) {
+    return '卸载失败：$error';
   }
 
   @override
@@ -1297,6 +1323,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get templateCustomLawnExample => '自定义地图示例';
 
   @override
+  String get templateMummyMemoryExample => '记忆骆驼牌示例';
+
+  @override
+  String get templateCannonsAwayExample => '加农炮之战示例';
+
+  @override
   String get unsavedChanges => '有未保存的更改';
 
   @override
@@ -1804,8 +1836,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plantTagChinese => '中文版独有';
 
   @override
-  String get removeModuleConfirm =>
-      '确定要移除该模块吗？本地自定义模块(@CurrentLevel)及其关联数据将一并删除，不可恢复。';
+  String get removeModuleConfirm => '确定要移除该模块吗？';
 
   @override
   String get confirmRemove => '确认移除';
@@ -2768,6 +2799,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '该挑战没有可配置的参数。\n\n通关时所有小推车必须完好无损，注意庭院模块下默认没有小推车。';
 
   @override
+  String get saveMowersCourtyardConflict =>
+      '「不丢车挑战」与「庭院模块」不兼容，同时使用会导致关卡闪退。请移除「不丢车挑战」。';
+
+  @override
   String get starChallengePlantFoodNonuseTitle => '禁用能量豆挑战';
 
   @override
@@ -3118,6 +3153,49 @@ class AppLocalizationsZh extends AppLocalizations {
   String get moduleDesc_InitialGridItemProperties => '放置关卡开始时场上已存在的障碍物';
 
   @override
+  String get initialPlacementHelpCoordinatesTitle => '格点坐标';
+
+  @override
+  String get initialPlantEntryHelpOverviewBody =>
+      '此模块用于在关卡开始前在草坪上预先放置植物，可以设置植物的阶级和是否佩戴第一装扮。';
+
+  @override
+  String get initialPlantEntryHelpCoordinatesBody =>
+      '植物所在的位置用网格坐标显示，可以在同一格堆放多株植物。';
+
+  @override
+  String initialZombieEntryHelpOverviewBody(String world) {
+    return '此模块用于在关卡开始前在草坪上预先放置僵尸。在主线关卡中，常用于在$world放置被冰冻的僵尸。';
+  }
+
+  @override
+  String get initialZombieEntryHelpCoordinatesBody =>
+      '僵尸所在的位置用网格坐标显示，可以在同一格堆放多只僵尸。';
+
+  @override
+  String get initialZombieEntryHelpConditionTitle => '预设状态';
+
+  @override
+  String get initialZombieEntryHelpConditionBody =>
+      '决定僵尸的初始状态。若没有冰冻、眩晕等限制行动的状态，僵尸可能提前行动，导致关卡失败。可打开「手动输入」开关填写标准状态代号。';
+
+  @override
+  String get initialGridItemEntryHelpOverviewBody =>
+      '用于在关卡开始时在场地上预置墓碑等障碍物或其他事件物品。';
+
+  @override
+  String get initialGridItemEntryHelpCoordinatesBody =>
+      '障碍物所在的位置用网格坐标显示，可以在同一格堆放多个障碍物。';
+
+  @override
+  String get initialGridItemEntryHelpLilyPadsTitle => '莲叶生成';
+
+  @override
+  String initialGridItemEntryHelpLilyPadsBody(String world) {
+    return '$world地图的初始莲叶通常通过预置障碍物模块生成。';
+  }
+
+  @override
   String get moduleTitle_ProtectThePlantChallengeProperties => '保护植物挑战';
 
   @override
@@ -3428,7 +3506,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eventTitle_WaveActionZombieTentProps => '帐篷生成';
 
   @override
-  String get eventDesc_WaveActionZombieTentProps => '在指定位置生成僵尸帐篷，并配置帐篷内僵尸';
+  String get eventDesc_WaveActionZombieTentProps => '在指定位置生成僵尸帐篷，并配置其参数';
 
   @override
   String get eventTitle_SpawnGravestonesWaveActionProps => '障碍物生成';
@@ -4177,6 +4255,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '恐龙在场上停留的波次数。停留达到设定波数，或与一定数量的僵尸互动后，恐龙会离开场地。该值设为0时，则不限制停留波次，默认在完成互动后离场。';
 
   @override
+  String get unknownModuleName => '未知模块';
+
+  @override
+  String get unknownModuleDescription => '编辑器暂未识别此模块类型。';
+
+  @override
   String get unknownModuleTitle => '模块编辑器开发中';
 
   @override
@@ -4438,7 +4522,11 @@ class AppLocalizationsZh extends AppLocalizations {
       '魔镜事件会在场地上生成成对的传送门。每对传送门包含入口和出口，二者外观相同。';
 
   @override
-  String get eventHelpMagicMirrorType => '可以更改镜子的外观样式用于区分，该事件中共有3种不同形态的魔镜。';
+  String get eventHelpMagicMirrorAppearanceTitle => '外观设置';
+
+  @override
+  String get eventHelpMagicMirrorType =>
+      '普通魔镜和镶嵌宝石的魔镜使用不同的事件类型，只有后者会读取镜子外观参数 (TypeIndex)。因此，是否指定外观需要对整个事件统一设置。\n开启「指定魔镜外观」后，可为每组魔镜单独选择三种外观之一；关闭后，本事件中的所有魔镜均使用默认外观，不镶嵌宝石。';
 
   @override
   String get eventHelpParachuteRainBody =>
@@ -7303,7 +7391,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardCauldronHelpUsage =>
-      '点击空白格子即可放置巫师坩埚，每格最多放置一个。\n放置坩埚后，可自定义该坩埚的生命值、投入能量豆后沸腾的时间、爆炸对植物和僵尸的伤害、毒液遗留时间和毒液每秒的伤害。';
+      '点击空白格子即可放置巫师坩埚，使用「继续添加」可在同一格放置多个坩埚。\n放置坩埚后，可自定义该坩埚的生命值、投入能量豆后沸腾的时间、爆炸对植物和僵尸的伤害、毒液遗留时间和毒液每秒的伤害。';
 
   @override
   String get wizardCauldronPositions => '坩埚放置位置';
@@ -7548,7 +7636,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pvz1SeeingStarsHelpTipsTitle => '温馨提示';
 
   @override
-  String get seeingStarsCompatibilityWarningTitle => '模块兼容性提示';
+  String get seeingStarsCompatibilityWarningTitle => '模块逻辑冲突';
 
   @override
   String get seeingStarsCompatibilityWarning =>
@@ -9680,6 +9768,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gladiatorSettings => '全局角斗与奖惩设置';
 
   @override
+  String get gladiatorDefaultConfig =>
+      '当前: 系统默认 (DefaultGladiatorRowConfig@PropertySheets)';
+
+  @override
   String get gladiatorArenaDuration => '角斗时长 (ArenaDuration，单位：秒)';
 
   @override
@@ -10242,7 +10334,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get oakTrainArrowScore => '基础攻击得分 (ArrowScore)';
 
   @override
-  String get oakTrainWizardScore => '击杀巫师得分 (WizardScore)';
+  String get oakTrainWizardScore => '击杀魔法师得分 (WizardScore)';
 
   @override
   String get oakTrainArchmageScore => '击杀大法师得分 (ArchmageScore)';
@@ -10395,6 +10487,516 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String startupPluginResources(int completed, int total) {
-    return '插件资源 $completed/$total';
+    return '内置插件资源 $completed/$total';
   }
+
+  @override
+  String get moduleTitle_TimeEnergyModuleProperties => '时空能量';
+
+  @override
+  String get moduleDesc_TimeEnergyModuleProperties => '在能量降至指定值时触发特殊事件';
+
+  @override
+  String get timeEnergyValueMax => '能量值上限 (TimeEnergyValueMax)';
+
+  @override
+  String get timeEnergyTriggers => '特殊事件 (TimeEnergyTriggers)';
+
+  @override
+  String get timeEnergyAddTrigger => '添加特殊事件';
+
+  @override
+  String get timeEnergyTriggerWormhole => '时间虫洞';
+
+  @override
+  String get timeEnergyTriggerPortal => '时空裂缝';
+
+  @override
+  String get timeEnergyTriggerBlackhole => '时空黑洞';
+
+  @override
+  String get timeEnergyTriggerCooldown => '触发间隔 (Cooldown，单位：秒)';
+
+  @override
+  String get timeEnergyTriggerRangeMin => '触发范围下限 (TriggerRange.Min)';
+
+  @override
+  String get timeEnergyTriggerRangeMax => '触发范围上限 (TriggerRange.Max)';
+
+  @override
+  String get timeEnergyRangeError => '请输入 0～1 的数值，且下限不得高于上限。';
+
+  @override
+  String get timeEnergyWormholePropertyHint =>
+      '时间虫洞没有可以自定义的参数 (WormHoleProperty)。';
+
+  @override
+  String get timeEnergyPortalPositions => '裂缝位置 (PortalPos)';
+
+  @override
+  String get timeEnergyBlackholeDragColumns => '拖动植物的列数 (ColNumsPlantIsDrag)';
+
+  @override
+  String get timeEnergyUnknownTrigger => '未知事件';
+
+  @override
+  String get timeEnergyHelpOverview =>
+      '在关卡中添加时空能量条，常见于回忆之旅。时空能量会随游戏进程不断消耗，当能量进入指定范围时，可触发特殊事件。\n共有三种特殊事件可供添加：时间虫洞、时空裂缝和时空黑洞。时间虫洞会将植物或僵尸传送至随机位置；时空裂缝会生成指定类型的特殊僵尸；时空黑洞会强制所有植物向前移动。';
+
+  @override
+  String get timeEnergyHelpParametersTitle => '参数说明';
+
+  @override
+  String get timeEnergyHelpParameters =>
+      '能量值上限 (TimeEnergyValueMax) 是关卡开始时的初始能量值，同时也是后续补充能量时所能达到的最高值。能量条左侧数字按 min(99, 向下取整(当前能量 ÷ 能量值上限 × 100)) 计算。上限为 300 时，能量为 300 显示 99，为 240 显示 80，为 2 显示 00；显示数字每下降 1 点约需 3 秒。\n触发范围 (TriggerRange) 设置各事件对应的能量区间，以能量值上限的比例表示，包含两端。例如 0.7～0.8 表示 70%～80%。当能量在区间内且触发间隔结束时，事件才可触发。\n触发间隔 (Cooldown) 决定一个事件触发后，整个模块需要等待多久才能再次触发事件。若多个事件同时符合当前能量范围，将会优先触发排列靠前的事件，并以该事件设置的间隔时间开始下一轮等待。';
+
+  @override
+  String get timeEnergyHelpEndConditionTitle => '结算条件';
+
+  @override
+  String get timeEnergyHelpEndCondition =>
+      '时空能量耗尽时，关卡失败，并显示“时空能量耗尽”的结算界面。在庭院模块下，退出该结算界面后会自动重新开始关卡。';
+
+  @override
+  String get timeEnergyHelpTipsTitle => '温馨提示';
+
+  @override
+  String get timeEnergyHelpTips =>
+      '在部分分辨率下，时空能量条可能与关卡进度条或创意庭院功能栏重叠，该问题不会影响功能的正常使用，但可能影响关卡的整体观感。\n每使用一颗时空能量豆，可补充相当于能量值上限 5% 的能量。但由于调用这一行为的回忆结算模块与庭院模块冲突，创意庭院中无法使用时空能量豆恢复能量。';
+
+  @override
+  String get eventTitle_NewYearFireCrackerWaveActionProps => '爆竹生成';
+
+  @override
+  String get eventDesc_NewYearFireCrackerWaveActionProps =>
+      '在指定位置生成新春爆竹，并配置其参数';
+
+  @override
+  String get eventTitle_SummerFireworksWaveActionProps => '烟花生成';
+
+  @override
+  String get eventDesc_SummerFireworksWaveActionProps => '在指定位置生成夏日烟火，并配置其参数';
+
+  @override
+  String get springFirecrackersHelpOverview =>
+      '常见于回忆之旅的事件，新春爆竹从天而降，强制生成在指定的格子上。爆竹在受到火焰攻击，或与指定的火系僵尸（如探险家僵尸、功夫火把僵尸、火把武僧僵尸和舞狮僵尸）处于同一格时，会点燃引线，持续一段时间后爆炸，对周围 3×3 区域内的植物、僵尸及障碍物造成伤害。部分冰冻、冰减速和水系效果可以熄灭引线，熄灭后仍可再次点燃。\n爆竹的爆炸伤害也属于火焰攻击，因此可以引爆其 3×3 范围内的其他爆竹，形成连锁爆炸。';
+
+  @override
+  String get summertimeFireworksHelpOverview =>
+      '常见于回忆之旅的事件，夏日烟火从天而降，强制生成在指定的格子上。烟火在受到火焰攻击，或与指定的火系僵尸（如探险家僵尸、功夫火把僵尸、火把武僧僵尸和舞狮僵尸）处于同一格时，会被点燃，持续一段时间后爆炸，对周围 3×3 区域内的植物、僵尸及障碍物造成伤害。部分冰冻、冰减速和水系效果可以熄灭烟火，熄灭后仍可再次点燃。\n烟火的爆炸伤害也属于火焰攻击，因此可以引爆其 3×3 范围内的其他烟火，形成连锁爆炸。';
+
+  @override
+  String get fireworkHelpParametersTitle => '使用说明';
+
+  @override
+  String get fireworkHelpParameters =>
+      '点击空白格子即可放置，同一格可以放置多个物品，并分别配置各自的生命值和爆炸伤害。\n手动编辑时，注意JSON文件中的列数 (Column) 和行数 (Row) 都从1开始计数，如\"Column\": 9代表第9列。';
+
+  @override
+  String get fireworkExplosionDamage => '爆炸伤害 (ExplodeDamageAmount)';
+
+  @override
+  String get continueAdding => '继续添加';
+
+  @override
+  String get timeEnergyTrajectory => '能量轨迹';
+
+  @override
+  String get timeEnergyTrajectoryAssumptions =>
+      '能量曲线以满能量为起点，按每秒自然消耗 1 点能量进行推算，采用游戏内计时。\n游戏会持续检查各事件的触发条件。只要当前能量值处于指定的触发范围内，且上次事件触发后经过的时间已超过其设定的间隔时间，即可触发事件，无需等到能量值降至范围端点。所有事件共用同一间隔计时；当多个事件同时满足触发条件时，优先触发列表中排列靠前的事件。时空能量耗尽时，优先判定关卡失败。\n预览采用不同的触发条件检查频率进行估算。当事件间隔结束的时刻与能量值降至触发范围下限的时刻十分接近时，检查时机的细微差异可能影响事件的触发结果，进而改变后续事件的触发次数和顺序。圆点及剩余间隔时间仅展示其中一种估算结果，实际游戏中的触发情况可能有所不同。\n预览不考虑时空能量豆带来的能量补充及其他额外的能量消耗。';
+
+  @override
+  String get timeEnergyDrainRate => '基础消耗速度：每秒 1 点能量';
+
+  @override
+  String timeEnergyDuration(String seconds) {
+    return '能量耗尽：$seconds秒后';
+  }
+
+  @override
+  String timeEnergyPercentStep(String seconds) {
+    return '每 1% 能量约可维持 $seconds秒';
+  }
+
+  @override
+  String timeEnergyCurrentEnergy(String value, String hud) {
+    return '理论能量：$value；理论显示数字：$hud';
+  }
+
+  @override
+  String timeEnergyElapsed(String seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get timeEnergyTrajectoryEnergy => '理论能量消耗';
+
+  @override
+  String get timeEnergyTrajectoryEvents => '事件生效轨迹';
+
+  @override
+  String timeEnergyTrajectoryWindow(
+    String start,
+    String end,
+    String min,
+    String max,
+  ) {
+    return '可生效时间：$start～$end秒（能量 $min%～$max%，含两端）';
+  }
+
+  @override
+  String timeEnergyTrajectoryCooldown(String seconds) {
+    return '触发间隔：$seconds秒';
+  }
+
+  @override
+  String timeEnergyTrajectoryFires(int count) {
+    return '预估触发 $count 次';
+  }
+
+  @override
+  String get timeEnergyTrajectoryNoFires => '预估触发 0 次';
+
+  @override
+  String timeEnergyTrajectoryVariableFires(int min, int max) {
+    return '预估触发 $min～$max 次';
+  }
+
+  @override
+  String timeEnergyTrajectoryExampleTimes(String times) {
+    return '预估触发时刻：$times';
+  }
+
+  @override
+  String get timeEnergyTrajectoryZeroCooldown =>
+      '存在间隔为 0 的事件，触发次数取决于游戏帧率；此处仅显示可生效区间。';
+
+  @override
+  String get timeEnergyTrajectoryInvalid => '存在未知事件或无效参数；此处仅显示有效区间，不预测触发时刻。';
+
+  @override
+  String get timeEnergyTrajectoryTruncated => '已达到预览计算上限，后续触发结果未计算；此处仅显示可生效区间。';
+
+  @override
+  String get timeEnergyTrajectoryReady => '触发间隔已结束';
+
+  @override
+  String timeEnergyTrajectoryCooling(String seconds) {
+    return '触发间隔剩余：$seconds秒';
+  }
+
+  @override
+  String get timeEnergyTrajectoryDepleted => '能量耗尽，关卡失败';
+
+  @override
+  String get timeEnergyTrajectoryCursorHint => '拖动滑块查看不同时刻的能量和触发间隔。';
+
+  @override
+  String get timeEnergyTrajectoryLegend =>
+      '色带表示自然耗能下的可触发范围，圆点表示其中一种估算结果的触发时间，竖线表示当前查看的时间。圆点与剩余间隔对应同一种估算结果。';
+
+  @override
+  String get timeEnergyTrajectoryInvalidMaximum => '请先设置大于 0 的能量值上限。';
+
+  @override
+  String get viewTimeEnergyTrajectory => '查看能量轨迹';
+
+  @override
+  String get timeEnergyTrajectoryHelpTitle => '能量轨迹分区说明';
+
+  @override
+  String get timeEnergyTrajectoryAssumptionsTitle => '计算方式';
+
+  @override
+  String get timeEnergyTrajectoryLegendTitle => '图例说明';
+
+  @override
+  String get removeModuleRelatedTitle => '删除模块及关联数据？';
+
+  @override
+  String get removeModuleRelatedConfirm =>
+      '此模块还关联以下本地对象。是否一并删除？这些数据删除后无法恢复，其他对象仍在引用的共享数据会保留。';
+
+  @override
+  String get removeModuleOnly => '仅删除模块';
+
+  @override
+  String get removeModuleAndRelated => '一并删除';
+
+  @override
+  String get moduleTitle_CannonMinigameProperties => '加农炮之战';
+
+  @override
+  String get moduleDesc_CannonMinigameProperties => '炮轰沿特殊路径移动的僵尸，达到目标分数';
+
+  @override
+  String get moduleTitle_PirateCannonTutorialProperties => '加农炮之战教程';
+
+  @override
+  String get moduleDesc_PirateCannonTutorialProperties =>
+      '在关卡开始前展示加农炮之战小游戏的基础玩法';
+
+  @override
+  String get cannonHelpOverview =>
+      '海盗港湾的专属小游戏。玩家需要根据场上僵尸的密集程度，点击相应行的椰子加农炮进行轰击。击杀僵尸会获得分数，达到目标分数且屏幕内没有僵尸后游戏胜利。';
+
+  @override
+  String get cannonHelpKillsTitle => '击杀配置';
+
+  @override
+  String get cannonHelpKills =>
+      '可以设置单次击杀一定数量的僵尸造成的分数增幅效果、击杀音效、击杀字幕的颜色和内容。注意这里的分数跟积分模块下杀死僵尸获得的分数不是一种，是分开计算的，不会计入获取积分挑战。\n分数会在过关时折算为硬币，可以设置硬币奖励的最低金额和最高金额，不过在庭院模块下捡拾这些硬币不会生效。';
+
+  @override
+  String get cannonHelpPlantsTitle => '植物行为';
+
+  @override
+  String get cannonHelpPlants =>
+      '模块会强制在第二列指定的行生成椰子加农炮，但会被预置植物和坑道等特殊地形覆盖，设置时请注意。其他植物击杀的僵尸也会产生分数。';
+
+  @override
+  String get cannonHelpZombiesTitle => '僵尸行为';
+
+  @override
+  String get cannonHelpZombies =>
+      '本模块下僵尸会按照预定的路线进入场地，盘旋一定时间后自动飞离场外，不会食脑，因此关卡不需要「失败判定」模块。\n路线由僵尸生成时所在的行决定，最多五条，每条对应一行。在“海底世界-海底两万里”或“海底世界-亚特兰蒂斯”等海底世界外观的六行地图中，设置在第六行的僵尸会从第一行出现。\n路线终点不必位于场地边缘。僵尸到达终点后，会沿路径最后一段的方向继续直线移动。\n任何脱离预定路线的僵尸生成行为，如地底出怪、僵尸召唤僵尸等，都会继续遵循预定线路从场外进入。\n僵尸的移动速度会从基础移动速度 (BaseMovementRate) 平滑过渡至终点移动速度 (SlowdownMovementRate)，不会受到减速、冰冻、击退等状态的影响。当僵尸前后沿路线的间隔距离 (BufferDistance) 过近时，后面的目标会停下来等待前面的目标拉开距离。\n场内的僵尸可以正常使用与移动路径不相关的技能，并与植物和障碍物产生交互，不过部分行为可能造成关卡闪退，如被滚石陷阱击飞等脱离预定线路的离场行为，设置时请注意。';
+
+  @override
+  String get cannonHelpTipsTitle => '温馨提示';
+
+  @override
+  String get cannonHelpTips =>
+      '使用此模块后，关卡中无法使用铲子和金手指，且会默认隐藏阳光槽、能量豆槽。\n使用此模块的关卡无需添加「转场动画」模块，但添加后也不影响正常运行。\n在当前版本中，此模块与「波次生成器」「机甲僵王战」「非机甲僵王战」等模块不兼容，同时使用可能导致关卡失败甚至闪退，请谨慎配置。';
+
+  @override
+  String get cannonTutorialHelpOverview =>
+      '加农炮之战小游戏的专用开场模块，用于展示戴夫对话、椰子加农炮试射教学以及正式开战前的提示，必须与「加农炮之战」模块共同使用。';
+
+  @override
+  String get cannonTutorialHelpFlowTitle => '教学流程';
+
+  @override
+  String get cannonTutorialHelpFlow =>
+      '模块会在第3行第2列生成一门椰子加农炮，并在第3行生成一只海鸥僵尸。教学期间，只要场上有任意一只僵尸被消灭，即视为完成试射教学。因此，若其他模块在此期间生成或消灭僵尸，可能会干扰正常的教学流程。试射教学结束后，场上的所有植物（包括预置植物）都会被清除，随后正式开始关卡。';
+
+  @override
+  String get cannonTutorialHelpTipsTitle => '使用提示';
+
+  @override
+  String get cannonTutorialHelpTips =>
+      '本模块应作为关卡中唯一的开场模块使用，避免同时添加「转场动画」等其他开场模块，否则可能导致关卡闪退。';
+
+  @override
+  String get cannonBaseMovementRate => '基础移动速度';
+
+  @override
+  String get cannonSlowdownMovementRate => '终点移动速度';
+
+  @override
+  String get cannonBufferDistance => '路线间隔距离';
+
+  @override
+  String get cannonBaseZombieKillScore => '基础击杀分数';
+
+  @override
+  String get cannonMinScore => '目标分数';
+
+  @override
+  String get cannonMinRewardGold => '最低硬币奖励';
+
+  @override
+  String get cannonMaxRewardGold => '最高硬币奖励';
+
+  @override
+  String get cannonLanes => '僵尸移动路线';
+
+  @override
+  String cannonLane(int index) {
+    return '第$index行路线';
+  }
+
+  @override
+  String get cannonLaneGridHint =>
+      '点击空白处添加路径点，点击已有路径点可进行删除操作，拖动 = 可调整路径点顺序。通过增加路径点，可以更精细地控制僵尸的行动路线。';
+
+  @override
+  String get cannonAddLane => '添加路线';
+
+  @override
+  String get cannonAddPoint => '添加路径点';
+
+  @override
+  String cannonPoint(int index) {
+    return '路径点 $index';
+  }
+
+  @override
+  String get cannonRowHasCannon => '生成椰子加农炮的行';
+
+  @override
+  String get cannonComboBrackets => '击杀配置';
+
+  @override
+  String get cannonAddCombo => '添加击杀配置';
+
+  @override
+  String get cannonZombiesKilled => '单次击杀数量';
+
+  @override
+  String get cannonScoreMultiplier => '分数倍率';
+
+  @override
+  String get cannonAudioCue => '击杀音效';
+
+  @override
+  String get cannonMessageColor => '击杀字幕颜色';
+
+  @override
+  String get cannonExclamations => '击杀字幕';
+
+  @override
+  String get cannonAddExclamation => '添加字幕';
+
+  @override
+  String get cannonNoChineseInput => '不支持输入中文';
+
+  @override
+  String get cannonShowTutorial => '展示教程';
+
+  @override
+  String get cannonColorPreview => '字幕预览';
+
+  @override
+  String get cannonWaveGeneratorWarningTitle => '模块兼容性提示';
+
+  @override
+  String get cannonWaveGeneratorWarning =>
+      '「加农炮之战」与「波次生成器」不兼容，同时使用可能导致关卡提前结算，并因分数不足而失败。';
+
+  @override
+  String get cannonTutorialIntroWarningTitle => '模块逻辑冲突';
+
+  @override
+  String get cannonTutorialIntroWarning =>
+      '「加农炮之战教程」应作为关卡中唯一的转场模块使用，与「转场动画」等其他转场模块同时使用可能导致关卡闪退。';
+
+  @override
+  String get cannonColorAlpha => '不透明度';
+
+  @override
+  String get cannonColorRed => '红色';
+
+  @override
+  String get cannonColorGreen => '绿色';
+
+  @override
+  String get cannonColorBlue => '蓝色';
+
+  @override
+  String get cannonPlayfield => '可种植草坪（场内区域）';
+
+  @override
+  String get cannonChooseColor => '取色器';
+
+  @override
+  String get cannonExclamationAlreadyAdded => '此字幕已添加';
+
+  @override
+  String get cannonDeletePoint => '删除路径点';
+
+  @override
+  String get cannonDeleteCombo => '删除击杀配置';
+
+  @override
+  String get cannonChineseExclamationWarning =>
+      '检测到击杀字幕中含有中文。游戏在触发这些击杀字幕时会闪退，请改用不含中文的文本或选择预设字幕。';
+
+  @override
+  String get cannonEmptyExclamationWarning =>
+      '检测到击杀配置未设置任何击杀字幕。游戏在触发该配置的击杀字幕时会闪退，请至少添加一条字幕。';
+
+  @override
+  String get cannonMechBossWarning => '「加农炮之战」与「机甲僵王战」不兼容，同时使用会导致关卡无法结算，甚至闪退。';
+
+  @override
+  String get cannonNonMechBossWarning => '「加农炮之战」与「非机甲僵王战」不兼容，同时使用会导致关卡闪退。';
+
+  @override
+  String get localObjectWaveContainer => '波次容器';
+
+  @override
+  String get localObjectMoldLayout => '霉菌布局';
+
+  @override
+  String get localObjectGladiatorConfig => '角斗行全局配置';
+
+  @override
+  String get oakTrainNonMechBossWarning => '「百步穿僵」与「非机甲僵王战」不兼容，同时使用会导致关卡闪退。';
+
+  @override
+  String get seeingStarsMissingWaveContainerTitle => '缺少波次容器';
+
+  @override
+  String get seeingStarsMissingWaveContainerWarning =>
+      '看星星模块依赖波次容器才能正常运行。请先添加「波次管理器」或「递进出怪」模块，并创建波次容器。';
+
+  @override
+  String get seeingStarsLoopOutOfRangeTitle => '循环波次超出范围';
+
+  @override
+  String get seeingStarsLoopOutOfRangeWarning =>
+      '看星星模块中设置的循环波次超出了当前关卡的总波次范围，可能导致关卡闪退。请增加关卡的总波次数，或调整循环波次的设置。';
+
+  @override
+  String get qigongMissingArmrackTitle => '缺少兵器架资源';
+
+  @override
+  String get qigongMissingArmrackWarning =>
+      '气功教主会事先在场地上放置兵器架。当前关卡缺少兵器架所需的 KONGFU_ARMRACK 资源组，请通过自定义地图补充该资源组，或在关卡中添加「兵器架」模块，否则会导致关卡闪退。';
+
+  @override
+  String get wizardCauldronAdd => '添加坩埚';
+
+  @override
+  String get firecrackerAdd => '添加爆竹';
+
+  @override
+  String get fireworkAdd => '添加烟花';
+
+  @override
+  String get pickupCollectableTutorialMultipleWarningTitle => '模块兼容性提示';
+
+  @override
+  String get pickupCollectableTutorialMultipleWarning =>
+      '多个捡取教程模块会共用提示框和暂停状态。若同时触发，可能出现提示内容相互覆盖，或由先完成的模块提前解除游戏暂停的情况。建议合理安排出怪时机，避免多个教程同时触发。';
+
+  @override
+  String get cannonChineseExclamationWarningTitle => '击杀字幕包含中文';
+
+  @override
+  String get cannonEmptyExclamationWarningTitle => '缺少击杀字幕';
+
+  @override
+  String get warningStageSwitchedTo5RowsTitle => '场地行数不匹配';
+
+  @override
+  String get gridOverrideWaveSpawnUnsupportedTitle => '不支持按波次生成';
+
+  @override
+  String get spawnGravestonesCrashProneItemsTitle => '障碍物生成方式不兼容';
+
+  @override
+  String get airdropZombieReplaceTitle => '替换未收录僵尸';
+
+  @override
+  String get magicMirrorUseStyles => '指定魔镜外观';
+
+  @override
+  String get magicMirrorStylesScope => '关闭时，魔镜使用默认外观，不镶嵌宝石';
+
+  @override
+  String get magicMirrorInvalidData => '无法读取魔镜配置。原始数据已保留，请检查 JSON 数据结构后再编辑。';
+
+  @override
+  String get placementDragging => '拖动中';
 }

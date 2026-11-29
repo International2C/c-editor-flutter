@@ -27,6 +27,7 @@ class CamelMinigamePropertiesData extends PvzModel {
   int minSpawnXStart;
   bool showTutorial;
 
+  // Imported omissions follow the native constructor, not the editor template.
   factory CamelMinigamePropertiesData.fromJson(Map<String, dynamic> json) {
     return CamelMinigamePropertiesData(
       additionalXBufferBetweenChains:
@@ -36,13 +37,14 @@ class CamelMinigamePropertiesData extends PvzModel {
       cardMatchTime: (json['CardMatchTime'] as num?)?.toDouble() ?? 0,
       cardMatchingTime: (json['CardMatchingTime'] as num?)?.toDouble() ?? 0.5,
       cardNoMatchTime: (json['CardNoMatchTime'] as num?)?.toDouble() ?? 1.5,
-      cardTypesUsed: json['CardTypesUsed'] as int? ?? 3,
+      cardTypesUsed: json['CardTypesUsed'] as int? ?? 4,
       initialTutorialZombieRiseDelay:
           (json['InitialTutorialZombieRiseDelay'] as num?)?.toDouble() ?? 2,
       maxSpawnX: json['MaxSpawnX'] as int? ?? 600,
-      minSpawnXEnd: json['MinSpawnXEnd'] as int? ?? 500,
-      minSpawnXStart: json['MinSpawnXStart'] as int? ?? 550,
-      showTutorial: json['ShowTutorial'] as bool? ?? true,
+      minSpawnXEnd: json['MinSpawnXEnd'] as int? ?? 200,
+      minSpawnXStart: json['MinSpawnXStart'] as int? ?? 500,
+      // New editor templates opt in explicitly; native imports default to off.
+      showTutorial: json['ShowTutorial'] as bool? ?? false,
     );
   }
 

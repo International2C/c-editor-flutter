@@ -854,33 +854,37 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
             ),
             const SizedBox(height: 12),
             Card(
-              child: SwitchListTile(
-                title: Text(
-                  l10n?.disablePeavine ?? 'Disable peavine',
-                  style: theme.textTheme.bodyMedium,
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  title: Text(
+                    l10n?.disablePeavine ?? 'Disable peavine',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  value: def.disablePeavine ?? false,
+                  onChanged: (v) {
+                    setState(() {
+                      def.disablePeavine = v;
+                      _sync();
+                    });
+                  },
                 ),
-                value: def.disablePeavine ?? false,
-                onChanged: (v) {
-                  setState(() {
-                    def.disablePeavine = v;
-                    _sync();
-                  });
-                },
               ),
             ),
             Card(
-              child: SwitchListTile(
-                title: Text(
-                  l10n?.disableArtifact ?? 'Disable artifact',
-                  style: theme.textTheme.bodyMedium,
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  title: Text(
+                    l10n?.disableArtifact ?? 'Disable artifact',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  value: def.isArtifactDisabled ?? false,
+                  onChanged: (v) {
+                    setState(() {
+                      def.isArtifactDisabled = v;
+                      _sync();
+                    });
+                  },
                 ),
-                value: def.isArtifactDisabled ?? false,
-                onChanged: (v) {
-                  setState(() {
-                    def.isArtifactDisabled = v;
-                    _sync();
-                  });
-                },
               ),
             ),
           ],

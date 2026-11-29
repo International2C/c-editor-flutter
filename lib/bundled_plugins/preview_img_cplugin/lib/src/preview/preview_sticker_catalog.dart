@@ -21,6 +21,7 @@ import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/data/repository/zombie_properties_repository.dart';
 import 'package:c_editor/data/rtid_parser.dart';
 import 'package:c_editor/data/speed_up_tile_catalog.dart';
+import 'package:c_editor/data/time_energy_module_data.dart';
 import 'package:c_editor/data/zombie_discovery.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
@@ -52,6 +53,7 @@ const kPreviewModeStickerLabels = <String, String>{
   'Mode_MemoryLaneS30': 'previewStickerNameModeMemoryLaneS30',
   'Mode_MemoryLaneS31': 'previewStickerNameModeMemoryLaneS31',
   'Mode_MemoryLaneS32': 'previewStickerNameModeMemoryLaneS32',
+  'Mode_MemoryLaneS33': 'previewStickerNameModeMemoryLaneS33',
   'Mode_NewPvP': 'previewStickerNameModeNewPvP',
   'Mode_PennysPursuit': 'previewStickerNameModePennysPursuit',
   'Mode_PinataParty': 'previewStickerNameModePinataParty',
@@ -743,6 +745,23 @@ Iterable<PreviewSticker> _supplementalStickers() sync* {
       tag: 'others',
       nameResolver: (context) => entry.value(AppLocalizations.of(context)!),
       searchTerms: [entry.key],
+    );
+  }
+  // Use the same event order and translations as the Spacetime Energy editor.
+  for (final type in timeEnergyTriggerTypes) {
+    yield PreviewSticker(
+      assetPath: 'assets/images/others/timeenergy_$type.webp',
+      tag: 'others',
+      nameResolver: (context) {
+        final l10n = AppLocalizations.of(context)!;
+        return switch (type) {
+          'wormhole' => l10n.timeEnergyTriggerWormhole,
+          'portal' => l10n.timeEnergyTriggerPortal,
+          'blackhole' => l10n.timeEnergyTriggerBlackhole,
+          _ => l10n.timeEnergyUnknownTrigger,
+        };
+      },
+      searchTerms: ['timeenergy_$type', 'TimeEnergy', type],
     );
   }
   const resources = <String, String>{

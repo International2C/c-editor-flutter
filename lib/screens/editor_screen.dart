@@ -10,6 +10,7 @@ import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/data/level_module_order_utils.dart';
 import 'package:c_editor/data/interface_menu_config.dart';
 import 'package:c_editor/data/cowboy_minigame_utils.dart';
+import 'package:c_editor/data/cannon_module_utils.dart';
 import 'package:c_editor/data/zomboss_eighties_speaker_presets.dart';
 import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/module_open_hint.dart';
@@ -42,6 +43,8 @@ import 'package:c_editor/screens/editor/modules/moon_expert_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/statue_maze_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/camel_minigame_screen.dart';
 import 'package:c_editor/screens/editor/modules/oak_train_screen.dart';
+import 'package:c_editor/screens/editor/modules/cannon_minigame_screen.dart';
+import 'package:c_editor/screens/editor/modules/pirate_cannon_tutorial_screen.dart';
 import 'package:c_editor/screens/editor/modules/rift_theme_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/bowling_minigame_screen.dart';
 import 'package:c_editor/screens/editor/modules/death_hole_module_screen.dart';
@@ -60,7 +63,9 @@ import 'package:c_editor/screens/editor/modules/lunar_mine_vein_module_screen.da
 import 'package:c_editor/screens/editor/modules/radiation_meteor_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/gladiator_row_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/witch_module_properties_screen.dart';
-import 'package:c_editor/data/final_stage_time_limited_module_utils.dart';
+import 'package:c_editor/screens/editor/modules/time_energy_module_screen.dart';
+import 'package:c_editor/screens/editor/events/firework_event_screen.dart';
+import 'package:c_editor/data/firework_event_data.dart';
 import 'package:c_editor/screens/editor/modules/starting_plantfood_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/tide_properties_screen.dart';
 import 'package:c_editor/screens/editor/modules/zombie_move_fast_module_screen.dart';
@@ -949,42 +954,18 @@ class _EditorScreenState extends State<EditorScreen> {
     _ec.recalculateTabs();
   }
 
-  void _handleRemoveModule(String rtid) {
+  void _handleRemoveModule(String rtid, {bool removeRelated = false}) {
     final def = _ec.state.parsedData?.levelDef;
     if (def == null) return;
-
-    final info = RtidParser.parse(rtid);
-    String? moldLocations;
-    if (info != null && info.source == 'CurrentLevel') {
-      final moduleObject = _ec.state.levelFile!.objects.firstWhereOrNull(
-        (object) => object.aliases?.contains(info.alias) == true,
-      );
-      if (moduleObject?.objClass == MoldColonyModuleUtils.moduleObjClass &&
-          moduleObject?.objData is Map) {
-        moldLocations = MoldColonyChallengePropsData.fromJson(
-          Map<String, dynamic>.from(moduleObject!.objData as Map),
-        ).locations;
-      }
-    }
 
     final removedModule = ModuleInstanceUtils.removeModule(
       levelFile: _ec.state.levelFile!,
       levelDef: def,
       rtid: rtid,
+      removeRelated: removeRelated,
     );
     if (removedModule?.objClass == CowboyMinigameUtils.moduleObjClass) {
       CowboyMinigameUtils.removeManualPacketSpawning(_ec.state.levelFile!);
-    }
-    if (moldLocations != null) {
-      MoldColonyModuleUtils.removeUnreferencedLayout(
-        levelFile: _ec.state.levelFile!,
-        locations: moldLocations,
-      );
-    }
-    if (info?.alias == FinalStageTimeLimitedModuleUtils.alias) {
-      _ec.state.levelFile!.objects.removeWhere(
-        (o) => o.objClass == FinalStageTimeLimitedModuleUtils.objClass,
-      );
     }
 
     _markDirty();
@@ -1684,6 +1665,25 @@ class _EditorScreenState extends State<EditorScreen> {
       return;
     }
 
+    if (objClass == 'NewYearFireCrackerWaveActionProps' ||
+        objClass == 'SummerFireworksWaveActionProps') {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => FireworkEventScreen(
+            rtid: rtid,
+            levelFile: _ec.state.levelFile!,
+            kind: objClass == 'NewYearFireCrackerWaveActionProps'
+                ? FireworkEventKind.springFirecrackers
+                : FireworkEventKind.summertimeFireworks,
+            onChanged: _markDirty,
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
+      );
+      return;
+    }
+
     if (objClass == 'WaveActionZombieTentProps') {
       await Navigator.push(
         context,
@@ -1719,7 +1719,8 @@ class _EditorScreenState extends State<EditorScreen> {
     }
 
     if (objClass == 'MagicMirrorWaveActionProps' ||
-        objClass == 'WaveActionMagicMirrorTeleportationArrayProps') {
+        objClass == 'WaveActionMagicMirrorTeleportationArrayProps' ||
+        objClass == 'WaveActionMagicMirrorTeleportationArrayProps2') {
       await Navigator.push(
         context,
         MaterialPageRoute(
@@ -2472,6 +2473,37 @@ class _EditorScreenState extends State<EditorScreen> {
       );
       return;
     }
+    if (objClass == 'CannonMinigameProperties' ||
+        objClass == 'PirateCannonTutorialProperties') {
+      final levelDef = _ec.state.parsedData?.levelDef;
+      if (levelDef == null) return;
+      final editableRtid = CannonModuleUtils.ensureEditableReference(
+        levelFile: _ec.state.levelFile!,
+        levelDef: levelDef,
+        rtid: rtid,
+      );
+      if (editableRtid == null) return;
+      if (editableRtid != rtid) _markDirty();
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => objClass == 'CannonMinigameProperties'
+              ? CannonMinigameScreen(
+                  rtid: editableRtid,
+                  levelFile: _ec.state.levelFile!,
+                  onChanged: _markDirty,
+                  onBack: () => Navigator.pop(context),
+                )
+              : PirateCannonTutorialScreen(
+                  rtid: editableRtid,
+                  levelFile: _ec.state.levelFile!,
+                  onChanged: _markDirty,
+                  onBack: () => Navigator.pop(context),
+                ),
+        ),
+      );
+      return;
+    }
     if (objClass == 'OakTrainProperties') {
       Navigator.push(
         context,
@@ -2859,6 +2891,22 @@ class _EditorScreenState extends State<EditorScreen> {
       }
 
       openLifeSupport(rtid);
+      return;
+    }
+    if (objClass == 'TimeEnergyModuleProperties' &&
+        _ec.state.parsedData?.levelDef != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TimeEnergyModuleScreen(
+            rtid: rtid,
+            levelFile: _ec.state.levelFile!,
+            levelDef: _ec.state.parsedData!.levelDef!,
+            onChanged: _markDirty,
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
+      );
       return;
     }
     if (objClass == 'WitchModuleProperties' &&
@@ -4092,6 +4140,13 @@ class _EditorScreenState extends State<EditorScreen> {
                                                 _handleEditBasicInfo,
                                             onEditModule: _handleEditModule,
                                             onRemoveModule: _handleRemoveModule,
+                                            onRemoveModuleWithRelated:
+                                                (rtid, removeRelated) =>
+                                                    _handleRemoveModule(
+                                                      rtid,
+                                                      removeRelated:
+                                                          removeRelated,
+                                                    ),
                                             onReorderModules:
                                                 _handleReorderModules,
                                             onNavigateToAddModule:

@@ -323,6 +323,17 @@ abstract final class StageCatalogRepository {
       if (name != 0) return name;
       return a.imagePrefix.compareTo(b.imagePrefix);
     });
+    final roman = out.indexWhere(
+      (o) => o.nameKey == 'stage_UnchartedRomaStage',
+    );
+    if (roman >= 0 &&
+        out.any((o) => o.nameKey == 'stage_UnchartedMausoleum2Stage')) {
+      final option = out.removeAt(roman);
+      final mausoleum = out.indexWhere(
+        (o) => o.nameKey == 'stage_UnchartedMausoleum2Stage',
+      );
+      out.insert(mausoleum + 1, option);
+    }
     return out;
   }
 

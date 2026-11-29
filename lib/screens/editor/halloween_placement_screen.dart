@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/l10n/resource_names.dart';
@@ -6,6 +8,7 @@ import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/placement_item_header.dart';
 
 class HalloweenPlacementScreen extends StatefulWidget {
   const HalloweenPlacementScreen({
@@ -30,12 +33,26 @@ class _HalloweenPlacementState extends State<HalloweenPlacementScreen> {
   late String alias;
   int selectedX = 0;
   int selectedY = 0;
-  int get selected => positions.indexWhere(
-    (p) => p['GridX'] == selectedX && p['GridY'] == selectedY,
-  );
+  String get columnKey => widget.cauldron ? 'GridX' : 'mX';
+  String get rowKey => widget.cauldron ? 'GridY' : 'mY';
   String get listKey =>
       widget.cauldron ? 'InitialGridItemWizardCrucibles' : 'SpawnPositionsPool';
   List<dynamic> get positions => data[listKey] as List;
+  Iterable<Map> get selectedPositions => positions.whereType<Map>().where(
+    (p) => p[columnKey] == selectedX && p[rowKey] == selectedY,
+  );
+
+  Iterable<Map> get outsidePositions {
+    final (rows, cols) = LevelParser.getGridDimensionsFromFile(
+      widget.levelFile,
+    );
+    return positions.whereType<Map>().where((p) {
+      final x = (p[columnKey] as num?)?.toInt() ?? 0;
+      final y = (p[rowKey] as num?)?.toInt() ?? 0;
+      return x < 0 || y < 0 || x >= cols || y >= rows;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -69,6 +86,46 @@ class _HalloweenPlacementState extends State<HalloweenPlacementScreen> {
     widget.onChanged();
     setState(() {});
   }
+
+  void copyPosition(Map item) {
+    if (!positions.contains(item)) return;
+    positions.add(jsonDecode(jsonEncode(item)));
+    sync();
+  }
+
+  void movePosition(Object raw, int x, int y) {
+    if (raw is! Map || !positions.contains(raw)) return;
+    if (raw[columnKey] == x && raw[rowKey] == y) return;
+    raw[columnKey] = x;
+    raw[rowKey] = y;
+    selectedX = x;
+    selectedY = y;
+    sync();
+  }
+
+  Widget dragPosition(Map? item, Widget child) => item == null
+      ? child
+      : PlacementDraggable(
+          key: ObjectKey(item),
+          scope: this,
+          item: item,
+          feedback: GridItemIcon(
+            typeName: widget.cauldron ? 'wizard_crucible' : 'pumpkin_scarecrow',
+            size: 48,
+            fit: BoxFit.contain,
+            borderRadius: 0,
+          ),
+          child: child,
+        );
+
+  Widget positionCell(Map? item, int x, int y, Widget child) =>
+      PlacementDropTarget(
+        scope: this,
+        column: x,
+        row: y,
+        onMove: movePosition,
+        child: dragPosition(item, child),
+      );
 
   Widget number(Map target, String key, String label) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -131,12 +188,12 @@ class _HalloweenPlacementState extends State<HalloweenPlacementScreen> {
   );
 
   void editCell(int x, int y) {
+    selectedX = x;
+    selectedY = y;
     if (widget.cauldron) {
       final index = positions.indexWhere(
         (p) => p['GridX'] == x && p['GridY'] == y,
       );
-      selectedX = x;
-      selectedY = y;
       if (index >= 0) {
         setState(() {});
         return;
@@ -146,7 +203,8 @@ class _HalloweenPlacementState extends State<HalloweenPlacementScreen> {
     } else {
       final index = positions.indexWhere((p) => p['mX'] == x && p['mY'] == y);
       if (index >= 0) {
-        positions.removeWhere((p) => p['mX'] == x && p['mY'] == y);
+        // Keep tap-to-toggle, removing only the item shown in a stacked cell.
+        positions.removeAt(index);
       } else {
         positions.add({'mX': x, 'mY': y});
       }
@@ -154,9 +212,13 @@ class _HalloweenPlacementState extends State<HalloweenPlacementScreen> {
     sync();
   }
 
-  Future<void> confirmRemoveCauldron() async {
-    if (selected < 0) return;
-    final target = positions[selected];
+  void addCauldron() {
+    positions.add(newCauldron(selectedX, selectedY));
+    sync();
+  }
+
+  Future<void> confirmRemoveCauldron(Map target) async {
+    if (!positions.contains(target)) return;
     final l = AppLocalizations.of(context)!;
     final name = ResourceNames.lookupOrFallback(
       context,
@@ -231,61 +293,79 @@ class _HalloweenPlacementState extends State<HalloweenPlacementScreen> {
                 (y) => Expanded(
                   child: Row(
                     children: List.generate(cols, (x) {
-                      final matches = positions.asMap().entries.where(
-                        (e) =>
-                            e.value[widget.cauldron ? 'GridX' : 'mX'] == x &&
-                            e.value[widget.cauldron ? 'GridY' : 'mY'] == y,
-                      );
+                      final matches = positions
+                          .whereType<Map>()
+                          .where(
+                            (item) => item[columnKey] == x && item[rowKey] == y,
+                          )
+                          .toList();
                       final highlighted = widget.cauldron
                           ? x == selectedX && y == selectedY
                           : matches.isNotEmpty;
                       return Expanded(
-                        child: InkWell(
-                          key: ValueKey('placementCell_${x}_$y'),
-                          onTap: () => editCell(x, y),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: widget.cauldron && highlighted
-                                    ? theme.colorScheme.primary
-                                    : borderColor.withValues(alpha: .5),
-                                width: widget.cauldron && highlighted
-                                    ? 1.5
-                                    : .5,
+                        child: positionCell(
+                          matches.isEmpty ? null : matches.first,
+                          x,
+                          y,
+                          InkWell(
+                            key: ValueKey('placementCell_${x}_$y'),
+                            onTap: () => editCell(x, y),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: widget.cauldron && highlighted
+                                      ? theme.colorScheme.primary
+                                      : borderColor.withValues(alpha: .5),
+                                  width: widget.cauldron && highlighted
+                                      ? 1.5
+                                      : .5,
+                                ),
+                                color: highlighted
+                                    ? widget.cauldron
+                                          ? theme.colorScheme.primary
+                                                .withValues(alpha: .3)
+                                          : const Color(0xFF2E7D32)
+                                    : null,
                               ),
-                              color: highlighted
-                                  ? widget.cauldron
-                                        ? theme.colorScheme.primary.withValues(
-                                            alpha: .3,
-                                          )
-                                        : const Color(0xFF2E7D32)
-                                  : null,
+                              alignment: Alignment.center,
+                              child: matches.isEmpty
+                                  ? null
+                                  : LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        final cellSize = constraints.maxWidth;
+                                        final icon = widget.cauldron
+                                            ? Padding(
+                                                padding: const EdgeInsets.all(
+                                                  2,
+                                                ),
+                                                child: GridItemIcon(
+                                                  typeName: 'wizard_crucible',
+                                                  size: cellSize,
+                                                  fit: BoxFit.contain,
+                                                ),
+                                              )
+                                            : Icon(
+                                                Icons.check,
+                                                color: Colors.white,
+                                                size: (cellSize * .85).clamp(
+                                                  16,
+                                                  56,
+                                                ),
+                                              );
+                                        return Stack(
+                                          alignment: Alignment.center,
+                                          children: [
+                                            icon,
+                                            if (matches.length > 1)
+                                              GridCellCountBadge(
+                                                label: '+${matches.length - 1}',
+                                                cellWidth: cellSize,
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    ),
                             ),
-                            alignment: Alignment.center,
-                            child: matches.isEmpty
-                                ? null
-                                : LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      final cellSize = constraints.maxWidth;
-                                      return widget.cauldron
-                                          ? Padding(
-                                              padding: const EdgeInsets.all(2),
-                                              child: GridItemIcon(
-                                                typeName: 'wizard_crucible',
-                                                size: cellSize,
-                                                fit: BoxFit.contain,
-                                              ),
-                                            )
-                                          : Icon(
-                                              Icons.check,
-                                              color: Colors.white,
-                                              size: (cellSize * .85).clamp(
-                                                16,
-                                                56,
-                                              ),
-                                            );
-                                    },
-                                  ),
                           ),
                         ),
                       );
@@ -300,36 +380,91 @@ class _HalloweenPlacementState extends State<HalloweenPlacementScreen> {
     );
   }
 
-  Widget identity(String type, {VoidCallback? onDelete}) => Row(
-    children: [
-      GridItemIcon(typeName: type, size: 48, fit: BoxFit.contain),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              ResourceNames.lookupOrFallback(context, 'griditem_$type', type),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            Text(type, style: Theme.of(context).textTheme.bodySmall),
-          ],
+  Widget identity(
+    String type, {
+    VoidCallback? onCopy,
+    VoidCallback? onDelete,
+  }) => PlacementItemHeader(
+    icon: GridItemIcon(typeName: type, size: 48, fit: BoxFit.contain),
+    title: ResourceNames.lookupOrFallback(context, 'griditem_$type', type),
+    subtitle: type,
+    onCopy: onCopy,
+    onDelete: onDelete,
+    deleteKey: const ValueKey('deleteSelectedWizardCauldron'),
+  );
+
+  Widget cauldronCard(Map item, {bool showPosition = false}) => dragPosition(
+    item,
+    card([
+      identity(
+        'wizard_crucible',
+        onCopy: () => copyPosition(item),
+        onDelete: () => confirmRemoveCauldron(item),
+      ),
+      if (showPosition) Text('R${item[rowKey] + 1} : C${item[columnKey] + 1}'),
+      const SizedBox(height: 12),
+      number(
+        item,
+        'CrucibleHitpoints',
+        AppLocalizations.of(context)!.wizardCauldronHitpoints,
+      ),
+      number(
+        item,
+        'BoilingDuration',
+        AppLocalizations.of(context)!.wizardCauldronBoilingDuration,
+      ),
+      number(
+        item,
+        'ExplodeDamageAmount',
+        AppLocalizations.of(context)!.wizardCauldronExplosionDamage,
+      ),
+      number(
+        item,
+        'VenomDamageAmountPerSecond',
+        AppLocalizations.of(context)!.wizardCauldronVenomDamagePerSecond,
+      ),
+      number(
+        item,
+        'VenomExistDuration',
+        AppLocalizations.of(context)!.wizardCauldronVenomDuration,
+      ),
+    ]),
+  );
+
+  Widget spawnPositionCard(Map item) => dragPosition(
+    item,
+    Card(
+      child: SizedBox(
+        width: EditorItemCardLayout.cardWidth(context),
+        child: EditorItemCardBody(
+          icon: const GridItemIcon(typeName: 'pumpkin_scarecrow', size: 64),
+          onCopy: () => copyPosition(item),
+          onDelete: () {
+            positions.remove(item);
+            sync();
+          },
+          deleteTooltip: AppLocalizations.of(context)!.delete,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: Text('R${item[rowKey] + 1} : C${item[columnKey] + 1}'),
+              ),
+            ],
+          ),
         ),
       ),
-      if (onDelete != null)
-        IconButton(
-          key: const ValueKey('deleteSelectedWizardCauldron'),
-          tooltip: AppLocalizations.of(context)!.delete,
-          icon: const Icon(Icons.delete_outline),
-          onPressed: onDelete,
-        ),
-    ],
+    ),
   );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final outsideItems = outsidePositions
+        .where((item) => !selectedPositions.contains(item))
+        .toList();
     final title = widget.cauldron
         ? l.moduleTitle_InitialGridItemWizardCrucibleProps
         : l.eventTitle_SpawnPumpkinScarecrowWaveActionProps;
@@ -381,122 +516,126 @@ class _HalloweenPlacementState extends State<HalloweenPlacementScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.cauldron)
-              ModuleAliasInputField(
-                rtid: widget.rtid,
-                alias: alias,
-                levelFile: widget.levelFile,
-                onAliasChanged: rename,
-              )
-            else
-              EditorAliasInputField(
-                alias: alias,
-                levelFile: widget.levelFile,
-                onAliasChanged: rename,
-              ),
-            const SizedBox(height: 16),
-            if (widget.cauldron) ...[
-              EditorPlacementGridCard(
-                header: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.selectedPosition,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      'R${selectedY + 1} : C${selectedX + 1}',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ],
+      body: PlacementDragScrollArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.cauldron)
+                ModuleAliasInputField(
+                  rtid: widget.rtid,
+                  alias: alias,
+                  levelFile: widget.levelFile,
+                  onAliasChanged: rename,
+                )
+              else
+                EditorAliasInputField(
+                  alias: alias,
+                  levelFile: widget.levelFile,
+                  onAliasChanged: rename,
                 ),
-                grid: grid(),
-              ),
               const SizedBox(height: 16),
-              if (selected >= 0)
-                card([
-                  identity('wizard_crucible', onDelete: confirmRemoveCauldron),
-                  const SizedBox(height: 12),
-                  number(
-                    positions[selected],
-                    'CrucibleHitpoints',
-                    l.wizardCauldronHitpoints,
+              if (widget.cauldron) ...[
+                EditorPlacementGridCard(
+                  header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.selectedPosition,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        'R${selectedY + 1} : C${selectedX + 1}',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
                   ),
-                  number(
-                    positions[selected],
-                    'BoilingDuration',
-                    l.wizardCauldronBoilingDuration,
-                  ),
-                  number(
-                    positions[selected],
-                    'ExplodeDamageAmount',
-                    l.wizardCauldronExplosionDamage,
-                  ),
-                  number(
-                    positions[selected],
-                    'VenomDamageAmountPerSecond',
-                    l.wizardCauldronVenomDamagePerSecond,
-                  ),
-                  number(
-                    positions[selected],
-                    'VenomExistDuration',
-                    l.wizardCauldronVenomDuration,
-                  ),
-                ]),
-            ] else ...[
-              card([
-                Text(
-                  l.positionPoolSpawnPositions,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l.tapCellsSelectDeselect,
-                  textAlign: TextAlign.start,
-                  style: theme.textTheme.bodySmall,
+                  grid: grid(),
                 ),
                 const SizedBox(height: 16),
-                grid(),
-                const SizedBox(height: 8),
-                EditorResponsiveFieldRow(
-                  breakpoint: 480,
-                  children: [
-                    Text(l.positionsCount(positions.length)),
-                    Text(l.totalItemsCount(count)),
-                  ],
-                ),
-                if (count > positions.length)
-                  Text(
-                    l.itemCountExceedsPositionsWarning,
-                    textAlign: TextAlign.start,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
+                for (final item in selectedPositions) cauldronCard(item),
+                if (selectedPositions.isNotEmpty) const SizedBox(height: 24),
+                Center(
+                  child: FilledButton.icon(
+                    key: const ValueKey('addWizardCauldron'),
+                    onPressed: addCauldron,
+                    icon: const Icon(Icons.add),
+                    label: Text(
+                      selectedPositions.isEmpty
+                          ? l.wizardCauldronAdd
+                          : l.continueAdding,
                     ),
                   ),
-              ]),
-              const SizedBox(height: 16),
-              card([
-                identity('pumpkin_scarecrow'),
-                const SizedBox(height: 12),
-                for (final pool in data['PumpkinScarecrowPool'] as List)
-                  number(pool, 'Count', l.pumpkinScarecrowSpawnCount),
-                number(data, 'Hitpoints', l.pumpkinScarecrowHitpoints),
-                crowLevel(l.pumpkinScarecrowCrowLevel),
-              ]),
+                ),
+                const SizedBox(height: 24),
+                if (outsideItems.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(l.outsideLawnItems, style: theme.textTheme.titleSmall),
+                  for (final item in outsideItems)
+                    cauldronCard(item, showPosition: true),
+                ],
+              ] else ...[
+                card([
+                  Text(
+                    l.positionPoolSpawnPositions,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l.tapCellsSelectDeselect,
+                    textAlign: TextAlign.start,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 16),
+                  grid(),
+                  const SizedBox(height: 8),
+                  EditorResponsiveFieldRow(
+                    breakpoint: 480,
+                    children: [
+                      Text(l.positionsCount(positions.length)),
+                      Text(l.totalItemsCount(count)),
+                    ],
+                  ),
+                  if (count > positions.length)
+                    Text(
+                      l.itemCountExceedsPositionsWarning,
+                      textAlign: TextAlign.start,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                ]),
+                if (positions.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final item in positions.whereType<Map>())
+                        spawnPositionCard(item),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
+                card([
+                  identity('pumpkin_scarecrow'),
+                  const SizedBox(height: 12),
+                  for (final pool in data['PumpkinScarecrowPool'] as List)
+                    number(pool, 'Count', l.pumpkinScarecrowSpawnCount),
+                  number(data, 'Hitpoints', l.pumpkinScarecrowHitpoints),
+                  crowLevel(l.pumpkinScarecrowCrowLevel),
+                ]),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

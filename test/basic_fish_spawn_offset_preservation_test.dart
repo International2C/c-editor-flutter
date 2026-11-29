@@ -7,6 +7,9 @@ import 'package:c_editor/widgets/jitter_offsets_binding_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Finder _switchIn(Finder tile) =>
+    find.descendant(of: tile, matching: find.byType(Switch));
+
 void main() {
   for (final underwater in [false, true]) {
     for (final initial in <String?>[null, 'right', 'left', 'random']) {
@@ -67,13 +70,16 @@ void main() {
               ((event.objData as Map)['Zombies'] as List).single['Direction']
                   as String?;
           expect(
-            tester.widget<SwitchListTile>(random).value,
+            tester.widget<Switch>(_switchIn(random)).value,
             initial == 'random',
           );
-          expect(tester.widget<SwitchListTile>(left).value, initial == 'left');
+          expect(
+            tester.widget<Switch>(_switchIn(left)).value,
+            initial == 'left',
+          );
           expect(savedDirection(), initial);
           if (initial == 'random') {
-            expect(tester.widget<SwitchListTile>(left).onChanged, isNull);
+            expect(tester.widget<Switch>(_switchIn(left)).onChanged, isNull);
             await tester.tap(random);
             await tester.pumpAndSettle();
             expect(savedDirection(), isNull);
@@ -81,7 +87,7 @@ void main() {
             await tester.tap(random);
             await tester.pumpAndSettle();
             expect(savedDirection(), 'random');
-            expect(tester.widget<SwitchListTile>(left).onChanged, isNull);
+            expect(tester.widget<Switch>(_switchIn(left)).onChanged, isNull);
             final row = find.byType(DropdownButtonFormField<int>);
             await tester.tap(row);
             await tester.pumpAndSettle();
@@ -92,7 +98,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(savedDirection(), initial);
           }
-          if (!tester.widget<SwitchListTile>(left).value) {
+          if (!tester.widget<Switch>(_switchIn(left)).value) {
             await tester.tap(left);
             await tester.pumpAndSettle();
           }
@@ -110,7 +116,7 @@ void main() {
           await tester.ensureVisible(card);
           await tester.tap(card);
           await tester.pumpAndSettle();
-          expect(tester.widget<SwitchListTile>(random).value, isTrue);
+          expect(tester.widget<Switch>(_switchIn(random)).value, isTrue);
           expect(savedDirection(), 'random');
           if (underwater) expect((event.objData as Map)['Fishes'], fishes);
           expect(tester.takeException(), isNull);
@@ -322,8 +328,8 @@ void main() {
       await tester.tap(zombieCard);
       await tester.pumpAndSettle();
 
-      final directionTile = find.widgetWithText(SwitchListTile, '从场地左侧出现');
-      expect(tester.widget<SwitchListTile>(directionTile).value, isTrue);
+      final directionTile = find.byKey(const ValueKey('zombieLeftEntrySide'));
+      expect(tester.widget<Switch>(_switchIn(directionTile)).value, isTrue);
 
       final rowField = find.byType(DropdownButtonFormField<int>);
       await tester.tap(rowField);
@@ -402,8 +408,8 @@ void main() {
       await tester.tap(find.text('第3行').last);
       await tester.pumpAndSettle();
 
-      final directionTile = find.widgetWithText(SwitchListTile, '从场地左侧出现');
-      expect(tester.widget<SwitchListTile>(directionTile).value, isTrue);
+      final directionTile = find.byKey(const ValueKey('zombieLeftEntrySide'));
+      expect(tester.widget<Switch>(_switchIn(directionTile)).value, isTrue);
       await tester.tap(directionTile);
       await tester.pumpAndSettle();
 

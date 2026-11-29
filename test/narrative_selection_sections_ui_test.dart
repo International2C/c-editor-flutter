@@ -71,6 +71,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Season 33 card opens the weekly hint and preserves its ID', (
+    tester,
+  ) async {
+    final catalog = await NarrativeCatalog.load(const Locale('zh'));
+    Object? selected;
+    await tester.pumpWidget(
+      _pickerApp(
+        catalog,
+        bucket: 'season33-weekly-hint',
+        onSelected: (value) => selected = value,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('回忆之旅'));
+    await tester.pumpAndSettle();
+    final seasonCard = find.byKey(
+      const ValueKey('narrative-section-memorySeason33'),
+    );
+    await tester.scrollUntilVisible(
+      seasonCard,
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('narrative-section-grid')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await Scrollable.ensureVisible(tester.element(seasonCard), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(seasonCard);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('narrative-section-list-memorySeason33')),
+      findsOneWidget,
+    );
+    final title = find.text('回忆之旅第33赛季第八周 - 第4关：汽车华容道');
+    expect(title, findsOneWidget);
+    await tester.tap(title);
+    expect(selected, 'S34_060_KLOTSKI_HINT');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Memory Lane import and mode tutorials are first in their lists',
     (tester) async {
@@ -95,7 +138,7 @@ void main() {
         findsNothing,
       );
 
-      for (final season in [27, 28, 29, 30, 31, 32]) {
+      for (final season in [27, 28, 29, 30, 31, 32, 33]) {
         final seasonCard = find.byKey(
           ValueKey('narrative-section-memorySeason$season'),
         );
@@ -271,7 +314,11 @@ void main() {
   );
 }
 
-Widget _pickerApp(NarrativeCatalog catalog, {required String bucket}) {
+Widget _pickerApp(
+  NarrativeCatalog catalog, {
+  required String bucket,
+  ValueChanged<Object?>? onSelected,
+}) {
   return MaterialApp(
     locale: const Locale('zh'),
     supportedLocales: AppLocalizations.supportedLocales,
@@ -280,7 +327,7 @@ Widget _pickerApp(NarrativeCatalog catalog, {required String bucket}) {
       catalog: catalog,
       currentValue: null,
       stateBucketId: bucket,
-      onSelected: (_) {},
+      onSelected: onSelected ?? (_) {},
     ),
   );
 }

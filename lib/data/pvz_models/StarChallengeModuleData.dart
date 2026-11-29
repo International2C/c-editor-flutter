@@ -12,7 +12,7 @@ class StarChallengeModuleData extends PvzModel {
   factory StarChallengeModuleData.fromJson(Map<String, dynamic> json) {
     return StarChallengeModuleData(
       challengesAlwaysAvailable:
-          json['ChallengesAlwaysAvailable'] as bool? ?? true,
+          json['ChallengesAlwaysAvailable'] as bool? ?? false,
       challenges: List<dynamic>.from(
         json['Challenges'] as List<dynamic>? ?? [],
       ),

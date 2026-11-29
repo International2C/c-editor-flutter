@@ -4,6 +4,7 @@ import 'package:c_editor/bloc/settings/settings_cubit.dart';
 import 'package:c_editor/data/app_links.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/services/app_update_service.dart';
+import 'package:c_editor/services/app_update_work_state.dart';
 import 'package:c_editor/widgets/app_update_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,19 +28,104 @@ final _links = AppLinks(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('web update copy identifies the editor and retains save guidance', () {
+  test('web update copy explains refresh without assuming unsaved work', () {
     const messages = {
-      'zh': '检测到编辑器有新版本。请先保存正在编辑的内容，再刷新页面加载新版。',
+      'zh': '刷新页面即可加载新版编辑器。此弹窗不会自动刷新页面。',
       'en':
-          'A new version of the editor is available. Save your work, then refresh this page to load it.',
+          'Refresh this page to load the new editor version. This dialog will not refresh the page automatically.',
       'ru':
-          'Обнаружена новая версия редактора. Сохраните изменения, затем обновите страницу.',
+          'Обновите страницу, чтобы загрузить новую версию редактора. Этот диалог не обновляет страницу автоматически.',
     };
     for (final entry in messages.entries) {
       final l10n = lookupAppLocalizations(Locale(entry.key));
       expect(l10n.webUpdateSaveAndRefresh, entry.value);
     }
   });
+
+  for (final locale in ['zh', 'en', 'ru']) {
+    final l10n = lookupAppLocalizations(Locale(locale));
+    test('$locale idle update has no save or export reminders', () {
+      expect(
+        appUpdateWorkGuidance(
+          l10n,
+          workState: const AppUpdateWorkState(),
+          autosaveTargets: AutosaveTarget.values.toSet(),
+          isWeb: true,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('$locale update guidance identifies each pending kind of work', () {
+      expect(
+        appUpdateWorkGuidance(
+          l10n,
+          workState: const AppUpdateWorkState(hasUnsavedLevel: true),
+        ),
+        [l10n.updateUnsavedLevelGuidance],
+      );
+      expect(
+        appUpdateWorkGuidance(
+          l10n,
+          workState: const AppUpdateWorkState(hasUnsavedJson: true),
+        ),
+        [l10n.updateUnsavedJsonGuidance],
+      );
+      expect(
+        appUpdateWorkGuidance(
+          l10n,
+          workState: const AppUpdateWorkState(hasUnsavedPreview: true),
+        ),
+        [l10n.updateUnsavedPreviewGuidance],
+      );
+      expect(
+        appUpdateWorkGuidance(
+          l10n,
+          workState: const AppUpdateWorkState(
+            hasUnsavedPreview: true,
+            isExportingPreview: true,
+          ),
+          autosaveTargets: {AutosaveTarget.previewImage},
+        ),
+        [l10n.updatePreviewExportingGuidance],
+      );
+    });
+
+    test('$locale autosave advice follows only relevant enabled targets', () {
+      const json = AppUpdateWorkState(hasUnsavedJson: true);
+      expect(
+        appUpdateWorkGuidance(
+          l10n,
+          workState: json,
+          autosaveTargets: {AutosaveTarget.previewImage},
+          isWeb: true,
+        ),
+        [l10n.updateUnsavedJsonGuidance],
+      );
+      expect(
+        appUpdateWorkGuidance(
+          l10n,
+          workState: json,
+          autosaveTargets: {AutosaveTarget.level},
+          isWeb: false,
+        ),
+        [l10n.updateUnsavedJsonGuidance, l10n.updateSaveWorkGuidance],
+      );
+      expect(
+        appUpdateWorkGuidance(
+          l10n,
+          workState: json,
+          autosaveTargets: {AutosaveTarget.level},
+          isWeb: true,
+        ),
+        [
+          l10n.updateUnsavedJsonGuidance,
+          l10n.updateSaveWorkGuidance,
+          l10n.webUpdateAutosaveGuidance,
+        ],
+      );
+    });
+  }
 
   Future<void> pumpApp(
     WidgetTester tester,
@@ -72,6 +158,11 @@ void main() {
           locale: locale,
         );
         expect(find.textContaining('2.3.4'), findsOneWidget);
+        expect(find.text(l10n.updateSaveWorkGuidance), findsNothing);
+        expect(find.text(l10n.updateUnsavedLevelGuidance), findsNothing);
+        expect(find.text(l10n.updateUnsavedJsonGuidance), findsNothing);
+        expect(find.text(l10n.updateUnsavedPreviewGuidance), findsNothing);
+        expect(find.text(l10n.updatePreviewExportingGuidance), findsNothing);
         expect(
           find.byKey(const ValueKey('appUpdateDownloadGithub')),
           findsOneWidget,
@@ -87,6 +178,23 @@ void main() {
       }
     },
   );
+
+  testWidgets('update dialog reads current work without unrelated reminders', (
+    tester,
+  ) async {
+    final owner = Object();
+    AppUpdateWorkTracker.instance.register(
+      owner,
+      () => const AppUpdateWorkState(hasUnsavedJson: true),
+    );
+    addTearDown(() => AppUpdateWorkTracker.instance.unregister(owner));
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await pumpApp(tester, AppUpdateDialog(links: _links, version: '2.3.4'));
+    expect(find.text(l10n.updateUnsavedJsonGuidance), findsOneWidget);
+    expect(find.text(l10n.updateUnsavedLevelGuidance), findsNothing);
+    expect(find.text(l10n.updateUnsavedPreviewGuidance), findsNothing);
+    expect(find.text(l10n.updateSaveWorkGuidance), findsNothing);
+  });
 
   testWidgets(
     'manual check reports localized rate limit and offers download links',
@@ -138,11 +246,21 @@ void main() {
           AppUpdateDialog(
             links: _links,
             errorMessage: l10n.networkConnectionAdvice,
+            workState: const AppUpdateWorkState(
+              hasUnsavedLevel: true,
+              hasUnsavedJson: true,
+              hasUnsavedPreview: true,
+              isExportingPreview: true,
+            ),
           ),
           locale: locale,
         );
         expect(find.text(l10n.updateCheckFailedLinks), findsOneWidget);
         expect(find.text(l10n.updateSaveWorkGuidance), findsNothing);
+        expect(find.text(l10n.updateUnsavedLevelGuidance), findsNothing);
+        expect(find.text(l10n.updateUnsavedJsonGuidance), findsNothing);
+        expect(find.text(l10n.updateUnsavedPreviewGuidance), findsNothing);
+        expect(find.text(l10n.updatePreviewExportingGuidance), findsNothing);
         expect(find.text(l10n.updateDownload), findsNothing);
         expect(find.text(l10n.updateDownloadDescription), findsNothing);
         expect(

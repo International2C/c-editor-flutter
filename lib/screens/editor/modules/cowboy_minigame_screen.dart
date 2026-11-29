@@ -224,20 +224,22 @@ class _CowboyMinigameScreenState extends State<CowboyMinigameScreen> {
                       ),
                     ],
                     const SizedBox(height: 8),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        localizedPropertyLabel(
-                          context,
-                          l10n.cowboyMinigameShowTutorial,
-                          'ShowTutorial',
+                    ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          localizedPropertyLabel(
+                            context,
+                            l10n.cowboyMinigameShowTutorial,
+                            'ShowTutorial',
+                          ),
                         ),
+                        value: _data.showTutorial,
+                        onChanged: (value) {
+                          _data.showTutorial = value;
+                          _sync();
+                        },
                       ),
-                      value: _data.showTutorial,
-                      onChanged: (value) {
-                        _data.showTutorial = value;
-                        _sync();
-                      },
                     ),
                   ],
                 ),

@@ -273,13 +273,15 @@ class _SingleHandedTabState extends State<SingleHandedTab> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  SwitchListTile(
-                    key: const ValueKey('singleHandedSpecialWaveHealthBar'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.singleHandedShowHealthBar),
-                    value: showHealthBar,
-                    onChanged: (value) =>
-                        setDialogState(() => showHealthBar = value),
+                  ResponsiveSwitchTile(
+                    tile: SwitchListTile(
+                      key: const ValueKey('singleHandedSpecialWaveHealthBar'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l10n.singleHandedShowHealthBar),
+                      value: showHealthBar,
+                      onChanged: (value) =>
+                          setDialogState(() => showHealthBar = value),
+                    ),
                   ),
                 ],
               ),
