@@ -58,3 +58,9 @@ slots and rejects incompatible APKs. New editor installations or cleared browser
 storage create a new test identity; import your backup before building if you
 need to update an earlier test installation. Web builds require a secure context,
 Web Workers, and OPFS synchronous access handles, with sufficient free storage.
+
+DEX loader compatibility follows the verified selector method and its library
+loading branches. Changes to unrelated channel SDK code, DEX table indices or
+file offsets do not require registering another whole-file hash. Ambiguous or
+changed loading logic is rejected. Native game libraries still require an exact
+supported build profile for the device-binding patch.

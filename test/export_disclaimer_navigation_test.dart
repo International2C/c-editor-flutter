@@ -15,15 +15,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/level_test_host.dart';
 
 class _FakeExportEngine extends ExportEngine {
-  _FakeExportEngine({this.supported = true, this.cancelPicker = false});
+  _FakeExportEngine({
+    this.supported = true,
+    this.cancelPicker = false,
+    this.storageRequirement,
+  });
 
   final bool supported;
   final bool cancelPicker;
+  final ApkStorageRequirement? storageRequirement;
   int archiveScans = 0;
   int picks = 0;
 
   @override
   bool get isPlatformSupported => supported;
+
+  @override
+  Future<ApkStorageRequirement?> estimateStorage({
+    required String archivePath,
+    required List<String> levelPaths,
+  }) async => storageRequirement;
 
   @override
   Future<ExportEntry?> pickArchive() async {
@@ -240,7 +251,10 @@ void main() {
       expect(find.text(l10n.exportApkInstallResult), findsOneWidget);
       expect(find.text(l10n.exportExitScreen), findsOneWidget);
       expect(find.byKey(const ValueKey('exportSaveApkButton')), findsNothing);
-      expect(find.byKey(const ValueKey('exportWebDownloadNotice')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('exportWebDownloadNotice')),
+        findsNothing,
+      );
       expect(find.byKey(const ValueKey('exportSigningMenu')), findsNothing);
       expect(find.text(l10n.exportApkRestoreSigning), findsNothing);
       expect(find.textContaining(engine.signingFingerprint), findsNothing);
@@ -254,7 +268,9 @@ void main() {
       expect(engine.backups, 1);
       expect(
         tester
-            .widget<TextButton>(find.byKey(const ValueKey('exportExitScreenButton')))
+            .widget<TextButton>(
+              find.byKey(const ValueKey('exportExitScreenButton')),
+            )
             .onPressed,
         isNull,
       );
@@ -275,9 +291,11 @@ void main() {
       ));
       expect(engine.saves, 0);
       expect(
-        tester.widget<OutlinedButton>(
-          find.byKey(const ValueKey('exportBackupSigningButton')),
-        ).onPressed,
+        tester
+            .widget<OutlinedButton>(
+              find.byKey(const ValueKey('exportBackupSigningButton')),
+            )
+            .onPressed,
         isNull,
       );
       await tester.binding.handlePopRoute();
@@ -310,27 +328,35 @@ void main() {
         expect(installer.settingsOpened, 1);
         expect(installer.opened, isEmpty);
         expect(
-          tester.widget<FilledButton>(
-            find.byKey(const ValueKey('exportInstallApkButton')),
-          ).onPressed,
+          tester
+              .widget<FilledButton>(
+                find.byKey(const ValueKey('exportInstallApkButton')),
+              )
+              .onPressed,
           isNull,
         );
         expect(
-          tester.widget<OutlinedButton>(
-            find.byKey(const ValueKey('exportBackupSigningButton')),
-          ).onPressed,
+          tester
+              .widget<OutlinedButton>(
+                find.byKey(const ValueKey('exportBackupSigningButton')),
+              )
+              .onPressed,
           isNull,
         );
         expect(
-          tester.widget<TextButton>(
-            find.byKey(const ValueKey('exportExitScreenButton')),
-          ).onPressed,
+          tester
+              .widget<TextButton>(
+                find.byKey(const ValueKey('exportExitScreenButton')),
+              )
+              .onPressed,
           isNull,
         );
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(ExportScreen), findsOneWidget);
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
         await tester.pumpAndSettle();
         expect(installer.permissionChecks, 1);
 
@@ -342,8 +368,9 @@ void main() {
           AppMessage.controller.message,
           allowedAfterSettings
               ? isNull
-              : lookupAppLocalizations(const Locale('en'))
-                    .workspaceApkInstallPermissionDenied,
+              : lookupAppLocalizations(
+                  const Locale('en'),
+                ).workspaceApkInstallPermissionDenied,
         );
         await returnFromInstallSettings(tester);
         expect(installer.permissionChecks, 2);
@@ -351,9 +378,11 @@ void main() {
         expect(installer.opened, hasLength(allowedAfterSettings ? 1 : 0));
         expect(engine.saves, 0);
         expect(
-          tester.widget<TextButton>(
-            find.byKey(const ValueKey('exportExitScreenButton')),
-          ).onPressed,
+          tester
+              .widget<TextButton>(
+                find.byKey(const ValueKey('exportExitScreenButton')),
+              )
+              .onPressed,
           isNotNull,
         );
         AppMessage.hide();
@@ -371,10 +400,19 @@ void main() {
     (tester) async {
       final engine = _SuccessExportEngine();
       await pumpSuccess(tester, engine);
-      expect(find.byKey(const ValueKey('exportInstallApkButton')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('exportInstallApkButton')),
+        findsNothing,
+      );
       expect(find.byKey(const ValueKey('exportSaveApkButton')), findsNothing);
-      expect(find.byKey(const ValueKey('exportWebDownloadNotice')), findsNothing);
-      expect(find.byKey(const ValueKey('exportBackupSigningButton')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('exportWebDownloadNotice')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('exportBackupSigningButton')),
+        findsOneWidget,
+      );
       expect(find.text(levelTestL10n().exportExitScreen), findsOneWidget);
       expect(engine.saves, 0);
       await tester.tap(find.byKey(const ValueKey('exportExitScreenButton')));
@@ -459,7 +497,9 @@ void main() {
         findsNothing,
       );
 
-      await tester.tap(find.text(levelTestL10n().exportDisclaimerDoNotShowAgain));
+      await tester.tap(
+        find.text(levelTestL10n().exportDisclaimerDoNotShowAgain),
+      );
       await tester.pump();
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
       await tester.tap(find.text(levelTestL10n().exportProceed));
@@ -520,7 +560,13 @@ void main() {
         ],
         home: ExportScreen(
           host: createLevelTestHost(),
-          engine: _FakeExportEngine(),
+          engine: _FakeExportEngine(
+            storageRequirement: const ApkStorageRequirement(
+              location: 'Output',
+              requiredBytes: 2000000,
+              availableBytes: 5000000,
+            ),
+          ),
         ),
       ),
     );
@@ -549,9 +595,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text(
-        levelTestL10n().exportDifficultyReplacementNotice,
-      ),
+      find.text(levelTestL10n().exportDifficultyReplacementNotice),
       findsOneWidget,
     );
     final worldField = find.byKey(const ValueKey('exportWorldField'));
@@ -605,6 +649,32 @@ void main() {
       const ValueKey('exportFinalCheckLevelCard-0'),
     );
     expect(finalCheckCard, findsOneWidget);
+    expect(
+      find.text(levelTestL10n().exportTargetArchive('original.apk')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('original.apk'), findsOneWidget);
+    expect(find.text('original.apk'), findsNothing);
+    expect(
+      find.descendant(
+        of: finalCheckCard,
+        matching: find.text(levelTestL10n().exportAssignmentProposalTitle),
+      ),
+      findsOneWidget,
+    );
+    final storageCard = find.byKey(const ValueKey('exportApkStorageSummary'));
+    expect(storageCard, findsOneWidget);
+    final storageSurface = tester.getRect(
+      find.descendant(of: storageCard, matching: find.byType(Material)).first,
+    );
+    final levelSurface = tester.getRect(
+      find
+          .descendant(of: finalCheckCard, matching: find.byType(Material))
+          .first,
+    );
+    expect(storageSurface.left, closeTo(levelSurface.left, 0.01));
+    expect(storageSurface.right, closeTo(levelSurface.right, 0.01));
+    expect(find.byIcon(Icons.refresh), findsNothing);
     final sourceName = find.descendant(
       of: finalCheckCard,
       matching: find.text('example.txt'),
@@ -629,10 +699,7 @@ void main() {
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ExportScreen(
-          host: createLevelTestHost(),
-          engine: engine,
-        ),
+        home: ExportScreen(host: createLevelTestHost(), engine: engine),
       ),
     );
     await pumpAsyncFrames(tester);
@@ -662,10 +729,7 @@ void main() {
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ExportScreen(
-          host: createLevelTestHost(),
-          engine: engine,
-        ),
+        home: ExportScreen(host: createLevelTestHost(), engine: engine),
       ),
     );
     await pumpAsyncFrames(tester);
@@ -690,10 +754,7 @@ void main() {
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ExportScreen(
-          host: createLevelTestHost(),
-          engine: engine,
-        ),
+        home: ExportScreen(host: createLevelTestHost(), engine: engine),
       ),
     );
     await pumpAsyncFrames(tester);

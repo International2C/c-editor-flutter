@@ -255,7 +255,9 @@ Future<Map<String, Uint8List>> _patchSelectedGameCode(
     final info = inspectApkLibraryLoaderDex(bytes);
     if (!info.hasTarget) continue;
     loaderCount += info.targetMethodCount;
-    if (!info.isSupported || info.version != version || loaderCount != 1) {
+    // Channel SDK changes may relocate the DEX without changing the verified
+    // loader logic. Native build compatibility is checked independently above.
+    if (!info.isSupported || loaderCount != 1) {
       throw ApkExportException(
         'unsupportedApk',
         'Unsupported APK library loader: ${entry.name}',

@@ -117,7 +117,6 @@
   "@exportApkStorageDetails": {"placeholders":{"location":{"type":"String"},"required":{"type":"String"},"available":{"type":"String"}}},
   "@exportApkStorageEstimate": {"placeholders":{"location":{"type":"String"},"required":{"type":"String"},"available":{"type":"String"}}},
   "@exportApkStorageAccess": {"placeholders":{"location":{"type":"String"}}},
-  "exportApkStorageRecheck": "Recheck storage",
   "exportApkStorageBrowserQuotaNotice": "The browser’s available storage figure is an estimate. The device’s actual free disk space may differ.",
   "exportApkStorageSystemInfo": "System information: {detail}",
   "@exportApkStorageSystemInfo": {"placeholders":{"detail":{"type":"String"}}}

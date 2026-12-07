@@ -1,12 +1,18 @@
 // Opt-in, read-only source verification. Supply one or more original APK paths.
+// Add --loader-only to check every DEX without loading the native libraries.
+// Add --check-build to run production code compatibility checks and stop before
+// resource rebuilding or output writes. The ephemeral identity stays in memory.
 // No game fixture is embedded, and no ELF, DEX or APK output is written.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:c_editor/screens/apk_export/apk_dex_apklib.dart';
+import 'package:c_editor/screens/apk_export/apk_build.dart';
+import 'package:c_editor/screens/apk_export/apk_io.dart';
 import 'package:c_editor/screens/apk_export/apk_native_binding_patch.dart';
 import 'package:c_editor/screens/apk_export/apk_native_io.dart';
+import 'package:c_editor/screens/apk_export/apk_signing.dart';
 import 'package:c_editor/screens/apk_export/apk_zip.dart';
 import 'package:c_editor/screens/export/export_engine_base.dart';
 import 'package:crypto/crypto.dart';
@@ -15,15 +21,72 @@ void _check(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
+class _CompatibilityVerified implements Exception {
+  const _CompatibilityVerified();
+}
+
+class _NoApkOutput implements ApkFile {
+  @override
+  Future<void> close() async {}
+  @override
+  Future<void> flush() async => throw StateError('Unexpected output flush');
+  @override
+  Future<int> length() async => throw StateError('Unexpected output length');
+  @override
+  Future<Uint8List> read(int offset, int count) async =>
+      throw StateError('Unexpected output read');
+  @override
+  Future<void> truncate(int length) async =>
+      throw StateError('Unexpected output truncate');
+  @override
+  Future<void> write(int offset, Uint8List bytes) async =>
+      throw StateError('Unexpected output write');
+}
+
+Future<void> _checkBuildCompatibility(ApkReader source) async {
+  const root = 'lib/bundled_plugins/level_test_cplugin/assets/payload';
+  final payload = ApkHookPayload(
+    dex: await File('$root/hook.dex').readAsBytes(),
+    arm32: await File('$root/armeabi-v7a/libSignatureHook.so').readAsBytes(),
+    arm64: await File('$root/arm64-v8a/libSignatureHook.so').readAsBytes(),
+    originalCertificate: await File(
+      '$root/original_certificate.der',
+    ).readAsBytes(),
+  );
+  var verified = false;
+  try {
+    await buildLevelTestApk(
+      source,
+      _NoApkOutput(),
+      // Resource parsing has not started at the intentional stopping point.
+      levels: {'egypt1.rton': Uint8List(0)},
+      payload: payload,
+      identity: ApkSigningIdentity.generate(),
+      onProgress: (progress, phase) {
+        if (phase == 'unpackingRsb') throw const _CompatibilityVerified();
+      },
+    );
+  } on _CompatibilityVerified {
+    verified = true;
+  }
+  _check(verified, 'Production manifest, certificate, native and DEX checks');
+}
+
 Future<void> main(List<String> args) async {
-  if (args.isEmpty) throw ArgumentError('Supply original APK paths');
+  final loaderOnly = args.contains('--loader-only');
+  final checkBuild = args.contains('--check-build');
+  final paths = args
+      .where((arg) => arg != '--loader-only' && arg != '--check-build')
+      .toList();
+  if (paths.isEmpty) throw ArgumentError('Supply original APK paths');
   final results = <Map<String, Object?>>[];
-  for (final path in args) {
+  for (final path in paths) {
     final before = await File(path).stat();
     final source = await ApkNativeFile.openRead(path);
     try {
       final archive = await ApkZipArchive.open(source);
-      for (final abi in ['arm64-v8a', 'armeabi-v7a']) {
+      for (final abi
+          in loaderOnly ? <String>[] : ['arm64-v8a', 'armeabi-v7a']) {
         final name = 'lib/$abi/libSrc.so';
         if (!archive.contains(name)) continue;
         final bytes = await archive.readEntry(
@@ -89,37 +152,78 @@ Future<void> main(List<String> args) async {
           'inputUnchanged': true,
         });
       }
-      final dex = await archive.readEntry(
-        'classes.dex',
-        maxBytes: 32 * 1024 * 1024,
-      );
-      final info = inspectApkLibraryLoaderDex(dex);
-      _check(
-        info.isSupported && info.hasTarget && !info.alreadyPatched,
-        'Known original loader DEX',
-      );
-      final inputSha = sha256.convert(dex).toString();
-      final patched = patchApkLibraryLoaderDex(dex);
-      final second = patchApkLibraryLoaderDex(patched);
-      _check(sha256.convert(dex).toString() == inputSha, 'DEX input unchanged');
-      _check(
-        inspectApkLibraryLoaderDex(patched).alreadyPatched,
-        'Patched DEX recognized',
-      );
-      _check(
-        sha256.convert(patched).toString() == sha256.convert(second).toString(),
-        'DEX reinjection idempotent',
-      );
-      results.add({
-        'apk': File(path).uri.pathSegments.last,
-        'entry': 'classes.dex',
-        'version': info.version,
-        'sourceSha256': inputSha,
-        'patchedSha256': sha256.convert(patched).toString(),
-        'bytes': dex.length,
-        'inputUnchanged': true,
-        'repeatedPatchAccepted': true,
-      });
+      var targetCount = 0;
+      for (final entry in archive.entries) {
+        if (!RegExp(r'^classes(\d*)\.dex$').hasMatch(entry.name)) continue;
+        final dex = await archive.readEntry(
+          entry.name,
+          maxBytes: 32 * 1024 * 1024,
+        );
+        final info = inspectApkLibraryLoaderDex(dex);
+        targetCount += info.targetMethodCount;
+        if (!info.hasTarget) continue;
+        _check(
+          info.isSupported && !info.alreadyPatched && targetCount == 1,
+          'One structurally supported original loader DEX',
+        );
+        final inputSha = sha256.convert(dex).toString();
+        final patched = patchApkLibraryLoaderDex(dex);
+        final second = patchApkLibraryLoaderDex(patched);
+        _check(
+          sha256.convert(dex).toString() == inputSha,
+          'DEX input unchanged',
+        );
+        _check(patched.length == dex.length, 'DEX layout size unchanged');
+        _check(
+          inspectApkLibraryLoaderDex(patched).alreadyPatched,
+          'Patched DEX recognized',
+        );
+        _check(
+          sha256.convert(patched).toString() ==
+              sha256.convert(second).toString(),
+          'DEX reinjection idempotent',
+        );
+        final instructionChanges = <int>[];
+        for (var p = 32; p < dex.length; p++) {
+          if (dex[p] != patched[p]) instructionChanges.add(p);
+        }
+        _check(
+          instructionChanges.length == 4 &&
+              instructionChanges.last - instructionChanges.first == 3,
+          'Only the four-byte method prefix changes outside header digests',
+        );
+        final prefix = instructionChanges.first;
+        _check(
+          [
+            0x12,
+            0x10,
+            0x0f,
+            0,
+          ].indexed.every((entry) => patched[prefix + entry.$1] == entry.$2),
+          'Verified method returns true',
+        );
+        results.add({
+          'apk': File(path).uri.pathSegments.last,
+          'entry': entry.name,
+          'profile': info.profileName,
+          'version': info.version,
+          'sourceSha256': inputSha,
+          'patchedSha256': sha256.convert(patched).toString(),
+          'bytes': dex.length,
+          'inputUnchanged': true,
+          'repeatedPatchAccepted': true,
+          'changedInstructionBytes': instructionChanges.length,
+        });
+      }
+      _check(targetCount == 1, 'Exactly one loader across all DEX files');
+      if (checkBuild) {
+        await _checkBuildCompatibility(source);
+        results.add({
+          'apk': File(path).uri.pathSegments.last,
+          'productionCodeCompatibility': true,
+          'outputWrites': 0,
+        });
+      }
     } finally {
       await source.close();
     }

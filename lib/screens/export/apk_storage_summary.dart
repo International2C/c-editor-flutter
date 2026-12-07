@@ -55,15 +55,9 @@ String apkStorageDetails(
 }
 
 class ApkStorageSummary extends StatelessWidget {
-  const ApkStorageSummary({
-    super.key,
-    required this.host,
-    required this.space,
-    this.onRefresh,
-  });
+  const ApkStorageSummary({super.key, required this.host, required this.space});
   final CPluginHost host;
   final ApkStorageRequirement space;
-  final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +68,7 @@ class ApkStorageSummary extends StatelessWidget {
         space.availableBytes! < space.requiredBytes;
     return Card(
       key: const ValueKey('exportApkStorageSummary'),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -87,25 +82,7 @@ class ApkStorageSummary extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            if (onRefresh == null)
-              SelectableText(apkStorageDetails(text, space))
-            else
-              // Real child sizes decide whether the action fits beside the
-              // figures. Long paths and larger text wrap within the card.
-              OverflowBar(
-                alignment: MainAxisAlignment.spaceBetween,
-                overflowAlignment: OverflowBarAlignment.end,
-                spacing: 16,
-                overflowSpacing: 8,
-                children: [
-                  SelectableText(apkStorageDetails(text, space)),
-                  TextButton.icon(
-                    onPressed: onRefresh,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(text.exportApkStorageRecheck),
-                  ),
-                ],
-              ),
+            SelectableText(apkStorageDetails(text, space)),
           ],
         ),
       ),

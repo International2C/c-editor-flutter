@@ -1700,14 +1700,16 @@ class _ExportScreenState extends State<ExportScreen> {
                                 color: Colors.white,
                               ),
                             ),
-                            Text(
-                              relativeArchivePath,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.7),
+                            if (relativeArchivePath.isNotEmpty &&
+                                relativeArchivePath != archiveName)
+                              Text(
+                                relativeArchivePath,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
                           ],
                         ),
                       ),
@@ -1767,8 +1769,21 @@ class _ExportScreenState extends State<ExportScreen> {
                     return Card(
                       key: ValueKey('exportFinalCheckLevelCard-$levelIndex'),
                       margin: const EdgeInsets.only(bottom: 8),
-                      child: compact
-                          ? Padding(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (levelIndex == 0)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                              child: Text(
+                                _text.exportAssignmentProposalTitle,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          if (compact)
+                            Padding(
                               padding: const EdgeInsets.all(16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1790,11 +1805,14 @@ class _ExportScreenState extends State<ExportScreen> {
                                 ],
                               ),
                             )
-                          : ListTile(
+                          else
+                            ListTile(
                               leading: worldIcon,
                               title: sourceAndTarget,
                               trailing: assignmentLabel,
                             ),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -1838,11 +1856,7 @@ class _ExportScreenState extends State<ExportScreen> {
           );
         }
         if (snapshot.hasData) {
-          return ApkStorageSummary(
-            host: widget.host,
-            space: snapshot.data!,
-            onRefresh: () => setState(_refreshStorageEstimate),
-          );
+          return ApkStorageSummary(host: widget.host, space: snapshot.data!);
         }
         final error = _storageEstimateError;
         final message =
@@ -1857,11 +1871,6 @@ class _ExportScreenState extends State<ExportScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(message, key: const ValueKey('exportApkStorageUnknown')),
-              TextButton.icon(
-                onPressed: () => setState(_refreshStorageEstimate),
-                icon: const Icon(Icons.refresh),
-                label: Text(_text.exportApkStorageRecheck),
-              ),
             ],
           ),
         );

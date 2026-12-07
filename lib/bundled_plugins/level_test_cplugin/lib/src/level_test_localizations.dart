@@ -288,8 +288,6 @@ class LevelTestLocalizations {
 
   String get exportApkStorageBrowser => _message('exportApkStorageBrowser');
 
-  String get exportApkStorageRecheck => _message('exportApkStorageRecheck');
-
   String get exportApkStorageBrowserQuotaNotice =>
       _message('exportApkStorageBrowserQuotaNotice');
 

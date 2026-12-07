@@ -26,18 +26,19 @@ class ApkLibraryLoaderDexInspection {
 }
 
 /// Checks classic DEX headers, digests, table bounds and method definitions.
-/// This is not a general Dalvik verifier. Patch eligibility additionally requires
-/// a complete original/already-patched DEX SHA256 and exact method/code metadata.
+/// This is not a general Dalvik verifier. Eligibility requires the complete known
+/// selector body and both loading branches in its callers, resolving references
+/// by descriptor/value rather than by DEX table index or file offset.
 ApkLibraryLoaderDexInspection inspectApkLibraryLoaderDex(Uint8List source) =>
     _inspect(source).inspection;
 
 /// Forces the verified loader selector to return true, which selects the APK's
-/// `System.loadLibrary("Src")` branch in these exact original builds. The source
+/// `System.loadLibrary("Src")` branch in the verified loading template. The source
 /// is never changed; even an already-patched input returns an independent copy.
 Uint8List patchApkLibraryLoaderDex(Uint8List source) {
   final inspected = _inspect(source);
-  final profile = inspected.profile;
-  if (!inspected.inspection.isSupported || profile == null) {
+  final method = inspected.method;
+  if (!inspected.inspection.isSupported || method == null) {
     throw ApkExportException(
       'unsupportedApk',
       'Unsupported APK library-loader DEX (${inspected.inspection.sha256}; '
@@ -47,8 +48,8 @@ Uint8List patchApkLibraryLoaderDex(Uint8List source) {
   final output = Uint8List.fromList(source);
   if (!inspected.inspection.alreadyPatched) {
     output.setRange(
-      profile.codeOffset + 16,
-      profile.codeOffset + 20,
+      method.codeOffset + 16,
+      method.codeOffset + 20,
       _replacement,
     );
     output.setRange(
@@ -59,10 +60,13 @@ Uint8List patchApkLibraryLoaderDex(Uint8List source) {
     ByteData.sublistView(
       output,
     ).setUint32(8, _adler32(output, 12), Endian.little);
-    if (crypto.sha256.convert(output).toString() != profile.patchedSha256) {
+    final verified = _inspect(output);
+    if (!verified.inspection.isSupported ||
+        !verified.inspection.alreadyPatched ||
+        verified.method?.codeOffset != method.codeOffset) {
       throw const ApkExportException(
         'invalidApk',
-        'Unexpected patched DEX digest',
+        'Patched DEX failed library-loader verification',
       );
     }
   }
@@ -73,50 +77,18 @@ const _targetClass = 'Lcom/popcap/pvz2cthddev/SexyAppFrameworkActivity;';
 const _targetName = 'NeedLoadCacheLib';
 const _replacement = <int>[0x12, 0x10, 0x0f, 0x00]; // const/4 v0,1; return v0
 
-class _Profile {
-  const _Profile(
-    this.version,
-    this.sourceSha256,
-    this.patchedSha256,
-    this.length,
-    this.methodIndex,
-    this.codeOffset,
-    this.debugOffset,
-    this.originalPrefix,
-  );
-  final String version, sourceSha256, patchedSha256;
-  final int length, methodIndex, codeOffset, debugOffset;
-  final List<int> originalPrefix;
-  String get name => '$version-apk-library-loader';
-}
-
-const _profiles = <_Profile>[
-  _Profile(
-    '4.3.0',
-    'c18cefb9815c3a3052c9954aded96f3eb5130cad497e69df8560ef189e4cf987',
-    'f44038d7d5377762be653d86ef8ac42265f40c94b2f4f264286c60329102a511',
-    1619916,
-    2561,
-    0x125ae4,
-    1061102,
-    [0x22, 0x00, 0x4f, 0x06],
-  ),
-  _Profile(
-    '4.3.2',
-    'c28b0da939034ca1bf44eeeaa3b495736e271e9cb4aed354b52af7b88b733905',
-    'bebe619fbaa6b75638578abe7fd10d0acc26b2cfef180fb30a47dec8fc435cd2',
-    1597196,
-    2651,
-    1187188,
-    1037877,
-    [0x22, 0x00, 0x4d, 0x06],
-  ),
-];
+// Historical hashes are diagnostic version labels only, never patch authority.
+const _knownVersions = <String, String>{
+  'c18cefb9815c3a3052c9954aded96f3eb5130cad497e69df8560ef189e4cf987': '4.3.0',
+  'f44038d7d5377762be653d86ef8ac42265f40c94b2f4f264286c60329102a511': '4.3.0',
+  'c28b0da939034ca1bf44eeeaa3b495736e271e9cb4aed354b52af7b88b733905': '4.3.2',
+  'bebe619fbaa6b75638578abe7fd10d0acc26b2cfef180fb30a47dec8fc435cd2': '4.3.2',
+};
 
 class _Inspected {
-  _Inspected(this.inspection, this.profile);
+  _Inspected(this.inspection, this.method);
   final ApkLibraryLoaderDexInspection inspection;
-  final _Profile? profile;
+  final _Method? method;
 }
 
 _Inspected _inspect(Uint8List source) {
@@ -124,59 +96,414 @@ _Inspected _inspect(Uint8List source) {
     final dex = _Dex(source);
     final targets = dex.targets();
     final hash = crypto.sha256.convert(source).toString();
-    _Profile? profile;
-    var patched = false;
-    for (final candidate in _profiles) {
-      if (hash == candidate.sourceSha256 || hash == candidate.patchedSha256) {
-        profile = candidate;
-        patched = hash == candidate.patchedSha256;
-        break;
-      }
-    }
-    final supported =
-        profile != null &&
-        targets.length == 1 &&
-        _matches(dex, targets.single, profile, patched);
+    final method = targets.length == 1 ? targets.single : null;
+    final patched =
+        method != null &&
+        method.codeOffset != 0 &&
+        dex.u32(method.codeOffset + 12) >= 2 &&
+        dex.u32(method.codeOffset + 16) == 0x000f1012;
+    final supported = method != null && _matches(dex, method, patched);
     return _Inspected(
       ApkLibraryLoaderDexInspection(
         sha256: hash,
         targetMethodCount: targets.length,
         isSupported: supported,
         alreadyPatched: supported && patched,
-        profileName: supported ? profile.name : null,
-        version: supported ? profile.version : null,
+        profileName: supported ? 'sexy-app-framework-library-loader-v1' : null,
+        version: supported ? _knownVersions[hash] : null,
       ),
-      supported ? profile : null,
+      supported ? method : null,
     );
   } on FormatException catch (error) {
     throw ApkExportException('invalidApk', 'Invalid DEX: ${error.message}');
   }
 }
 
-bool _matches(_Dex dex, _Method method, _Profile profile, bool patched) {
+bool _matches(_Dex dex, _Method method, bool patched) {
   final code = method.codeOffset;
-  if (dex.bytes.length != profile.length ||
-      method.index != profile.methodIndex ||
+  if (code == 0 ||
       method.flags != 2 ||
-      code != profile.codeOffset ||
+      !method.direct ||
       dex.u16(code) != 8 ||
       dex.u16(code + 2) != 1 ||
       dex.u16(code + 4) != 3 ||
       dex.u16(code + 6) != 0 ||
-      dex.u32(code + 8) != profile.debugOffset ||
       dex.u32(code + 12) != 70) {
     return false;
   }
-  final prefix = patched ? _replacement : profile.originalPrefix;
-  return List.generate(
-    4,
-    (i) => dex.bytes[code + 16 + i],
-  ).indexed.every((entry) => entry.$2 == prefix[entry.$1]);
+  if (!_matchTemplate(dex, method, 0, _selectorTemplate, patched: patched)) {
+    return false;
+  }
+  if (dex.hasTargetMethodHandle()) return false;
+  final callers = <String, _Method>{};
+  for (final defined in dex.activityMethods) {
+    final name = dex.methodDescriptor(defined.index);
+    if (name == '$_targetClass->LazyCreate(Landroid/os/Bundle;)V' ||
+        name == '$_targetClass->onCreate(Landroid/os/Bundle;)V') {
+      if (callers.containsKey(name)) return false;
+      callers[name] = defined;
+    }
+  }
+  if (callers.length != 2) return false;
+  final allowedCalls = <int, int>{};
+  for (final caller in callers.values) {
+    final lazy = dex.methodDescriptor(caller.index).contains('->LazyCreate(');
+    if (!_matchesCaller(dex, caller, lazy)) return false;
+    allowedCalls[caller.index] = lazy ? 3 : 22;
+  }
+  // The private selector must have exactly the two verified call sites. Decode
+  // instructions (including payload sizes), so operand words cannot be mistaken
+  // for calls and an extra caller cannot silently inherit the new return value.
+  var calls = 0;
+  for (final defined in dex.methods) {
+    if (defined.codeOffset == 0) continue;
+    final instructions = _instructions(dex, defined);
+    if (instructions == null) return false;
+    for (final instruction in instructions) {
+      if (_isInvoke(instruction.op) &&
+          dex.methodDescriptor(instruction.words[1]) ==
+              '$_targetClass->$_targetName()Z') {
+        if (allowedCalls[defined.index] != instruction.pc) return false;
+        calls++;
+      }
+    }
+  }
+  return calls == 2;
 }
 
 class _Method {
-  _Method(this.index, this.flags, this.codeOffset);
+  _Method(this.index, this.flags, this.codeOffset, this.direct);
   final int index, flags, codeOffset;
+  final bool direct;
+}
+
+const _builder = 'Ljava/lang/StringBuilder;';
+const _stringType = 'Ljava/lang/String;';
+const _builderInit = '$_builder-><init>()V';
+const _append = '$_builder->append($_stringType)$_builder';
+const _toString = '$_builder->toString()$_stringType';
+const _folder = '$_targetClass->GetUserDataFolder()$_stringType';
+const _load = 'Ljava/lang/System;->load($_stringType)V';
+const _loadLibrary = 'Ljava/lang/System;->loadLibrary($_stringType)V';
+
+// Each row is one instruction: opcode/register word, symbolic reference (when
+// present), then unchanged register/branch/literal words. All 70 code units are
+// accounted for, including the unreachable original tail in a patched input.
+const _selectorTemplate = <List<Object>>[
+  [0x0022, _builder],
+  [0x1070, _builderInit, 0],
+  [0x1070, _folder, 7],
+  [0x010c],
+  [0x206e, _append, 0x0010],
+  [0x000c],
+  [0x011a, '/libSrc.so'],
+  [0x206e, _append, 0x0010],
+  [0x000c],
+  [0x106e, _toString, 0],
+  [0x000c],
+  [0x0122, 'Ljava/io/File;'],
+  [0x2070, 'Ljava/io/File;-><init>($_stringType)V', 1],
+  [0x106e, 'Ljava/io/File;->exists()Z', 1],
+  [0x000a],
+  [0x1212],
+  [0x0039, 3],
+  [0x020f],
+  [0x1070, '$_targetClass->GetCurrentVersionCode()$_stringType', 7],
+  [0x000c],
+  [0x0312],
+  [
+    0x206e,
+    '$_targetClass->getPreferences(I)Landroid/content/SharedPreferences;',
+    0x0037,
+  ],
+  [0x040c],
+  [0x051a, 'HotUpdateSOHostVersionCode'],
+  [0x061a, ''],
+  [
+    0x3072,
+    'Landroid/content/SharedPreferences;->getString($_stringType$_stringType)$_stringType',
+    0x0654,
+  ],
+  [0x050c],
+  [0x106e, '$_stringType->isEmpty()Z', 0],
+  [0x060a],
+  [0x0639, 9],
+  [0x206e, '$_stringType->equals(Ljava/lang/Object;)Z', 0x0050],
+  [0x000a],
+  [0x0038, 3],
+  [0x030f],
+  [
+    0x3070,
+    '$_targetClass->InvalidateHotUpdateSO(Ljava/io/File;Landroid/content/SharedPreferences;)V',
+    0x0417,
+  ],
+  [0x020f],
+];
+
+const _onCreatePrefix = <List<Object>>[
+  [0x0108, 16],
+  [0x0063, '$_targetClass->DEBUG:Z'],
+  [0x021a, 'Activity'],
+  [0x0038, 7],
+  [0x001a, 'onCreate.'],
+  [0x2071, 'Landroid/util/Log;->i($_stringType$_stringType)I', 2],
+  [
+    0x0177,
+    'Lcom/talkweb/twOfflineSdk/TwOfflineSDK;->onCreate(Landroid/app/Activity;)V',
+    16,
+  ],
+  [0x0275, 'Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V', 16],
+  [0x0174, '$_targetClass->HideBottomUIMenu()V', 16],
+];
+
+bool _matchTemplate(
+  _Dex dex,
+  _Method method,
+  int start,
+  List<List<Object>> template, {
+  bool patched = false,
+}) {
+  final code = method.codeOffset;
+  var pc = start;
+  for (var i = 0; i < template.length; i++) {
+    final expected = template[i];
+    if (pc + expected.length > dex.u32(code + 12)) return false;
+    final at = code + 16 + pc * 2;
+    if (patched && i == 0) {
+      if (dex.u32(at) != 0x000f1012) return false;
+    } else {
+      for (var j = 0; j < expected.length; j++) {
+        final word = dex.u16(at + j * 2), value = expected[j];
+        if (value is int) {
+          if (word != value) return false;
+        } else {
+          final op = (expected.first as int) & 255;
+          final actual = op == 0x1a
+              ? dex._string(word)
+              : op == 0x22
+              ? dex._type(word)
+              : op == 0x63
+              ? dex.fieldDescriptor(word)
+              : dex.methodDescriptor(word);
+          if (actual != value) return false;
+        }
+      }
+    }
+    pc += expected.length;
+  }
+  return true;
+}
+
+List<List<Object>> _loaderTemplate(bool lazy) {
+  final self = lazy ? 13 : 16, temp = lazy ? 1 : 3;
+  final direct = lazy ? 0x1070 : 0x0176;
+  return [
+    [direct, '$_targetClass->$_targetName()Z', self],
+    [0x000a],
+    [0x0039, 29], // true -> the Src/loadLibrary branch, never the cache path
+    [0x0022, _builder],
+    [0x1070, _builderInit, 0],
+    [direct, _folder, self],
+    [(temp << 8) | 0x0c],
+    [0x206e, _append, temp << 4],
+    [0x000c],
+    [(temp << 8) | 0x1a, '/libSrc.so'],
+    [0x206e, _append, temp << 4],
+    [0x000c],
+    [0x106e, _toString, 0],
+    [0x000c],
+    [0x1071, _load, 0],
+    [0x0628], // cache path rejoins after loadLibrary
+    [0x001a, 'Src'],
+    [0x1071, _loadLibrary, 0],
+  ];
+}
+
+bool _matchesCaller(_Dex dex, _Method method, bool lazy) {
+  final code = method.codeOffset, start = lazy ? 3 : 22, end = lazy ? 41 : 60;
+  if (code == 0 ||
+      method.flags != 1 ||
+      method.direct ||
+      dex.u16(code) != (lazy ? 15 : 18) ||
+      dex.u16(code + 2) != 2 ||
+      dex.u16(code + 4) < 2 ||
+      dex.u16(code + 4) > dex.u16(code) ||
+      dex.u32(code + 12) <= end ||
+      !_matchTemplate(dex, method, start, _loaderTemplate(lazy))) {
+    return false;
+  }
+  if (lazy &&
+      !_matchTemplate(dex, method, 0, const [
+        [0x106e, '$_targetClass->HideBottomUIMenu()V', 13],
+      ])) {
+    return false;
+  }
+  if (!lazy && !_matchTemplate(dex, method, 0, _onCreatePrefix)) return false;
+  final instructions = _instructions(dex, method);
+  if (instructions == null) return false;
+  final starts = {
+    for (final item in instructions)
+      if (!item.payload) item.pc,
+  };
+  if (!starts.contains(start) || !starts.contains(end)) return false;
+  for (final item in instructions) {
+    if (_isInvoke(item.op)) {
+      final name = dex.methodDescriptor(item.words[1]);
+      if ((name == _load && item.pc != start + 29) ||
+          (name == _loadLibrary && item.pc != start + 35)) {
+        return false;
+      }
+    }
+    final targets = _branchTargets(instructions, item);
+    if (targets == null) return false;
+    for (final target in targets) {
+      if (!starts.contains(target) || (item.pc >= end && target < end)) {
+        return false;
+      }
+    }
+  }
+  // Exceptions must not bypass the selector or either load branch. Original
+  // callers contain later try blocks; those do not constrain unrelated code.
+  return dex.safeCallerTries(method, starts, 0, end);
+}
+
+class _Instruction {
+  _Instruction(this.pc, this.op, this.words, {this.payload = false});
+  final int pc, op;
+  final List<int> words;
+  final bool payload;
+}
+
+bool _isInvoke(int op) =>
+    (op >= 0x6e && op <= 0x72) ||
+    (op >= 0x74 && op <= 0x78) ||
+    op == 0xfa ||
+    op == 0xfb;
+
+// Instruction sizes only; no rewriting or speculative interpretation. Unknown
+// opcodes fail closed. Payloads are decoded as data and cannot become call sites.
+List<_Instruction>? _instructions(_Dex dex, _Method method) {
+  final code = method.codeOffset, count = dex.u32(code + 12);
+  final result = <_Instruction>[];
+  for (var pc = 0; pc < count;) {
+    final at = code + 16 + pc * 2, first = dex.u16(at), op = first & 255;
+    var size = 0, payload = false;
+    if (op == 0 && first != 0) {
+      payload = true;
+      if (pc.isOdd || pc + 2 > count) return null;
+      final n = dex.u16(at + 2);
+      if (first == 0x0100) {
+        size = 4 + n * 2;
+      } else if (first == 0x0200) {
+        size = 2 + n * 4;
+      } else if (first == 0x0300) {
+        if (pc + 4 > count || !{1, 2, 4, 8}.contains(n)) return null;
+        size = 4 + (n * dex.u32(at + 4) + 1) ~/ 2;
+      } else {
+        return null;
+      }
+    } else if (op == 0x18) {
+      size = 5;
+    } else if (op == 0xfa || op == 0xfb) {
+      size = 4;
+    } else if ({
+          0x03,
+          0x06,
+          0x09,
+          0x14,
+          0x17,
+          0x1b,
+          0x24,
+          0x25,
+          0x26,
+          0x2a,
+          0x2b,
+          0x2c,
+          0xfc,
+          0xfd,
+        }.contains(op) ||
+        _isInvoke(op)) {
+      size = 3;
+    } else if ({
+          0x02,
+          0x05,
+          0x08,
+          0x13,
+          0x15,
+          0x16,
+          0x19,
+          0x1a,
+          0x1c,
+          0x1f,
+          0x20,
+          0x22,
+          0x23,
+          0x29,
+          0xfe,
+          0xff,
+        }.contains(op) ||
+        (op >= 0x2d && op <= 0x3d) ||
+        (op >= 0x44 && op <= 0x6d) ||
+        (op >= 0x90 && op <= 0xaf) ||
+        (op >= 0xd0 && op <= 0xe2)) {
+      size = 2;
+    } else if (op <= 0x12 ||
+        {0x1d, 0x1e, 0x21, 0x27, 0x28}.contains(op) ||
+        (op >= 0x7b && op <= 0x8f) ||
+        (op >= 0xb0 && op <= 0xcf)) {
+      size = 1;
+    } else {
+      return null;
+    }
+    if (size > count - pc) return null;
+    result.add(
+      _Instruction(pc, op, [
+        for (var j = 0; j < size; j++) dex.u16(at + j * 2),
+      ], payload: payload),
+    );
+    pc += size;
+  }
+  return result;
+}
+
+int _signed16(int n) => n >= 0x8000 ? n - 0x10000 : n;
+int _signed32(int low, int high) {
+  final n = low + high * 65536;
+  return n >= 0x80000000 ? n - 0x100000000 : n;
+}
+
+List<int>? _branchTargets(List<_Instruction> all, _Instruction item) {
+  if (item.payload) return const [];
+  final op = item.op, words = item.words, pc = item.pc;
+  if (op == 0x28) {
+    final n = words[0] >> 8;
+    return [pc + (n >= 128 ? n - 256 : n)];
+  }
+  if (op == 0x29 || (op >= 0x32 && op <= 0x3d)) {
+    return [pc + _signed16(words[1])];
+  }
+  if (op == 0x2a) return [pc + _signed32(words[1], words[2])];
+  if (op != 0x26 && op != 0x2b && op != 0x2c) return const [];
+  final payloadPc = pc + _signed32(words[1], words[2]);
+  final candidates = all.where(
+    (entry) => entry.pc == payloadPc && entry.payload,
+  );
+  if (candidates.length != 1) return null;
+  final data = candidates.single.words;
+  if (data[0] !=
+      (op == 0x26
+          ? 0x0300
+          : op == 0x2b
+          ? 0x0100
+          : 0x0200)) {
+    return null;
+  }
+  if (op == 0x26) return const [];
+  final n = data[1], start = op == 0x2b ? 4 : 2 + n * 2;
+  return [
+    for (var i = 0; i < n; i++)
+      pc + _signed32(data[start + i * 2], data[start + i * 2 + 1]),
+  ];
 }
 
 class _Dex {
@@ -258,6 +585,9 @@ class _Dex {
   final ByteData view;
   late final int dataOffset;
   final _strings = <int, String>{};
+  final _methodNames = <int, String>{};
+  final methods = <_Method>[];
+  final activityMethods = <_Method>[];
   int get stringCount => u32(56);
   int get typeCount => u32(64);
   int get protoCount => u32(72);
@@ -394,6 +724,213 @@ class _Dex {
     return _string(u32(u32(68) + index * 4));
   }
 
+  String fieldDescriptor(int index) {
+    if (index < 0 || index >= u32(80)) {
+      throw const FormatException('Invalid field index');
+    }
+    final p = u32(84) + index * 8;
+    return '${_type(u16(p))}->${_string(u32(p + 4))}:${_type(u16(p + 2))}';
+  }
+
+  bool hasTargetMethodHandle() {
+    final map = u32(52), count = u32(map);
+    for (var i = 0; i < count; i++) {
+      final entry = map + 4 + i * 12;
+      if (u16(entry) != 0x0008) continue;
+      final size = u32(entry + 4), offset = u32(entry + 8);
+      _data(offset, size * 8);
+      if (offset % 4 != 0) {
+        throw const FormatException('DEX method handle alignment');
+      }
+      for (var j = 0; j < size; j++) {
+        final at = offset + j * 8, kind = u16(at), reference = u16(at + 4);
+        if (kind > 8 || u16(at + 2) != 0 || u16(at + 6) != 0) {
+          throw const FormatException('Invalid DEX method handle');
+        }
+        if (kind >= 4) {
+          // Include aliases of method_ids with the same resolved signature.
+          // Unrelated SDK handles and invoke-custom sites remain eligible.
+          if (methodDescriptor(reference) == '$_targetClass->$_targetName()Z') {
+            return true;
+          }
+        } else {
+          fieldDescriptor(reference);
+        }
+      }
+    }
+    return false;
+  }
+
+  String methodDescriptor(int index) => _methodNames.putIfAbsent(index, () {
+    if (index < 0 || index >= methodCount) {
+      throw const FormatException('Invalid method index');
+    }
+    final p = u32(92) + index * 8;
+    final owner = _type(u16(p)), name = _string(u32(p + 4)), proto = u16(p + 2);
+    if (proto >= protoCount) {
+      throw const FormatException('Invalid prototype index');
+    }
+    final at = u32(76) + proto * 12;
+    final result = _type(u32(at + 4)), parameters = u32(at + 8);
+    final args = <String>[];
+    if (parameters != 0) {
+      _data(parameters, 4);
+      final count = u32(parameters);
+      if (parameters % 4 != 0 || count > (bytes.length - parameters - 4) ~/ 2) {
+        throw const FormatException('DEX parameter list bounds');
+      }
+      for (var i = 0; i < count; i++) {
+        args.add(_type(u16(parameters + 4 + i * 2)));
+      }
+    }
+    String shortType(String type) =>
+        type.startsWith('L') || type.startsWith('[') ? 'L' : type;
+    if (_string(u32(at)) != shortType(result) + args.map(shortType).join()) {
+      throw const FormatException('DEX prototype shorty mismatch');
+    }
+    return '$owner->$name(${args.join()})$result';
+  });
+
+  (int, int) _sleb(int offset) {
+    var value = 0, shift = 0;
+    for (var i = 0; i < 5; i++) {
+      _range(offset, 1);
+      final b = bytes[offset++];
+      if (i == 4 && b > 7 && b < 0x78) {
+        throw const FormatException('DEX SLEB128 overflow');
+      }
+      value += (b & 127) * (1 << shift);
+      shift += 7;
+      if (b & 128 == 0) {
+        if (b & 64 != 0) value -= 1 << shift;
+        return (value, offset);
+      }
+    }
+    throw const FormatException('Unterminated DEX SLEB128');
+  }
+
+  int _codeEnd(int code) {
+    final units = u32(code + 12), count = u16(code + 6);
+    var at = code + 16 + units * 2;
+    if (count == 0) return at;
+    if (units.isOdd) {
+      if (u16(at) != 0) throw const FormatException('DEX code padding');
+      at += 2;
+    }
+    _data(at, count * 8 + 1);
+    final base = at + count * 8, head = _uleb(base);
+    var p = head.$2;
+    if (head.$1 > bytes.length - p) {
+      throw const FormatException('DEX catch handler count');
+    }
+    final handlers = <int>{};
+    for (var i = 0; i < head.$1; i++) {
+      handlers.add(p - base);
+      final size = _sleb(p);
+      p = size.$2;
+      if (size.$1.abs() > typeCount) {
+        throw const FormatException('DEX catch type count');
+      }
+      for (var j = 0; j < size.$1.abs(); j++) {
+        final type = _uleb(p);
+        _type(type.$1);
+        final target = _uleb(type.$2);
+        p = target.$2;
+        if (target.$1 >= units) {
+          throw const FormatException('DEX catch address');
+        }
+      }
+      if (size.$1 <= 0) {
+        final target = _uleb(p);
+        p = target.$2;
+        if (target.$1 >= units) {
+          throw const FormatException('DEX catch address');
+        }
+      }
+    }
+    var previousEnd = 0;
+    for (var i = 0; i < count; i++) {
+      final entry = at + i * 8,
+          start = u32(entry),
+          end = start + u16(entry + 4);
+      if (start < previousEnd ||
+          start >= end ||
+          end > units ||
+          !handlers.contains(u16(entry + 6))) {
+        throw const FormatException('DEX try item bounds or handler');
+      }
+      previousEnd = end;
+    }
+    return p;
+  }
+
+  bool safeCallerTries(
+    _Method method,
+    Set<int> starts,
+    int protectedStart,
+    int protectedEnd,
+  ) {
+    final code = method.codeOffset,
+        units = u32(code + 12),
+        count = u16(code + 6);
+    if (count == 0) return true;
+    var at = code + 16 + units * 2;
+    if (units.isOdd) {
+      if (u16(at) != 0) throw const FormatException('DEX code padding');
+      at += 2;
+    }
+    _data(at, count * 8 + 1);
+    final base = at + count * 8, head = _uleb(base);
+    var p = head.$2;
+    if (head.$1 > bytes.length - p) {
+      throw const FormatException('DEX catch handler count');
+    }
+    final handlers = <int>{};
+    for (var i = 0; i < head.$1; i++) {
+      handlers.add(p - base);
+      final size = _sleb(p);
+      p = size.$2;
+      if (size.$1.abs() > typeCount) {
+        throw const FormatException('DEX catch type count');
+      }
+      for (var j = 0; j < size.$1.abs(); j++) {
+        final type = _uleb(p);
+        _type(type.$1);
+        final target = _uleb(type.$2);
+        p = target.$2;
+        if (!starts.contains(target.$1) ||
+            (target.$1 >= protectedStart && target.$1 < protectedEnd)) {
+          return false;
+        }
+      }
+      if (size.$1 <= 0) {
+        final target = _uleb(p);
+        p = target.$2;
+        if (!starts.contains(target.$1) ||
+            (target.$1 >= protectedStart && target.$1 < protectedEnd)) {
+          return false;
+        }
+      }
+    }
+    var previousEnd = 0;
+    for (var i = 0; i < count; i++) {
+      final entry = at + i * 8,
+          start = u32(entry),
+          end = start + u16(entry + 4);
+      if (start < previousEnd ||
+          start >= end ||
+          end > units ||
+          !starts.contains(start) ||
+          (end != units && !starts.contains(end)) ||
+          !handlers.contains(u16(entry + 6))) {
+        throw const FormatException('DEX try item bounds or handler');
+      }
+      if (start < protectedEnd && end > protectedStart) return false;
+      previousEnd = end;
+    }
+    return true;
+  }
+
   bool _targetMethod(int index, int definingClass) {
     if (index >= methodCount) {
       throw const FormatException('Invalid method index');
@@ -428,11 +965,12 @@ class _Dex {
 
   List<_Method> targets() {
     final result = <_Method>[];
-    final classes = <int>{};
+    final classes = <String>{};
+    final codeSpans = <(int, int)>[];
     for (var i = 0; i < u32(96); i++) {
       final p = u32(100) + i * 32, owner = u32(p);
-      _type(owner);
-      if (!classes.add(owner)) {
+      final ownerName = _type(owner);
+      if (!classes.add(ownerName)) {
         throw const FormatException('Duplicate DEX class');
       }
       var at = u32(p + 24);
@@ -465,7 +1003,8 @@ class _Dex {
         }
       }
       final defined = <int>{};
-      for (final count in counts.skip(2)) {
+      for (var group = 2; group < 4; group++) {
+        final count = counts[group];
         if (count > methodCount) {
           throw const FormatException('DEX class method count');
         }
@@ -489,11 +1028,23 @@ class _Dex {
                 u32(code.$1 + 12) > (bytes.length - code.$1 - 16) ~/ 2) {
               throw const FormatException('DEX code item bounds');
             }
+            final debug = u32(code.$1 + 8);
+            if (debug != 0) _data(debug);
+            codeSpans.add((code.$1, _codeEnd(code.$1)));
           }
+          final method = _Method(index, flags.$1, code.$1, group == 2);
+          methods.add(method);
+          if (ownerName == _targetClass) activityMethods.add(method);
           if (target) {
-            result.add(_Method(index, flags.$1, code.$1));
+            result.add(method);
           }
         }
+      }
+    }
+    codeSpans.sort((a, b) => a.$1.compareTo(b.$1));
+    for (var i = 1; i < codeSpans.length; i++) {
+      if (codeSpans[i].$1 < codeSpans[i - 1].$2) {
+        throw const FormatException('Overlapping DEX method code');
       }
     }
     return result;

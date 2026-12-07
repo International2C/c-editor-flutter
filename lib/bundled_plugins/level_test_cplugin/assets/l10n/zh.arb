@@ -117,7 +117,6 @@
   "@exportApkStorageDetails": {"placeholders":{"location":{"type":"String"},"required":{"type":"String"},"available":{"type":"String"}}},
   "@exportApkStorageEstimate": {"placeholders":{"location":{"type":"String"},"required":{"type":"String"},"available":{"type":"String"}}},
   "@exportApkStorageAccess": {"placeholders":{"location":{"type":"String"}}},
-  "exportApkStorageRecheck": "重新检查存储空间",
   "exportApkStorageBrowserQuotaNotice": "浏览器提供的可用存储空间为估算值，设备的实际可用磁盘空间可能有所不同。",
   "exportApkStorageSystemInfo": "系统信息：{detail}",
   "@exportApkStorageSystemInfo": {"placeholders":{"detail":{"type":"String"}}}

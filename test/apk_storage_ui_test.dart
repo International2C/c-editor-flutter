@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:c_editor/l10n/app_localizations.dart';
@@ -94,25 +93,14 @@ void main() {
   Future<void> pumpStorageSummary(
     WidgetTester tester, {
     required double width,
-    required VoidCallback onRefresh,
     double textScale = 1,
     String language = 'en',
     String location = 'Output',
-    String? refreshLabel,
     int? availableBytes = 3 * 1000 * 1000 * 1000,
   }) async {
     await tester.binding.setSurfaceSize(const Size(1200, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    var host = createLevelTestHost();
-    if (refreshLabel != null) {
-      final messages =
-          jsonDecode(await host.assets.readString('l10n/$language.arb'))
-              as Map<String, dynamic>;
-      messages['exportApkStorageRecheck'] = refreshLabel;
-      host = createLevelTestHost(
-        arbOverrides: {'l10n/$language.arb': jsonEncode(messages)},
-      );
-    }
+    final host = createLevelTestHost();
     await tester.pumpWidget(
       MaterialApp(
         locale: Locale(language),
@@ -137,7 +125,6 @@ void main() {
                     requiredBytes: 2 * 1000 * 1000 * 1000,
                     availableBytes: availableBytes,
                   ),
-                  onRefresh: onRefresh,
                 ),
               ),
             ),
@@ -149,12 +136,11 @@ void main() {
   }
 
   void expectStorageContentInsideCard(WidgetTester tester) {
-    final card = tester.getRect(
-      find.byKey(const ValueKey('exportApkStorageSummary')),
-    );
+    final summary = find.byKey(const ValueKey('exportApkStorageSummary'));
+    final card = tester.getRect(summary);
     for (final finder in [
-      find.byType(SelectableText),
-      find.byType(TextButton),
+      find.descendant(of: summary, matching: find.byType(Text)),
+      find.descendant(of: summary, matching: find.byType(SelectableText)),
     ]) {
       final bounds = tester.getRect(finder);
       expect(bounds.left, greaterThanOrEqualTo(card.left));
@@ -162,6 +148,14 @@ void main() {
       expect(bounds.top, greaterThanOrEqualTo(card.top));
       expect(bounds.bottom, lessThanOrEqualTo(card.bottom));
     }
+    expect(
+      find.descendant(of: summary, matching: find.byType(TextButton)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: summary, matching: find.byIcon(Icons.refresh)),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   }
 
@@ -202,73 +196,34 @@ void main() {
     });
   }
 
-  testWidgets('refresh shares the figures row when its contents fit', (
+  testWidgets(
+    'summary displays the output location and decimal space figures',
+    (tester) async {
+      await pumpStorageSummary(tester, width: 1000);
+      expect(
+        find.textContaining('Estimated additional space required: 2 GB'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Currently available: 3 GB'), findsOneWidget);
+      expect(find.textContaining('Output'), findsOneWidget);
+      expectStorageContentInsideCard(tester);
+    },
+  );
+
+  testWidgets('long output paths wrap within wide and narrow storage cards', (
     tester,
   ) async {
-    var refreshes = 0;
-    await pumpStorageSummary(tester, width: 1000, onRefresh: () => refreshes++);
-    final figures = tester.getRect(find.byType(SelectableText));
-    final refresh = tester.getRect(find.byType(TextButton));
-    expect(refresh.left, greaterThan(figures.right));
-    expect(refresh.top, lessThan(figures.bottom));
-    expect(
-      find.textContaining('Estimated additional space required: 2 GB'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Currently available: 3 GB'), findsOneWidget);
-    expectStorageContentInsideCard(tester);
-    await tester.tap(find.byType(TextButton));
-    expect(refreshes, 1);
-  });
-
-  testWidgets('text length changes refresh placement at the same card width', (
-    tester,
-  ) async {
-    await pumpStorageSummary(tester, width: 1000, onRefresh: () {});
-    var figures = tester.getRect(find.byType(SelectableText));
-    var refresh = tester.getRect(find.byType(TextButton));
-    final framingWidth =
-        tester
-            .getSize(find.byKey(const ValueKey('exportApkStorageSummary')))
-            .width -
-        tester.getSize(find.byType(OverflowBar)).width;
-    // Measure the actual text, action and card framing instead of assuming a
-    // particular font will fit at a fixed screen width. Include room for a gap.
-    final width = framingWidth + figures.width + refresh.width + 32;
-    await pumpStorageSummary(tester, width: width, onRefresh: () {});
-    figures = tester.getRect(find.byType(SelectableText));
-    refresh = tester.getRect(find.byType(TextButton));
-    expect(refresh.left, greaterThan(figures.right));
-    expectStorageContentInsideCard(tester);
-
-    const longLabel =
-        'Check the available storage space at this output location again';
-    var refreshes = 0;
-    await pumpStorageSummary(
-      tester,
-      width: width,
-      refreshLabel: longLabel,
-      onRefresh: () => refreshes++,
-    );
-    figures = tester.getRect(find.byType(SelectableText));
-    refresh = tester.getRect(find.byType(TextButton));
-    expect(refresh.top, greaterThanOrEqualTo(figures.bottom));
-    expectStorageContentInsideCard(tester);
-    await tester.tap(find.text(longLabel));
-    expect(refreshes, 1);
-
     final longPath = '/output/${'long_level_folder_' * 16}/test.apk';
-    await pumpStorageSummary(
-      tester,
-      width: width,
-      location: longPath,
-      onRefresh: () {},
-    );
-    figures = tester.getRect(find.byType(SelectableText));
-    refresh = tester.getRect(find.byType(TextButton));
-    expect(refresh.top, greaterThanOrEqualTo(figures.bottom));
-    expect(find.textContaining(longPath), findsOneWidget);
-    expectStorageContentInsideCard(tester);
+    for (final width in [1000.0, 320.0]) {
+      await pumpStorageSummary(
+        tester,
+        width: width,
+        textScale: width == 320 ? 2 : 1,
+        location: longPath,
+      );
+      expect(find.textContaining(longPath), findsOneWidget);
+      expectStorageContentInsideCard(tester);
+    }
   });
 
   for (final language in ['en', 'zh', 'ru']) {
@@ -277,18 +232,13 @@ void main() {
       (tester) async {
         final text = levelTestL10n(language);
         for (final available in [null, 0]) {
-          var refreshes = 0;
           await pumpStorageSummary(
             tester,
-            width: 300,
+            width: 320,
             language: language,
             textScale: 2,
             availableBytes: available,
-            onRefresh: () => refreshes++,
           );
-          final figures = tester.getRect(find.byType(SelectableText));
-          final refresh = tester.getRect(find.byType(TextButton));
-          expect(refresh.top, greaterThanOrEqualTo(figures.bottom));
           expect(
             find.textContaining(
               available == null ? text.exportApkStorageUnknown : '0 B',
@@ -307,8 +257,6 @@ void main() {
             );
           }
           expectStorageContentInsideCard(tester);
-          await tester.tap(find.byType(TextButton));
-          expect(refreshes, 1);
         }
       },
     );
@@ -426,7 +374,7 @@ void main() {
     },
   );
 
-  testWidgets('final check displays output storage estimate before building', (
+  testWidgets('final check estimates storage once without a refresh action', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1000, 1000));
@@ -446,15 +394,35 @@ void main() {
     );
     expect(find.textContaining('Currently available: 5.36 GB'), findsOneWidget);
     expect(find.textContaining(r'D:\APK output'), findsOneWidget);
-    engine.requirement = const ApkStorageRequirement(
-      location: r'D:\APK output',
-      requiredBytes: 2 * 1024 * 1024 * 1024 + 64 * 1024 * 1024,
-      availableBytes: 6 * 1024 * 1024 * 1024,
-    );
-    await tester.tap(find.text(levelTestL10n().exportApkStorageRecheck));
+    expect(find.byIcon(Icons.refresh), findsNothing);
+    expect(find.byType(TextButton), findsNothing);
+    expect(engine.estimates, 1);
+    await tester.binding.setSurfaceSize(const Size(900, 1100));
     await tester.pumpAndSettle();
-    expect(engine.estimates, 2);
-    expect(find.textContaining('Currently available: 6.44 GB'), findsOneWidget);
+    expect(find.textContaining('Currently available: 5.36 GB'), findsOneWidget);
+    expect(engine.estimates, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unavailable final-check storage has no retry action', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final engine = _StorageEngine();
+    await pumpScreen(tester, engine, initialStep: ExportStep.finalCheck);
+    expect(
+      find.byKey(const ValueKey('exportApkStorageUnknown')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(levelTestL10n().exportApkStorageEstimateUnavailable),
+      findsOneWidget,
+    );
+    expect(find.byType(ApkStorageSummary), findsNothing);
+    expect(find.byIcon(Icons.refresh), findsNothing);
+    expect(find.byType(TextButton), findsNothing);
+    expect(engine.estimates, 1);
     expect(tester.takeException(), isNull);
   });
 

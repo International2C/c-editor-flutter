@@ -117,7 +117,6 @@
   "@exportApkStorageDetails": {"placeholders":{"location":{"type":"String"},"required":{"type":"String"},"available":{"type":"String"}}},
   "@exportApkStorageEstimate": {"placeholders":{"location":{"type":"String"},"required":{"type":"String"},"available":{"type":"String"}}},
   "@exportApkStorageAccess": {"placeholders":{"location":{"type":"String"}}},
-  "exportApkStorageRecheck": "Повторно проверить свободное место",
   "exportApkStorageBrowserQuotaNotice": "Браузер сообщает приблизительный объём доступного хранилища; фактическое свободное место на диске устройства может отличаться.",
   "exportApkStorageSystemInfo": "Системная информация: {detail}",
   "@exportApkStorageSystemInfo": {"placeholders":{"detail":{"type":"String"}}}
