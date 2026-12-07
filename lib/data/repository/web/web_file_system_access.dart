@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:web/web.dart' show Blob;
+
 import 'package:c_editor/data/repository/web/web_file_picker.dart';
 import 'package:c_editor/data/repository/web/web_folder_picker.dart';
 import 'package:c_editor/data/repository/web/web_import_source.dart';
@@ -27,6 +29,12 @@ class WebFileSystemAccess {
       switch (source) {
         WebImportSource.folder => _folderPicker.readFolderImportEntry(path),
         WebImportSource.files => _filePicker.readFileImportEntry(path),
+      };
+
+  Blob? importEntryBlob(WebImportSource source, String path) =>
+      switch (source) {
+        WebImportSource.folder => _folderPicker.folderImportBlob(path),
+        WebImportSource.files => _filePicker.fileImportBlob(path),
       };
 
   void releaseImport(WebImportSource source) => switch (source) {

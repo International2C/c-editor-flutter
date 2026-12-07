@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/repository/zombie_repository.dart';
@@ -50,6 +52,46 @@ abstract final class CustomZombieLevelUtils {
   static String? aliasFromRtid(String? rtid) {
     if (rtid == null || rtid.isEmpty) return null;
     return RtidParser.parse(rtid)?.alias;
+  }
+
+  /// Creates a detached local armor object. Add it to the level together with
+  /// the new reference after the user confirms the copy.
+  static PvzObject? cloneArmor({
+    required PvzLevelFile levelFile,
+    required PvzObject template,
+    required String alias,
+    Map<String, Object?> fields = const {},
+  }) {
+    final baseAlias = alias.trim();
+    final templateData = template.objData;
+    if (baseAlias.isEmpty ||
+        baseAlias.contains(RegExp(r'[@()\r\n]')) ||
+        PvzObject.isEditorMetadataAlias(baseAlias) ||
+        templateData is! Map) {
+      return null;
+    }
+
+    final usedAliases = {
+      for (final object in levelFile.objects) ...?object.aliases,
+    };
+    var localAlias = baseAlias;
+    for (var suffix = 1; usedAliases.contains(localAlias); suffix++) {
+      localAlias = '${baseAlias}_$suffix';
+    }
+
+    final data = Map<String, Object?>.from(templateData);
+    for (final field in fields.entries) {
+      if (field.value == null) {
+        data.remove(field.key);
+      } else {
+        data[field.key] = field.value;
+      }
+    }
+    return PvzObject(
+      aliases: [localAlias],
+      objClass: template.objClass,
+      objData: jsonDecode(jsonEncode(data)),
+    );
   }
 
   static List<CustomZombieVariation> listVariations(

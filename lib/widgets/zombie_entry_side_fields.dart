@@ -65,7 +65,6 @@ class _ZombieEntrySideFieldsState extends State<ZombieEntrySideFields> {
           tile: SwitchListTile(
             key: const ValueKey('zombieLeftEntrySide'),
             title: Text(l10n.zombieFromLeft),
-            subtitle: !random && !fromLeft ? Text(l10n.zombieFromRight) : null,
             value: fromLeft,
             onChanged: random
                 ? null

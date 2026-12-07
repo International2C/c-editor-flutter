@@ -14,6 +14,9 @@ import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/widgets/local_scrollbar_region.dart';
 import 'package:c_editor/widgets/persistent_scrollbar_scroll_behavior.dart';
+import 'package:c_editor/widgets/measured_action_row.dart';
+import 'package:c_editor/widgets/responsive_switch_tile.dart'
+    show switchContentFitsInline;
 import 'package:c_editor/widgets/placement_transfer_widgets.dart'
     show PlacementCopyButton, PlacementActionDragGuard;
 import 'package:c_editor/widgets/asset_image.dart'
@@ -727,7 +730,25 @@ class EditorResponsiveActionRow extends StatelessWidget {
         final scale = scaleBreakpointWithText
             ? math.max(1, MediaQuery.textScalerOf(context).scale(16) / 16)
             : 1;
-        if (constraints.maxWidth < breakpoint * scale) {
+        final switchFits = switchContentFitsInline(
+          context,
+          content: content,
+          control: action,
+          maxWidth: constraints.maxWidth,
+          spacing: spacing,
+        );
+        if (switchFits == null &&
+            breakpoint > 0 &&
+            constraints.hasBoundedWidth &&
+            canMeasureActionRowContent(content)) {
+          return MeasuredActionRow(
+            content: content,
+            action: action,
+            spacing: spacing,
+            compactActionAlignment: compactActionAlignment,
+          );
+        }
+        if (!(switchFits ?? constraints.maxWidth >= breakpoint * scale)) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -833,6 +854,8 @@ class EditorResponsiveStepperRow extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final int min;
   final int max;
+
+  /// Retained for source compatibility; child sizes now determine wrapping.
   final double breakpoint;
   final TextStyle? labelStyle;
   final TextStyle? valueStyle;
@@ -855,8 +878,8 @@ class EditorResponsiveStepperRow extends StatelessWidget {
           onPressed: value > min ? () => onChanged(value - 1) : null,
           icon: Icon(decreaseIcon),
         ),
-        SizedBox(
-          width: 40,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 40),
           child: Text(
             '$value',
             textAlign: TextAlign.center,
@@ -873,17 +896,142 @@ class EditorResponsiveStepperRow extends StatelessWidget {
 
     return Tooltip(
       message: tooltip.isNotEmpty ? tooltip : label,
-      child: EditorResponsiveActionRow(
-        breakpoint: breakpoint,
-        content: Text(
+      child: _EditorStepperLayout(
+        textDirection: Directionality.of(context),
+        label: Text(
           key: labelKey,
           label,
           style: labelStyle ?? theme.textTheme.bodyLarge,
         ),
-        action: controls,
+        controls: controls,
       ),
     );
   }
+}
+
+/// Measures both children so themes, text scaling and numeric values all count.
+class _EditorStepperLayout extends MultiChildRenderObjectWidget {
+  _EditorStepperLayout({
+    required this.textDirection,
+    required Widget label,
+    required Widget controls,
+  }) : super(children: [label, controls]);
+
+  final TextDirection textDirection;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderEditorStepperLayout(textDirection);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderEditorStepperLayout renderObject,
+  ) => renderObject.textDirection = textDirection;
+}
+
+class _EditorStepperParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEditorStepperLayout extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _EditorStepperParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _EditorStepperParentData> {
+  _RenderEditorStepperLayout(this._textDirection);
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _EditorStepperParentData) {
+      child.parentData = _EditorStepperParentData();
+    }
+  }
+
+  ({Size size, Offset label, Offset controls}) _measure(
+    BoxConstraints constraints,
+    Size Function(RenderBox, BoxConstraints) layout,
+  ) {
+    final label = firstChild!;
+    final controls = lastChild!;
+    final loose = constraints.loosen();
+    final controlsSize = layout(controls, loose);
+    final naturalLabelSize = layout(label, loose);
+    final inlineWidth = naturalLabelSize.width + 12 + controlsSize.width;
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : constraints.constrainWidth(inlineWidth);
+    final inline = inlineWidth <= width;
+    final labelWidth = inline ? width - controlsSize.width - 12 : width;
+    final labelSize = layout(
+      label,
+      loose.tighten(width: math.max(0, labelWidth)),
+    );
+    final height = inline
+        ? math.max(labelSize.height, controlsSize.height)
+        : labelSize.height + 6 + controlsSize.height;
+    final size = constraints.constrain(Size(width, height));
+    final rtl = _textDirection == TextDirection.rtl;
+    return (
+      size: size,
+      label: Offset(
+        rtl ? size.width - labelSize.width : 0,
+        inline ? (size.height - labelSize.height) / 2 : 0,
+      ),
+      controls: Offset(
+        rtl ? 0 : size.width - controlsSize.width,
+        inline ? (size.height - controlsSize.height) / 2 : labelSize.height + 6,
+      ),
+    );
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _measure(constraints, (child, limits) => child.getDryLayout(limits)).size;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    firstChild!.getMinIntrinsicWidth(height),
+    lastChild!.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      firstChild!.getMaxIntrinsicWidth(height) +
+      12 +
+      lastChild!.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      computeDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  void performLayout() {
+    final result = _measure(constraints, (child, limits) {
+      child.layout(limits, parentUsesSize: true);
+      return child.size;
+    });
+    size = result.size;
+    (firstChild!.parentData! as _EditorStepperParentData).offset = result.label;
+    (lastChild!.parentData! as _EditorStepperParentData).offset =
+        result.controls;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// +N overlay badge for interactive lawn grid cells.
@@ -3403,6 +3551,7 @@ class GridItemIcon extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.borderRadius = 8,
+    this.levelFile,
   });
 
   final String typeName;
@@ -3411,12 +3560,13 @@ class GridItemIcon extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final double borderRadius;
+  final PvzLevelFile? levelFile;
 
   @override
   Widget build(BuildContext context) {
     final w = width ?? size;
     final h = height ?? size;
-    final path = GridItemRepository.getIconPath(typeName);
+    final path = GridItemRepository.getIconPath(typeName, levelFile: levelFile);
     final effectiveFit = GridItemRepository.isRenaiStatue(typeName)
         ? BoxFit.contain
         : fit;

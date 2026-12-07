@@ -708,7 +708,9 @@ NarrativeSectionId _resolveNarrativeSectionId(NarrativeEntry entry) {
         id.startsWith('DANGERROOM_')) {
       return NarrativeSectionId.endlessModes;
     }
-    if (id.startsWith('ZEN_GARDEN_')) return NarrativeSectionId.zenGarden;
+    if (id.startsWith('ZEN_GARDEN_') || id.startsWith('TUTORIAL_ZENGARDEN_')) {
+      return NarrativeSectionId.zenGarden;
+    }
     if (entry.iconAsset.endsWith('/Mode_PinataParty.webp')) {
       return NarrativeSectionId.pinataParty;
     }
@@ -1170,10 +1172,17 @@ const _mainWorldTimelineOrders = <NarrativeSectionId, List<String>>{
 
 int _zenGardenOrder(NarrativeEntry entry) {
   const order = <String, int>{
-    'ZEN_GARDEN_MARIGOLD_TUTORIAL_WELCOME': 0,
-    'ZEN_GARDEN_MARIGOLD_TUTORIAL_SPEED_UP': 1,
-    'ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP': 2,
-    'ZEN_GARDEN_INTRO_TUTORIAL_WELCOME': 3,
+    'TUTORIAL_ZENGARDEN_SHOP': 0,
+    'TUTORIAL_ZENGARDEN_PLANT_STEP2': 1,
+    'TUTORIAL_ZENGARDEN_PLANT_STEP3': 2,
+    'TUTORIAL_ZENGARDEN_PLANT_STEP4': 3,
+    'TUTORIAL_ZENGARDEN_ORDER_STEP1': 4,
+    'TUTORIAL_ZENGARDEN_ORDER_STEP2': 5,
+    'TUTORIAL_ZENGARDEN_ORDER_STEP3': 6,
+    'ZEN_GARDEN_MARIGOLD_TUTORIAL_WELCOME': 7,
+    'ZEN_GARDEN_MARIGOLD_TUTORIAL_SPEED_UP': 8,
+    'ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP': 9,
+    'ZEN_GARDEN_INTRO_TUTORIAL_WELCOME': 10,
   };
   return order[entry.groupId] ?? 1000;
 }

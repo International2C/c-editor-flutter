@@ -12,6 +12,7 @@ import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
 import 'package:c_editor/screens/editor/others/resilience_shield_selection_screen.dart';
+import 'package:c_editor/screens/editor/others/zombie_armor_settings.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/resilience_shield_widgets.dart';
 
@@ -39,13 +40,11 @@ class _CustomZombiePropertiesScreenState
     extends State<CustomZombiePropertiesScreen> {
   PvzObject? _typeObj;
   PvzObject? _propsObj;
-  PvzObject? _customResilienceObj;
   late ZombieTypeData _typeData;
   late ZombiePropertySheetData _propsData;
   final List<double> _resistances = List<double>.filled(7, 0.0);
   ZombieResilienceData _customResilienceData = ZombieResilienceData();
   String? _selectedResilienceRtid;
-  String _customResilienceCodename = '';
 
   @override
   void initState() {
@@ -55,38 +54,143 @@ class _CustomZombiePropertiesScreenState
 
   void _loadData() {
     final info = RtidParser.parse(widget.rtid);
-    final alias = info?.alias ?? '';
+    if (info == null || !_isLevelSource(info.source)) return;
     _typeObj = widget.levelFile.objects.firstWhereOrNull(
-      (o) => o.aliases?.contains(alias) == true,
+      (o) =>
+          o.objClass == 'ZombieType' &&
+          o.objData is Map &&
+          o.aliases?.contains(info.alias) == true,
     );
-    if (_typeObj == null) {
-      setState(() {});
-      return;
-    }
+    if (_typeObj == null) return;
     _typeData = ZombieTypeData.fromJson(
       Map<String, dynamic>.from(_typeObj!.objData as Map),
     );
-    final propsAlias = RtidParser.parse(_typeData.properties)?.alias ?? '';
+    final propsInfo = RtidParser.parse(_typeData.properties);
+    if (propsInfo == null || !_isLevelSource(propsInfo.source)) return;
     _propsObj = widget.levelFile.objects.firstWhereOrNull(
-      (o) => o.aliases?.contains(propsAlias) == true,
+      (o) => o.objData is Map && o.aliases?.contains(propsInfo.alias) == true,
     );
-    if (_propsObj != null) {
-      _propsData = ZombiePropertySheetData.fromJson(
-        Map<String, dynamic>.from(_propsObj!.objData as Map),
-      );
-    }
+    if (_propsObj == null) return;
+    _propsData = ZombiePropertySheetData.fromJson(
+      Map<String, dynamic>.from(_propsObj!.objData as Map),
+    );
     final list = _typeData.resistences ?? const [];
     for (var i = 0; i < 7; i++) {
       _resistances[i] = i < list.length ? list[i] : 0.0;
     }
-    if (!_supportsResilienceShield) {
-      if (_propsData.resilience != null) {
-        _stripUnsupportedResilience();
-        WidgetsBinding.instance.addPostFrameCallback((_) => widget.onChanged());
-      }
-      return;
+    if (_supportsResilienceShield) _loadResilienceState();
+  }
+
+  bool _isLevelSource(String source) =>
+      source == 'CurrentLevel' || source == '.';
+
+  static const _basicClass = 'ZombieBasic';
+  static const _tutorialRig = 'ZombieAnimRig_Tutorial';
+
+  // Match tested flag variants by class, rig, and animation.
+  static const _flagVariants = {
+    'skycity_flag': (
+      className: 'ZombieSkyCityBasic',
+      rig: 'ZombieAnimRig_SkyCityBasic',
+      animation: 'POPANIM_ZOMBIE_ZOMBIE_SKYCITY_BASIC',
+      keepsFlag: false,
+    ),
+    'eighties_flag': (
+      className: 'ZombieEightiesBasic',
+      rig: 'ZombieAnimRig_EightiesBasic',
+      animation: 'POPANIM_ZOMBIE_ZOMBIE_EIGHTIES_BASIC',
+      keepsFlag: false,
+    ),
+    'dino_flag': (
+      className: 'ZombieDinoBasic',
+      rig: 'ZombieAnimRig_DinoBasic',
+      animation: 'POPANIM_ZOMBIE_ZOMBIE_DINO_BASIC',
+      keepsFlag: false,
+    ),
+    'roman_flag': (
+      className: _basicClass,
+      rig: 'ZombieAnimRig_RomanFlag',
+      animation: 'POPANIM_ZOMBIE_ZOMBIE_ROMAN_BASIC',
+      keepsFlag: false,
+    ),
+    'zcorp_flag': (
+      className: _basicClass,
+      rig: 'ZombieAnimRig_ZCorpBasic',
+      animation: 'POPANIM_ZOMBIE_ZOMBIE_CORPORATE_BASIC',
+      keepsFlag: false,
+    ),
+    'summer_flag': (
+      className: _basicClass,
+      rig: 'ZombieAnimRig_TutorialSummerFlag',
+      animation: 'POPANIM_ZOMBIE_ZOMBIE_SUMMERNIGHTS',
+      keepsFlag: true,
+    ),
+    'atlantis_flag': (
+      className: _basicClass,
+      rig: 'ZombieAnimRig_AtlantisFlag',
+      animation: 'POPANIM_ZOMBIE_ZOMBIE_ATLANTIS_BASIC',
+      keepsFlag: true,
+    ),
+    'atlantis_land_flag': (
+      className: 'ZombieAtlantisLandBasic',
+      rig: 'ZombieAnimRig_AtlantisFlag',
+      animation: 'POPANIM_ZOMBIE_ZOMBIE_ATLANTIS_LAND_BASIC',
+      keepsFlag: true,
+    ),
+  };
+
+  Widget _buildArmorSettings(AppLocalizations? l10n) {
+    final type = _typeObj!.objData as Map;
+    final animation = type['PopAnim'];
+    final rig = type['AnimRigClass'];
+    final zombieClass = type['ZombieClass'];
+    final isRacer =
+        _typeData.typeName == 'needforspeed_flag' &&
+        animation == 'POPANIM_ZOMBIE_ZOMBIE_NEEDFORSPEED_FLAG' &&
+        rig == _tutorialRig &&
+        zombieClass == _basicClass;
+    final flagVariant = _flagVariants[_typeData.typeName];
+    String? flagNotice;
+    if (flagVariant != null &&
+        zombieClass == flagVariant.className &&
+        rig == flagVariant.rig &&
+        animation == flagVariant.animation) {
+      flagNotice = flagVariant.keepsFlag
+          ? l10n?.zombieArmorFlagKept ??
+                'This zombie’s animation includes cone and bucket layers, with '
+                    'two damage stages for each. Adding a cone or bucket lets '
+                    'the flag texture stay visible.'
+          : l10n?.zombieArmorFlagLost ??
+                'Map matching rules prevent this zombie’s flag texture from '
+                    'displaying correctly after a cone or bucket is added.';
     }
-    _loadResilienceState();
+
+    return _sectionCard(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _cardSectionTitle(
+              l10n?.zombieArmorSettings ?? 'Zombie armor settings',
+            ),
+            const SizedBox(height: 12),
+            if (flagNotice != null) ...[
+              EditorWarningBanner(margin: EdgeInsets.zero, message: flagNotice),
+              const SizedBox(height: 12),
+            ],
+            ZombieArmorSettings(
+              key: ObjectKey(_propsObj!),
+              levelFile: widget.levelFile,
+              zombieAlias: RtidParser.parse(widget.rtid)!.alias,
+              propertyObject: _propsObj!,
+              racerDefaults: isRacer,
+              onChanged: widget.onChanged,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   ZombieResilienceData _resilienceDataFromEntry(ResilienceConfigEntry entry) {
@@ -139,20 +243,19 @@ class _CustomZombiePropertiesScreenState
     final info = RtidParser.parse(rtid);
     if (info == null) return;
     if (info.source == 'ResilienceConfig') {
-      _customResilienceObj = null;
-      _customResilienceCodename = '';
       final entry = ResilienceConfigRepository.getByAlias(info.alias);
       if (entry != null) {
         _customResilienceData = _resilienceDataFromEntry(entry);
       }
     } else if (info.source == 'CurrentLevel') {
-      _customResilienceCodename = info.alias;
-      _customResilienceObj = widget.levelFile.objects.firstWhereOrNull(
-        (o) => o.aliases?.contains(info.alias) == true,
+      final obj = widget.levelFile.objects.firstWhereOrNull(
+        (o) =>
+            o.objClass == 'ZombieResilience' &&
+            o.aliases?.contains(info.alias) == true,
       );
-      if (_customResilienceObj?.objData is Map) {
+      if (obj?.objData is Map) {
         _customResilienceData = ZombieResilienceData.fromJson(
-          Map<String, dynamic>.from(_customResilienceObj!.objData as Map),
+          Map<String, dynamic>.from(obj!.objData as Map),
         );
       }
     }
@@ -160,96 +263,16 @@ class _CustomZombiePropertiesScreenState
 
   void _loadResilienceState() {
     final r = _propsData.resilience;
-    if (r == null) {
-      _selectedResilienceRtid = null;
-      _customResilienceObj = null;
-      _customResilienceData = ZombieResilienceData();
-      _customResilienceCodename = '';
-      return;
-    }
     if (r is ZombieResilienceData) {
-      _customResilienceData = ZombieResilienceData(
-        amount: r.amount,
-        weakType: r.weakType,
-        recoverSpeed: r.recoverSpeed,
-        damageThresholdPerSecond: r.damageThresholdPerSecond,
-        resilienceBaseDamageThreshold: r.resilienceBaseDamageThreshold,
-        resilienceExtraDamageThreshold: r.resilienceExtraDamageThreshold,
-        animLabels: List<String>.from(r.animLabels),
-      );
-      _customResilienceCodename = _nextCustomResilienceCodename();
-      final rtid = _ensureCustomResilienceInLevel();
-      _propsData.resilience = rtid;
-      _customResilienceObj = widget.levelFile.objects.firstWhereOrNull(
-        (o) => o.aliases?.contains(RtidParser.parse(rtid)?.alias ?? '') == true,
-      );
-      _selectedResilienceRtid = rtid;
-      _writeObjectsWithoutNotifying();
-      WidgetsBinding.instance.addPostFrameCallback((_) => widget.onChanged());
+      _customResilienceData = r;
       return;
     }
     if (r is! String || r.isEmpty) return;
     final info = RtidParser.parse(r);
     if (info == null) return;
     if (info.source == 'ResilienceConfig' || info.source == 'CurrentLevel') {
-      _selectedResilienceRtid = r;
       _applySelectedResilienceRtid(r);
     }
-  }
-
-  String _nextCustomResilienceCodename() {
-    var i = 0;
-    while (true) {
-      final codename = 'CustomResilience$i';
-      final exists = widget.levelFile.objects.any(
-        (o) => o.aliases?.contains(codename) == true,
-      );
-      if (!exists) return codename;
-      i++;
-    }
-  }
-
-  /// Ensures custom resilience object exists in level. Creates or updates it.
-  /// Returns RTID(alias@CurrentLevel).
-  String _ensureCustomResilienceInLevel() {
-    var codename = _customResilienceCodename.trim();
-    if (codename.isEmpty) {
-      codename = _nextCustomResilienceCodename();
-      _customResilienceCodename = codename;
-    }
-
-    if (_customResilienceObj != null) {
-      _customResilienceObj!.aliases = [codename];
-      _customResilienceObj!.objData = _customResilienceData.toLevelJson();
-      final rtid = RtidParser.build(codename, 'CurrentLevel');
-      _selectedResilienceRtid = rtid;
-      return rtid;
-    }
-    final existing = widget.levelFile.objects.firstWhereOrNull(
-      (o) => o.aliases?.contains(codename) == true,
-    );
-    if (existing != null && existing.objClass == 'ZombieResilience') {
-      _customResilienceObj = existing;
-      _customResilienceObj!.objData = _customResilienceData.toLevelJson();
-      final rtid = RtidParser.build(codename, 'CurrentLevel');
-      _selectedResilienceRtid = rtid;
-      return rtid;
-    }
-    var finalCodename = codename;
-    if (existing != null) {
-      finalCodename = _nextCustomResilienceCodename();
-      _customResilienceCodename = finalCodename;
-    }
-    final obj = PvzObject(
-      aliases: [finalCodename],
-      objClass: 'ZombieResilience',
-      objData: _customResilienceData.toLevelJson(),
-    );
-    widget.levelFile.objects.add(obj);
-    _customResilienceObj = obj;
-    final rtid = RtidParser.build(finalCodename, 'CurrentLevel');
-    _selectedResilienceRtid = rtid;
-    return rtid;
   }
 
   bool get _isResilienceEnabled => _propsData.resilience != null;
@@ -262,19 +285,6 @@ class _CustomZombiePropertiesScreenState
       (_propsData.resilience is String
           ? _propsData.resilience as String
           : null);
-
-  void _stripUnsupportedResilience() {
-    final r = _propsData.resilience;
-    if (r == null) return;
-    final oldRtid = r is String ? r : _selectedResilienceRtid;
-    _propsData.resilience = null;
-    _selectedResilienceRtid = null;
-    _customResilienceObj = null;
-    _customResilienceData = ZombieResilienceData();
-    _customResilienceCodename = '';
-    _writeObjectsWithoutNotifying();
-    _deleteUnusedCustomResilience(oldRtid);
-  }
 
   void _deleteUnusedCustomResilience(String? rtid) {
     if (!ResilienceShieldUtils.isCustomRtid(rtid)) return;
@@ -311,7 +321,7 @@ class _CustomZombiePropertiesScreenState
     );
     if (!mounted || rtid == null) return;
     setState(() => _applySelectedResilienceRtid(rtid));
-    _sync();
+    _sync(patchResilience: true);
     _deleteUnusedCustomResilience(oldRtid);
   }
 
@@ -378,13 +388,7 @@ class _CustomZombiePropertiesScreenState
     );
   }
 
-  void _sync({bool patchResistances = false}) {
-    _writeObjectsWithoutNotifying(patchResistances: patchResistances);
-    widget.onChanged();
-    setState(() {});
-  }
-
-  void _writeObjectsWithoutNotifying({bool patchResistances = false}) {
+  void _sync({bool patchResistances = false, bool patchResilience = false}) {
     final typeObj = _typeObj;
     final propsObj = _propsObj;
     if (typeObj == null || propsObj == null) return;
@@ -395,7 +399,10 @@ class _CustomZombiePropertiesScreenState
       propsData: _propsData,
       resistances: _resistances,
       patchResistances: patchResistances,
+      patchResilience: patchResilience,
     );
+    widget.onChanged();
+    setState(() {});
   }
 
   String _formatRect(RectData? rect) {
@@ -500,7 +507,7 @@ class _CustomZombiePropertiesScreenState
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-      constraints: const BoxConstraints.tightFor(width: 480),
+        constraints: const BoxConstraints.tightFor(width: 480),
         title: Text(title),
         content: Row(
           children: [
@@ -820,6 +827,15 @@ class _CustomZombiePropertiesScreenState
                   body:
                       l10n?.customZombieHelpBaseBody ??
                       'Custom zombies can modify base stats (HP, speed, eat damage). Custom zombies do not appear in the level preview pool.',
+                ),
+                HelpSectionData(
+                  title: l10n?.customZombieHelpArmor ?? 'Zombie armor',
+                  body:
+                      l10n?.customZombieHelpArmorBody ??
+                      'Zombies can have a helmet and additional armor with independent settings. Helmet (Helm) sets basic armor such as traffic cones and buckets. Additional armor (ZombieArmorProps) adds special equipment such as newspapers, balloons, and pogo sticks. Both can be equipped at the same time.\n'
+                          'Normal damage usually hits the helmet first, followed by each piece of additional armor in list order. Any remaining damage reduces the zombie’s own health. Equipment with the Pass damage through (passdamage) flag does not block damage. For example, a pogo stick has 1000 base health but does not absorb 1000 damage for the zombie.\n'
+                          'Armor visibility depends on whether the zombie’s animation contains the corresponding layers and whether the zombie supports displaying that armor. For example, Mummy Zombie shares its animation with Conehead Mummy and Buckethead Mummy, so it can display a cone or bucket when equipped with one.\n'
+                          'The zombie’s own behavior controls its special actions and abilities. Adding a pogo stick to a regular zombie does not give it the Pogo Zombie’s jumping ability.',
                 ),
                 HelpSectionData(
                   title: l10n?.customZombieHelpHit ?? 'Hit/position',
@@ -1233,6 +1249,8 @@ class _CustomZombiePropertiesScreenState
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                _buildArmorSettings(l10n),
                 if (_supportsResilienceShield) ...[
                   const SizedBox(height: 16),
                   _sectionCard(
@@ -1275,7 +1293,7 @@ class _CustomZombiePropertiesScreenState
                                     _applySelectedResilienceRtid(
                                       options.first.rtid,
                                     );
-                                    _sync();
+                                    _sync(patchResilience: true);
                                     _deleteUnusedCustomResilience(oldRtid);
                                   } else {
                                     await _pickResilienceShield();
@@ -1284,9 +1302,9 @@ class _CustomZombiePropertiesScreenState
                                   final oldRtid = _currentResilienceRtid;
                                   _propsData.resilience = null;
                                   _selectedResilienceRtid = null;
-                                  _customResilienceObj = null;
-                                  _customResilienceCodename = '';
-                                  _sync();
+                                  _customResilienceData =
+                                      ZombieResilienceData();
+                                  _sync(patchResilience: true);
                                   _deleteUnusedCustomResilience(oldRtid);
                                 }
                                 setState(() {});

@@ -144,7 +144,10 @@ class GridItemRepository {
   }
 
   /// Returns asset path for icon, or unknown placeholder if no icon.
-  static String getIconPath(String aliases) {
+  static String getIconPath(String aliases, {PvzLevelFile? levelFile}) {
+    if (levelFile != null && isLegacyModernGravestone(aliases, levelFile)) {
+      return 'assets/images/griditems/gravestone_tutorial.webp';
+    }
     final vein = lunarMineVeinTypeInfo(aliases);
     if (vein != null) return vein.iconAsset;
     final moduleIcon = _moduleGridItemIcons[aliases];
@@ -155,7 +158,7 @@ class GridItemRepository {
       return 'assets/images/tunnels/GULLIVERTUNNEL_ORIENTATION_BIG_ON_LEFT.webp';
     }
     if (aliases.startsWith('tool_powertile_')) {
-      return 'assets/images/tools/$aliases.png';
+      return 'assets/images/tools/$aliases.webp';
     }
     if (aliases == 'pumpkin_house') {
       return 'assets/images/griditems/pumpkin_house.webp';
@@ -189,6 +192,39 @@ class GridItemRepository {
   static String buildGridAliases(String id) {
     if (id == 'gravestone_egypt') return 'gravestone';
     return id;
+  }
+
+  /// Keeps explicit placement resources on their owning module or event.
+  /// Native planted_platform still declares PlantFlowerPot, while its current
+  /// animation lives in PVZ2SnowMan. Do not rewrite its native type or reference.
+  static Map<String, dynamic> ensurePlacementResources(
+    Map<String, dynamic> payload,
+    Iterable<String> typeNames, {
+    Map<String, dynamic>? previousPayload,
+  }) {
+    const field = 'ResourceGroupNames';
+    final hasPlatform = typeNames.any(
+      (type) => (RtidParser.parse(type)?.alias ?? type) == 'planted_platform',
+    );
+    final previousGroups = previousPayload?[field];
+    final currentGroups = payload[field];
+    if (!hasPlatform && previousGroups is! List) {
+      return previousPayload?.containsKey(field) == true &&
+              !payload.containsKey(field)
+          ? {...payload, field: previousGroups}
+          : payload;
+    }
+
+    final groups = <dynamic>[
+      if (previousGroups is List) ...previousGroups,
+      if (currentGroups is List)
+        for (final group in currentGroups)
+          if (previousGroups is! List || !previousGroups.contains(group)) group,
+    ];
+    if (hasPlatform && !groups.contains('PVZ2SnowMan')) {
+      groups.add('PVZ2SnowMan');
+    }
+    return {...payload, field: groups};
   }
 
   static String buildGridItemTypeRtid(String typeName, PvzLevelFile levelFile) {
@@ -275,6 +311,7 @@ class GridItemRepository {
     String typeName,
     PvzLevelFile levelFile,
   ) {
+    if (isLegacyModernGravestone(typeName, levelFile)) return typeName;
     final matches = _itemsMatchingTypeName(typeName);
     if (matches.isEmpty) {
       return ReferenceRepository.instance.isValidGridItem(typeName)
@@ -288,6 +325,44 @@ class GridItemRepository {
       }
     }
     return null;
+  }
+
+  /// Old editor versions used a local property sheet to give another gravestone
+  /// type modern artwork. Recognize the artwork without migrating that data or
+  /// requiring all gameplay properties to match the former preset.
+  static bool isLegacyModernGravestone(
+    String typeName,
+    PvzLevelFile levelFile,
+  ) {
+    final id = RtidParser.parse(typeName)?.alias ?? typeName;
+    final localType = levelFile.objects.firstWhereOrNull(
+      (object) =>
+          object.objClass == 'GridItemType' &&
+          (object.aliases?.contains(id) == true ||
+              _gridItemTypeName(object) == id),
+    );
+    final type =
+        localType ??
+        ReferenceRepository.instance.gridItemTypeForName(
+          id == 'gravestone_memo' ? 'gravestone_egypt_memo' : id,
+        );
+    final data = type?.objData;
+    if (data is! Map || data['GridItemClass'] != 'GridItemGravestone') {
+      return false;
+    }
+    final properties = data['Properties'];
+    if (properties is! String) return false;
+    final propertyAlias = RtidParser.parse(properties)?.alias;
+    if (propertyAlias == null) return false;
+    final localProperties = levelFile.objects.firstWhereOrNull(
+      (object) => object.aliases?.contains(propertyAlias) == true,
+    );
+    if (localProperties?.objClass != 'GridItemGravestonePropertySheet') {
+      return false;
+    }
+    final propertyData = localProperties?.objData;
+    return propertyData is Map &&
+        propertyData['PopAnim'] == 'POPANIM_GRAVESTONES_TUTORIAL_GRAVESTONE';
   }
 
   static bool hasConflictingExclusivePreset(

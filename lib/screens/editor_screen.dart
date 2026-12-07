@@ -66,6 +66,8 @@ import 'package:c_editor/screens/editor/modules/witch_module_properties_screen.d
 import 'package:c_editor/screens/editor/modules/time_energy_module_screen.dart';
 import 'package:c_editor/screens/editor/events/firework_event_screen.dart';
 import 'package:c_editor/data/firework_event_data.dart';
+import 'package:c_editor/data/snow_surge_event_data.dart';
+import 'package:c_editor/screens/editor/events/snow_surge_event_screen.dart';
 import 'package:c_editor/screens/editor/modules/starting_plantfood_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/tide_properties_screen.dart';
 import 'package:c_editor/screens/editor/modules/zombie_move_fast_module_screen.dart';
@@ -107,6 +109,7 @@ import 'package:c_editor/screens/editor/modules/wave_generator_wave_screen.dart'
 import 'package:c_editor/screens/editor/modules/lawn_mower_properties_screen.dart';
 import 'package:c_editor/screens/editor/modules/tunnel_defend_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/gulliver_tunnel_module_screen.dart';
+import 'package:c_editor/screens/editor/modules/ice_road_tile_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/speed_up_tile_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/zombie_rush_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/pvz1_copycats_module_screen.dart';
@@ -203,6 +206,9 @@ class EditorScreen extends StatefulWidget {
 
 class _EditorScreenState extends State<EditorScreen> {
   TabController? _tabController;
+  // App navigation replaces editors inside the same route. Its PageStorage
+  // otherwise restores the previous file's timeline offset into a new level.
+  final _scrollStorage = PageStorageBucket();
 
   EditorCubit get _ec => context.read<EditorCubit>();
 
@@ -667,13 +673,6 @@ class _EditorScreenState extends State<EditorScreen> {
     _markDirty();
     onStagePicked?.call();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      unawaited(() async {
-        await _handleEditCustomStage(alias);
-        onStagePicked?.call();
-      }());
-    });
     return Future.value(alias);
   }
 
@@ -699,12 +698,24 @@ class _EditorScreenState extends State<EditorScreen> {
               onStagePicked: onStagePicked,
             );
           },
-          onCreateCustomStageFromPreset: (preset) =>
-              _createCustomStageFromPreset(
-                levelDef: levelDef,
-                preset: preset,
-                onStagePicked: onStagePicked,
-              ),
+          onCreateCustomStageFromPreset: (preset) async {
+            final alias = await _createCustomStageFromPreset(
+              levelDef: levelDef,
+              preset: preset,
+              onStagePicked: onStagePicked,
+            );
+            if (alias == null || !stageRouteContext.mounted) return alias;
+            Navigator.pop(stageRouteContext);
+            await _handleEditCustomStage(alias);
+            if (!mounted) return alias;
+            // The properties page can rename the stage while its caller still
+            // holds the original level definition.
+            levelDef.stageModule =
+                _ec.state.parsedData?.levelDef?.stageModule ??
+                levelDef.stageModule;
+            onStagePicked?.call();
+            return alias;
+          },
           onOpenCustomStageEditor: (alias) async {
             final rtid = RtidParser.build(
               alias,
@@ -1655,6 +1666,21 @@ class _EditorScreenState extends State<EditorScreen> {
         context,
         MaterialPageRoute(
           builder: (context) => PumpkinHouseEventScreen(
+            rtid: rtid,
+            levelFile: _ec.state.levelFile!,
+            onChanged: _markDirty,
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (objClass == SnowSurgeEventData.objClass) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SnowSurgeEventScreen(
             rtid: rtid,
             levelFile: _ec.state.levelFile!,
             onChanged: _markDirty,
@@ -3702,6 +3728,21 @@ class _EditorScreenState extends State<EditorScreen> {
       return;
     }
     if (info.source == 'CurrentLevel' &&
+        objClass == 'IceRoadTileModuleProperties') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => IceRoadTileModuleScreen(
+            rtid: rtid,
+            levelFile: _ec.state.levelFile!,
+            onChanged: _markDirty,
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
+      );
+      return;
+    }
+    if (info.source == 'CurrentLevel' &&
         objClass == 'ZombieRushModuleProperties') {
       Navigator.push(
         context,
@@ -4253,7 +4294,7 @@ class _EditorScreenState extends State<EditorScreen> {
           // Desktop Escape is handled globally by _DesktopEscapeHandler in
           // app.dart. A local Shortcuts binding here used to also fire and
           // leave the editor in the same keypress after Overview closed.
-          return body;
+          return PageStorage(bucket: _scrollStorage, child: body);
         },
       ),
     );

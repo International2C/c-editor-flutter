@@ -3,6 +3,20 @@
   "version": 1,
   "objects": [
     {
+      "objclass": "GridItemType",
+      "aliases": [
+        "camps_bag"
+      ],
+      "objdata": {
+        "TypeName": "camps_bag",
+        "GridItemClass": "GridItemCampsBag",
+        "Properties": "RTID(CampsBagDefault@PropertySheets)",
+        "ResourceGroups": [
+          "zombieCampsGroup"
+        ]
+      }
+    },
+    {
       "####### ... ########": 0
     },
     {
@@ -80,6 +94,20 @@
           "Egypt_Gravestone"
         ],
         "Properties": "RTID(GridItemGravestoneDefault@PropertySheets)"
+      }
+    },
+    {
+      "objclass": "GridItemType",
+      "aliases": [
+        "gravestone_tutorial"
+      ],
+      "objdata": {
+        "TypeName": "gravestone_tutorial",
+        "GridItemClass": "GridItemGravestone",
+        "ResourceGroups": [
+          "Modern_Gravestone"
+        ],
+        "Properties": "RTID(GridItemGravestoneTutorialDefault@PropertySheets)"
       }
     },
     {
@@ -1109,6 +1137,20 @@
         "Properties": "RTID(GridItemCosmossDefault@PropertySheets)",
         "ResourceGroups": [
           "PlantCosmoss"
+        ]
+      }
+    },
+    {
+      "objclass": "GridItemType",
+      "aliases": [
+        "planted_platform"
+      ],
+      "objdata": {
+        "TypeName": "planted_platform",
+        "GridItemClass": "GridItemPlantedPlatform",
+        "Properties": "RTID(GridItemPlantedPlatformDefault@PropertySheets)",
+        "ResourceGroups": [
+          "PlantFlowerPot"
         ]
       }
     },
@@ -3634,6 +3676,20 @@
           "UI_WHACKZOMBIE",
           "UI_WHACKZOMBIEAudio",
           "ZombieLionDanceGroup"
+        ]
+      }
+    },
+    {
+      "objclass": "GridItemType",
+      "aliases": [
+        "gingle_figure_skating"
+      ],
+      "objdata": {
+        "TypeName": "gingle_figure_skating",
+        "GridItemClass": "PVZ2GingleFigureSkatingGridItem",
+        "Properties": "RTID(PVZ2GingleFigureSkatingGridItemDefault@PropertySheets)",
+        "ResourceGroups": [
+          "ZombieFigureSkatingGroup"
         ]
       }
     },

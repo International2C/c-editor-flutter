@@ -455,6 +455,9 @@ class _CustomStagePropertiesScreenState
                   ),
                 ),
                 PopupMenuButton<StageResourceGroupImportMode>(
+                  key: ValueKey(
+                    'stage-resource-import-${targetUnloadList ? 'unload' : 'load'}',
+                  ),
                   tooltip: l10n?.importResourceGroup ?? 'Import',
                   onSelected: (mode) => _importResourceGroup(
                     mode: mode,
@@ -465,6 +468,12 @@ class _CustomStagePropertiesScreenState
                       value: StageResourceGroupImportMode.fromStage,
                       child: Text(
                         l10n?.importResourceGroupFromStage ?? 'From stage',
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: StageResourceGroupImportMode.fromZombie,
+                      child: Text(
+                        l10n?.importResourceGroupFromZombie ?? 'From zombie',
                       ),
                     ),
                     PopupMenuItem(

@@ -25,12 +25,16 @@ dependencies:
   collection: ^1.18.0
   convert: ^3.1.2
   crypto: ^3.0.3
+  pointycastle: ^4.0.0
+  ffi: ^2.2.0
+  win32: ^5.15.0
+  jni: ^1.0.0
   shared_preferences: ^2.2.2
   path_provider: ^2.1.1
   file_picker: ^11.0.2
   path: ^1.8.3
   permission_handler: ^11.3.1
-  archive: ^4.0.2
+  archive: ^4.7.1
   package_info_plus: ^8.1.2
   url_launcher: ^6.3.1
   rijndael: ^1.0.1
@@ -78,6 +82,7 @@ flutter:
     - assets/images/
     - assets/images/plants/
     - assets/images/zombies/
+    - assets/images/armors/
     - assets/images/round_icons/
     - assets/images/tags/
     - assets/images/tags/plants/rarity/
@@ -106,6 +111,12 @@ flutter:
     - lib/bundled_plugins/level_test_cplugin/assets/icon.png
     - lib/bundled_plugins/level_test_cplugin/assets/l10n/en.arb
     - lib/bundled_plugins/level_test_cplugin/assets/l10n/ru.arb
+    - lib/bundled_plugins/level_test_cplugin/assets/payload/hook.dex
+    - lib/bundled_plugins/level_test_cplugin/assets/payload/armeabi-v7a/libSignatureHook.so
+    - lib/bundled_plugins/level_test_cplugin/assets/payload/arm64-v8a/libSignatureHook.so
+    - lib/bundled_plugins/level_test_cplugin/assets/payload/original_certificate.der
+    - lib/bundled_plugins/level_test_cplugin/assets/payload/SIGNATUREHOOK_LICENSE
+    - lib/bundled_plugins/level_test_cplugin/assets/payload/signature_hook_sources.zip
     - lib/bundled_plugins/level_test_cplugin/assets/l10n/zh.arb
 
   fonts:

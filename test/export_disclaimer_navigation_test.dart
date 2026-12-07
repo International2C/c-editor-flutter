@@ -1,17 +1,46 @@
-import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:c_editor/data/repository/world_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/export/export_screen.dart';
 import 'package:c_editor/screens/export/export_engine.dart';
+import 'package:c_editor/utils/apk_install_service.dart';
+import 'package:c_editor/widgets/app_message.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _FakeExportEngine implements ExportEngine {
+import 'support/level_test_host.dart';
+
+class _FakeExportEngine extends ExportEngine {
+  _FakeExportEngine({this.supported = true, this.cancelPicker = false});
+
+  final bool supported;
+  final bool cancelPicker;
+  int archiveScans = 0;
+  int picks = 0;
+
   @override
-  Future<bool> hasEligibleArchive(String rootPath) async => true;
+  bool get isPlatformSupported => supported;
+
+  @override
+  Future<ExportEntry?> pickArchive() async {
+    picks++;
+    if (cancelPicker) return null;
+    return const ExportEntry(
+      name: 'original.apk',
+      path: 'outside-library/original.apk',
+      isDirectory: false,
+    );
+  }
+
+  @override
+  Future<bool> hasEligibleArchive(String rootPath) async {
+    archiveScans++;
+    return true;
+  }
 
   @override
   Future<List<ExportEntry>> listDirectory(
@@ -20,8 +49,8 @@ class _FakeExportEngine implements ExportEngine {
   }) async => archiveStep
       ? [
           const ExportEntry(
-            name: 'dynamic.rsb.smf',
-            path: 'library/dynamic.rsb.smf',
+            name: 'original.apk',
+            path: 'library/original.apk',
             isDirectory: false,
           ),
         ]
@@ -53,23 +82,92 @@ class _FakeExportEngine implements ExportEngine {
   bool get isCancelledByUser => false;
 }
 
+class _SuccessExportEngine extends _FakeExportEngine {
+  final backupPending = Completer<void>();
+  int backups = 0;
+  int restores = 0;
+  int saves = 0;
+
+  @override
+  String get outputPath => '/workspace/library/signed-test.apk';
+  @override
+  String get signingFingerprint => 'certificate-for-generated-apk';
+  @override
+  Future<void> backupSigningIdentity() {
+    backups++;
+    return backupPending.future;
+  }
+
+  @override
+  Future<void> restoreSigningIdentity() async {
+    restores++;
+  }
+
+  @override
+  Future<void> saveResult() async {
+    saves++;
+    throw StateError('Native installation must use the existing workspace APK');
+  }
+}
+
+class _SuccessInstallService extends ApkInstallService {
+  bool permission = true;
+  Completer<bool>? pendingPermission;
+  Completer<void>? pendingInstaller;
+  int permissionChecks = 0;
+  int settingsOpened = 0;
+  final opened = <({String path, String root, bool choose, String title})>[];
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<bool> hasInstallPermission() async {
+    permissionChecks++;
+    return pendingPermission == null
+        ? permission
+        : await pendingPermission!.future;
+  }
+
+  @override
+  Future<void> openPermissionSettings() async => settingsOpened++;
+
+  @override
+  Future<void> openInstaller({
+    required String path,
+    required String workspaceRoot,
+    required bool chooseInstaller,
+    required String chooserTitle,
+  }) async {
+    opened.add((
+      path: path,
+      root: workspaceRoot,
+      choose: chooseInstaller,
+      title: chooserTitle,
+    ));
+    if (pendingInstaller != null) await pendingInstaller!.future;
+  }
+}
+
 void main() {
+  setUpAll(loadLevelTestAssets);
+
   test('testing package progress has a dedicated localized title', () {
     final en = lookupAppLocalizations(const Locale('en'));
     final zh = lookupAppLocalizations(const Locale('zh'));
 
     expect(en.exportProgressTitle, 'Exporting files…');
-    expect(en.exportPackageProgressTitle, 'Exporting data package…');
+    expect(levelTestL10n().exportPackageProgressTitle, 'Building test APK…');
     expect(zh.exportProgressTitle, '正在导出关卡…');
-    expect(zh.exportPackageProgressTitle, '正在导出数据包…');
+    expect(levelTestL10n('zh').exportPackageProgressTitle, '正在生成测试安装包…');
   });
 
-  test('Moon Base is available for twelve level slots', () async {
+  test('Moon Base is available for twenty-four level slots', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await WorldRepository.init();
     final moon = WorldRepository.findByCodename('moon');
     expect(moon, isNotNull);
-    expect(moon!.levelCount, 12);
+    expect(moon!.levelCount, 24);
     expect(moon.iconAsset, 'Stage_Moon.webp');
   });
 
@@ -78,6 +176,245 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
+
+  Future<void> pumpSuccess(
+    WidgetTester tester,
+    _SuccessExportEngine engine, {
+    ApkInstallService? installer,
+  }) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    addTearDown(AppMessage.hide);
+    SharedPreferences.setMockInitialValues({
+      'folder_path': '/workspace/library',
+    });
+    await tester.binding.setSurfaceSize(const Size(1000, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ExportScreen(
+                    host: createLevelTestHost(),
+                    engine: engine,
+                    apkInstallService: installer,
+                    initialStepForTesting: ExportStep.success,
+                  ),
+                ),
+              ),
+              child: const Text('OPEN SUCCESS'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('OPEN SUCCESS'));
+    await pumpAsyncFrames(tester);
+  }
+
+  Future<void> returnFromInstallSettings(WidgetTester tester) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'success installs the workspace APK directly and keeps backup and exit busy-safe',
+    (tester) async {
+      final engine = _SuccessExportEngine();
+      final installer = _SuccessInstallService()
+        ..pendingInstaller = Completer<void>();
+      final l10n = levelTestL10n();
+      final appL10n = lookupAppLocalizations(const Locale('en'));
+      await pumpSuccess(tester, engine, installer: installer);
+      expect(find.text(l10n.exportSuccessTitle), findsOneWidget);
+      expect(find.text(l10n.exportApkInstallResult), findsOneWidget);
+      expect(find.text(l10n.exportExitScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('exportSaveApkButton')), findsNothing);
+      expect(find.byKey(const ValueKey('exportWebDownloadNotice')), findsNothing);
+      expect(find.byKey(const ValueKey('exportSigningMenu')), findsNothing);
+      expect(find.text(l10n.exportApkRestoreSigning), findsNothing);
+      expect(find.textContaining(engine.signingFingerprint), findsNothing);
+      expect(find.textContaining('SHA-256'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('exportBackupSigningButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, l10n.exportApkBackupSigning),
+      );
+      await tester.pumpAndSettle();
+      expect(engine.backups, 1);
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const ValueKey('exportExitScreenButton')))
+            .onPressed,
+        isNull,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ExportScreen), findsOneWidget);
+      engine.backupPending.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('exportInstallApkButton')));
+      await tester.pumpAndSettle();
+      expect(installer.permissionChecks, 1);
+      expect(installer.settingsOpened, 0);
+      expect(installer.opened.single, (
+        path: engine.outputPath,
+        root: '/workspace/library',
+        choose: false,
+        title: appL10n.workspaceApkChooseInstaller,
+      ));
+      expect(engine.saves, 0);
+      expect(
+        tester.widget<OutlinedButton>(
+          find.byKey(const ValueKey('exportBackupSigningButton')),
+        ).onPressed,
+        isNull,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ExportScreen), findsOneWidget);
+      installer.pendingInstaller!.complete();
+      await tester.pumpAndSettle();
+      expect(engine.restores, 0);
+      expect(find.textContaining(engine.signingFingerprint), findsNothing);
+      expect(find.textContaining('SHA-256'), findsNothing);
+      expect(engine.saves, 0);
+      await tester.tap(find.byKey(const ValueKey('exportExitScreenButton')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExportScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
+
+  for (final allowedAfterSettings in [true, false]) {
+    testWidgets(
+      'success permission return ${allowedAfterSettings ? 'installs once' : 'does not retry a denial'}',
+      (tester) async {
+        final engine = _SuccessExportEngine();
+        final installer = _SuccessInstallService()..permission = false;
+        await pumpSuccess(tester, engine, installer: installer);
+        await tester.tap(find.byKey(const ValueKey('exportInstallApkButton')));
+        await tester.pumpAndSettle();
+        expect(installer.permissionChecks, 1);
+        expect(installer.settingsOpened, 1);
+        expect(installer.opened, isEmpty);
+        expect(
+          tester.widget<FilledButton>(
+            find.byKey(const ValueKey('exportInstallApkButton')),
+          ).onPressed,
+          isNull,
+        );
+        expect(
+          tester.widget<OutlinedButton>(
+            find.byKey(const ValueKey('exportBackupSigningButton')),
+          ).onPressed,
+          isNull,
+        );
+        expect(
+          tester.widget<TextButton>(
+            find.byKey(const ValueKey('exportExitScreenButton')),
+          ).onPressed,
+          isNull,
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(ExportScreen), findsOneWidget);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+        expect(installer.permissionChecks, 1);
+
+        installer.permission = allowedAfterSettings;
+        await returnFromInstallSettings(tester);
+        expect(installer.permissionChecks, 2);
+        expect(installer.opened, hasLength(allowedAfterSettings ? 1 : 0));
+        expect(
+          AppMessage.controller.message,
+          allowedAfterSettings
+              ? isNull
+              : lookupAppLocalizations(const Locale('en'))
+                    .workspaceApkInstallPermissionDenied,
+        );
+        await returnFromInstallSettings(tester);
+        expect(installer.permissionChecks, 2);
+        expect(installer.settingsOpened, 1);
+        expect(installer.opened, hasLength(allowedAfterSettings ? 1 : 0));
+        expect(engine.saves, 0);
+        expect(
+          tester.widget<TextButton>(
+            find.byKey(const ValueKey('exportExitScreenButton')),
+          ).onPressed,
+          isNotNull,
+        );
+        AppMessage.hide();
+        await tester.tap(find.byKey(const ValueKey('exportExitScreenButton')));
+        await tester.pumpAndSettle();
+        expect(find.byType(ExportScreen), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.android}),
+    );
+  }
+
+  testWidgets(
+    'other native platforms keep backup and exit without save or install',
+    (tester) async {
+      final engine = _SuccessExportEngine();
+      await pumpSuccess(tester, engine);
+      expect(find.byKey(const ValueKey('exportInstallApkButton')), findsNothing);
+      expect(find.byKey(const ValueKey('exportSaveApkButton')), findsNothing);
+      expect(find.byKey(const ValueKey('exportWebDownloadNotice')), findsNothing);
+      expect(find.byKey(const ValueKey('exportBackupSigningButton')), findsOneWidget);
+      expect(find.text(levelTestL10n().exportExitScreen), findsOneWidget);
+      expect(engine.saves, 0);
+      await tester.tap(find.byKey(const ValueKey('exportExitScreenButton')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExportScreen), findsNothing);
+      expect(engine.saves, 0);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  testWidgets(
+    'disposing a pending success install cancels its permission continuation',
+    (tester) async {
+      final engine = _SuccessExportEngine();
+      final installer = _SuccessInstallService()..permission = false;
+      await pumpSuccess(tester, engine, installer: installer);
+      await tester.tap(find.byKey(const ValueKey('exportInstallApkButton')));
+      await tester.pumpAndSettle();
+      final permission = Completer<bool>();
+      installer.pendingPermission = permission;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(installer.permissionChecks, 2);
+      await tester.pumpWidget(const SizedBox.shrink());
+      permission.complete(true);
+      await tester.pumpAndSettle();
+      await returnFromInstallSettings(tester);
+      expect(installer.opened, isEmpty);
+      expect(installer.settingsOpened, 1);
+      expect(engine.saves, 0);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
 
   testWidgets(
     'back exits export after choosing not to show the disclaimer again',
@@ -101,7 +438,10 @@ void main() {
               body: TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ExportScreen(engine: _FakeExportEngine()),
+                    builder: (_) => ExportScreen(
+                      host: createLevelTestHost(),
+                      engine: _FakeExportEngine(),
+                    ),
                   ),
                 ),
                 child: const Text('Open export'),
@@ -113,24 +453,24 @@ void main() {
 
       await tester.tap(find.text('Open export'));
       await pumpAsyncFrames(tester);
-      expect(find.text('Risk Warning & Disclaimer'), findsOneWidget);
+      expect(find.text(levelTestL10n().exportDisclaimerTitle), findsOneWidget);
       expect(
         find.byKey(const ValueKey('exportDisclaimerInfoButton')),
         findsNothing,
       );
 
-      await tester.tap(find.text('Do not show by default'));
+      await tester.tap(find.text(levelTestL10n().exportDisclaimerDoNotShowAgain));
       await tester.pump();
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
-      await tester.tap(find.text('Proceed'));
+      await tester.tap(find.text(levelTestL10n().exportProceed));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(seconds: 1)),
       );
       await pumpAsyncFrames(tester);
       final prefsAfterProceed = await SharedPreferences.getInstance();
-      expect(prefsAfterProceed.getBool('export_disclaimer_skip'), isTrue);
+      expect(prefsAfterProceed.getBool('apk_test_disclaimer_v2_skip'), isTrue);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.text('Risk Warning & Disclaimer'), findsNothing);
+      expect(find.text(levelTestL10n().exportDisclaimerTitle), findsNothing);
 
       await tester.tap(
         find.byKey(const ValueKey('exportDisclaimerInfoButton')),
@@ -140,8 +480,8 @@ void main() {
         find.byKey(const ValueKey('exportDisclaimerDialog')),
         findsOneWidget,
       );
-      expect(find.text('Risk Warning & Disclaimer'), findsOneWidget);
-      expect(find.textContaining('at their own risk'), findsOneWidget);
+      expect(find.text(levelTestL10n().exportDisclaimerTitle), findsOneWidget);
+      expect(find.text(levelTestL10n().exportDisclaimerBody), findsOneWidget);
       final disclaimerTitle = tester.widget<Text>(
         find.byKey(const ValueKey('exportDisclaimerDialogTitle')),
       );
@@ -154,7 +494,7 @@ void main() {
       expect(find.text('Open export'), findsOneWidget);
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('export_disclaimer_skip'), isTrue);
+      expect(prefs.getBool('apk_test_disclaimer_v2_skip'), isTrue);
     },
   );
 
@@ -163,7 +503,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({
       'folder_path': 'library',
-      'export_disclaimer_skip': true,
+      'apk_test_disclaimer_v2_skip': true,
     });
     await tester.binding.setSurfaceSize(const Size(360, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -178,13 +518,16 @@ void main() {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: ExportScreen(engine: _FakeExportEngine()),
+        home: ExportScreen(
+          host: createLevelTestHost(),
+          engine: _FakeExportEngine(),
+        ),
       ),
     );
     await pumpAsyncFrames(tester);
 
     final initialProceedButton = find.byKey(
-      const ValueKey('exportProceedButton'),
+      const ValueKey('exportPickApkButton'),
     );
     expect(initialProceedButton, findsOneWidget);
     expect(
@@ -195,25 +538,19 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('dynamic'));
-    await tester.pump();
-    await tester.tap(find.text('Proceed'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Proceed Without Backup'));
+    await tester.tap(find.byKey(const ValueKey('exportPickApkButton')));
     await pumpAsyncFrames(tester);
 
     await tester.tap(find.text('example.txt'));
     await tester.pump();
-    await tester.tap(find.text('Proceed'));
+    await tester.tap(find.text(levelTestL10n().exportProceed));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Begin'));
+    await tester.tap(find.text(levelTestL10n().exportBegin));
     await tester.pumpAndSettle();
 
     expect(
       find.text(
-        lookupAppLocalizations(
-          const Locale('en'),
-        ).exportDifficultyReplacementNotice,
+        levelTestL10n().exportDifficultyReplacementNotice,
       ),
       findsOneWidget,
     );
@@ -221,8 +558,8 @@ void main() {
     final worldIcon = find.byKey(const ValueKey('exportWorldIcon'));
     final levelField = find.byKey(const ValueKey('exportLevelNumberField'));
     final levelStepper = find.byKey(const ValueKey('exportLevelStepper'));
-    final worldLabel = find.text('World');
-    final levelLabel = find.text('Level Number');
+    final worldLabel = find.text(levelTestL10n().exportWorld);
+    final levelLabel = find.text(levelTestL10n().exportLevelNumber);
     final distributionFileName = find.text('example.txt');
     expect(worldField, findsOneWidget);
     expect(worldIcon, findsOneWidget);
@@ -259,9 +596,9 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Finish'));
+    await tester.tap(find.text(levelTestL10n().exportFinish));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Proceed').last);
+    await tester.tap(find.text(levelTestL10n().exportProceed).last);
     await tester.pumpAndSettle();
 
     final finalCheckCard = find.byKey(
@@ -276,6 +613,93 @@ void main() {
     expect(tester.widget<Text>(sourceName).maxLines, 2);
     expect(tester.getSize(finalCheckCard).width, greaterThan(100));
     expect(tester.getTopRight(finalCheckCard).dx, lessThanOrEqualTo(360));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('legacy RSB consent does not skip the APK disclaimer', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'folder_path': 'library',
+      'export_disclaimer_skip': true,
+    });
+    final engine = _FakeExportEngine();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ExportScreen(
+          host: createLevelTestHost(),
+          engine: engine,
+        ),
+      ),
+    );
+    await pumpAsyncFrames(tester);
+    final l10n = levelTestL10n();
+    expect(find.text(l10n.exportDisclaimerTitle), findsOneWidget);
+    expect(find.byKey(const ValueKey('exportPickApkButton')), findsNothing);
+    expect(engine.archiveScans, 0);
+    expect(engine.picks, 0);
+    await tester.tap(
+      find.byKey(const ValueKey('exportDisclaimerProceedButton')),
+    );
+    await pumpAsyncFrames(tester);
+    expect(find.byKey(const ValueKey('exportPickApkButton')), findsOneWidget);
+    expect(engine.archiveScans, 0);
+  });
+
+  testWidgets('APK picker cancellation keeps the source selection step', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'folder_path': 'library',
+      'apk_test_disclaimer_v2_skip': true,
+    });
+    final engine = _FakeExportEngine(cancelPicker: true);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ExportScreen(
+          host: createLevelTestHost(),
+          engine: engine,
+        ),
+      ),
+    );
+    await pumpAsyncFrames(tester);
+    await tester.tap(find.byKey(const ValueKey('exportPickApkButton')));
+    await pumpAsyncFrames(tester);
+    expect(engine.picks, 1);
+    expect(engine.archiveScans, 0);
+    expect(find.byKey(const ValueKey('exportPickApkButton')), findsOneWidget);
+    expect(find.text('example.txt'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unsupported engine shows the iOS explanation without a picker', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'apk_test_disclaimer_v2_skip': true,
+    });
+    final engine = _FakeExportEngine(supported: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ExportScreen(
+          host: createLevelTestHost(),
+          engine: engine,
+        ),
+      ),
+    );
+    await pumpAsyncFrames(tester);
+    expect(find.byKey(const ValueKey('exportApkUnsupported')), findsOneWidget);
+    expect(find.byKey(const ValueKey('exportPickApkButton')), findsNothing);
+    expect(engine.picks, 0);
     expect(tester.takeException(), isNull);
   });
 }

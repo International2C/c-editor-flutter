@@ -23,6 +23,15 @@ class WebFolderImport {
 
 enum LevelSortMode { name, created, modified, size, type }
 
+/// The existing folder ZIP builder buffers its inputs. APKs need the separate
+/// file-backed download path, so a directory archive must not omit them silently.
+class ApkFolderZipUnsupportedException implements Exception {
+  const ApkFolderZipUnsupportedException(this.folderPath);
+  final String folderPath;
+  @override
+  String toString() => 'ApkFolderZipUnsupportedException($folderPath)';
+}
+
 class LibraryItem {
   LibraryItem({required this.path, required this.displayName, this.bookmark});
 
@@ -62,7 +71,7 @@ class FileItem {
   final int size;
   final bool isFavorite;
 
-  /// Rank for file type sorting: SMF (0) -> JSON (1) -> RTON (2) -> HUJSON (3) -> image (4) -> Other (5)
+  /// Type sorting: SMF, JSON, RTON, HUJSON, image, plugin, APK, other.
   int get extensionRank {
     if (isDirectory) return -1;
     final lower = name.toLowerCase();
@@ -72,7 +81,8 @@ class FileItem {
     if (lower.endsWith('.hujson')) return 3;
     if (LevelRepositoryBase.imageExtensions.any(lower.endsWith)) return 4;
     if (LevelRepositoryBase.pluginExtensions.any(lower.endsWith)) return 5;
-    return 6;
+    if (lower.endsWith('.apk')) return 6;
+    return 7;
   }
 }
 
@@ -105,6 +115,9 @@ abstract class LevelRepositoryBase {
 
   /// Plugin packages shown in the level library (installable archives).
   static const Set<String> pluginExtensions = {'.cplugin'};
+
+  /// Android application archives are library documents, never level formats.
+  static const Set<String> apkExtensions = {'.apk'};
 
   Future<String?> getSavedFolderPath();
   Future<void> setSavedFolderPath(String path);
@@ -220,6 +233,7 @@ abstract class LevelRepositoryBase {
   }
 
   Future<void> setFavoriteLevelPath(String path, bool isFavorite) async {
+    if (isFavorite && isSupportedApkFileName(path)) return;
     final favorites = await readFavoriteLevelPaths();
     if (isFavorite) {
       favorites.add(path);
@@ -309,10 +323,14 @@ abstract class LevelRepositoryBase {
     return pluginExtensions.any(lower.endsWith);
   }
 
+  bool isSupportedApkFileName(String name) =>
+      name.toLowerCase().endsWith('.apk');
+
   bool isSupportedLibraryFileName(String name) =>
       isSupportedLevelFileName(name) ||
       isSupportedImageFileName(name) ||
       isSupportedPluginFileName(name) ||
+      isSupportedApkFileName(name) ||
       isPluginOwnedFileName(name);
 
   String baseNameWithoutLevelExtension(String name) {
@@ -371,21 +389,23 @@ abstract class LevelRepositoryBase {
     final baseName = baseNameWithoutLevelExtension(fileName);
     final suggested = await getNextAvailableCopyName(destDirPath, baseName);
     final lower = fileName.toLowerCase();
-    final ext = levelExtensions.firstWhere(
-      lower.endsWith,
-      orElse: () => pluginExtensions.firstWhere(
-        lower.endsWith,
-        orElse: () => imageExtensions.firstWhere(
-          lower.endsWith,
-          orElse: () {
-            if (isPluginOwnedFileName(fileName)) {
-              return fileName.substring(fileName.lastIndexOf('.'));
-            }
-            return '.json';
-          },
-        ),
-      ),
-    );
+    final ext = isSupportedApkFileName(fileName)
+        ? fileName.substring(fileName.lastIndexOf('.'))
+        : levelExtensions.firstWhere(
+            lower.endsWith,
+            orElse: () => pluginExtensions.firstWhere(
+              lower.endsWith,
+              orElse: () => imageExtensions.firstWhere(
+                lower.endsWith,
+                orElse: () {
+                  if (isPluginOwnedFileName(fileName)) {
+                    return fileName.substring(fileName.lastIndexOf('.'));
+                  }
+                  return '.json';
+                },
+              ),
+            ),
+          );
     final newFileName = '$suggested$ext';
     return moveFileWithName(srcDirPath, fileName, destDirPath, newFileName);
   }
@@ -429,6 +449,7 @@ abstract class LevelRepositoryBase {
   }
 
   PvzLevelFile? decodeLevelBytes(String fileName, Uint8List bytes) {
+    if (isSupportedApkFileName(fileName)) return null;
     final lower = fileName.toLowerCase();
     try {
       if (lower.endsWith('.json')) {
@@ -466,6 +487,9 @@ abstract class LevelRepositoryBase {
   }
 
   Uint8List encodeLevelBytes(String fileName, PvzLevelFile data) {
+    if (isSupportedApkFileName(fileName)) {
+      throw ArgumentError('An APK cannot be encoded as a level');
+    }
     final lower = fileName.toLowerCase();
     final jsonText = const JsonEncoder.withIndent('\t').convert(data.toJson());
     final jsonBytes = Uint8List.fromList(utf8.encode(jsonText));

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/plugins/plugin_description_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   for (final locale in ['zh', 'en', 'ru']) {
     for (final brightness in Brightness.values) {
-      testWidgets('bundled $locale notice stays blue in $brightness', (
+      testWidgets('bundled $locale APK description is readable in $brightness', (
         tester,
       ) async {
         tester.view.physicalSize = const Size(360, 800);
@@ -25,10 +24,9 @@ void main() {
                 )
                 as Map<String, dynamic>;
         final description = bundle['pluginDescription'] as String;
-        final notice = lookupAppLocalizations(
-          Locale(locale),
-        ).levelTestPackageUnavailable;
-        expect(description, startsWith('[blue]$notice[/blue]\n\n'));
+        expect(description, contains('APK'));
+        expect(description, isNot(contains('Archiver2c/pvz2c-dynamic')));
+        expect(description, isNot(contains('[blue]')));
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(brightness: brightness),
@@ -53,19 +51,8 @@ void main() {
             matching: find.byType(Text),
           ),
         );
-        final span = text.textSpan! as TextSpan;
-        final first = span.children!.first as TextSpan;
-        expect(first.text, notice);
-        expect(
-          first.style!.color,
-          brightness == Brightness.dark
-              ? Colors.blue.shade300
-              : Colors.blue.shade700,
-        );
-        expect(first.recognizer, isNull);
-        expect(span.toPlainText(), isNot(contains('[blue]')));
-        expect(span.toPlainText(), isNot(contains('[/blue]')));
-        expect(span.toPlainText(), contains('Archiver2c/pvz2c-dynamic'));
+        expect(text.data, description);
+        expect(text.textSpan, isNull);
         expect(tester.takeException(), isNull);
       });
     }

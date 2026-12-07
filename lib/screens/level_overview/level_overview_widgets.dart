@@ -6,7 +6,10 @@ import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/data/repository/grid_item_repository.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
 import 'package:c_editor/widgets/custom_stage_editor_widgets.dart'
-    show CustomResourceBadge, presetCustomResourceBadgeColor;
+    show
+        CustomResourceBadge,
+        presetCustomResourceBadgeColor,
+        userCustomResourceBadgeColor;
 import 'package:c_editor/data/repository/tool_repository.dart';
 import 'package:c_editor/data/custom_zombie_level_utils.dart';
 import 'package:c_editor/data/pvz_models.dart';
@@ -151,6 +154,8 @@ class UniversalIcon extends StatelessWidget {
 
     final isKnownGridItem =
         GridItemRepository.getByTypeName(clean) != null ||
+        (levelFile != null &&
+            GridItemRepository.isLegacyModernGravestone(clean, levelFile!)) ||
         (ReferenceRepository.instance.isLoaded &&
             ReferenceRepository.instance.isValidGridItem(clean));
     if (isKnownGridItem) {
@@ -335,15 +340,24 @@ class GridItemIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = GridItemRepository.getByTypeName(id);
+    final isLegacyModern =
+        levelFile != null &&
+        GridItemRepository.isLegacyModernGravestone(id, levelFile!);
     // Custom presets can share their game type name with unrelated level
     // definitions. Only use preset art when the actual properties match.
     final isUnknownPreset =
         levelFile != null &&
-        item?.source == GridItemSource.custom &&
-        !GridItemRepository.isRecognizedCustomGridItem(id, levelFile!);
+        !isLegacyModern &&
+        ((item?.source == GridItemSource.custom &&
+                !GridItemRepository.isRecognizedCustomGridItem(
+                  id,
+                  levelFile!,
+                )) ||
+            (item == null &&
+                (id == 'gravestone_egypt_memo' || id == 'gravestone_memo')));
     final path = isUnknownPreset
         ? 'assets/images/others/unknown.webp'
-        : GridItemRepository.getIconPath(id);
+        : GridItemRepository.getIconPath(id, levelFile: levelFile);
     final resourceKey = id.startsWith('Armrack')
         ? 'armrack_$id'
         : 'griditem_$id';
@@ -354,7 +368,7 @@ class GridItemIcon extends StatelessWidget {
         !suppressCustomBadge &&
         !isGrid &&
         !isUnknownPreset &&
-        item?.source == GridItemSource.custom;
+        (isLegacyModern || item?.source == GridItemSource.custom);
 
     return SizedBox(
       width: size,
@@ -376,7 +390,9 @@ class GridItemIcon extends StatelessWidget {
               top: 0,
               left: 0,
               child: CustomResourceBadge(
-                color: presetCustomResourceBadgeColor(context),
+                color: isLegacyModern
+                    ? userCustomResourceBadgeColor(context)
+                    : presetCustomResourceBadgeColor(context),
               ),
             ),
         ],

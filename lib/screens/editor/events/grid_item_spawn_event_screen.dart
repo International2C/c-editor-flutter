@@ -499,6 +499,7 @@ class _GridItemSpawnEventScreenState extends State<GridItemSpawnEventScreen> {
                         : theme.colorScheme.onErrorContainer,
                     leading: PresetAwareGridItemIcon(
                       typeName: displayTypeName,
+                      levelFile: widget.levelFile,
                       size: 40,
                       fit: BoxFit.contain,
                     ),

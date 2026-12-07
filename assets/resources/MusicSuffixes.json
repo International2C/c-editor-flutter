@@ -36,6 +36,7 @@
     "TeamBossRoman",
     "SilkRoad",
     "Halloween",
+    "Feastivus",
     "Sportz",
     "Gnomiverse",
     "Rift"
@@ -77,6 +78,7 @@
     "Gnomiverse": "Suffix_Gnomiverse.webp",
     "Roman": "Stage_Roman.webp",
     "Halloween": "Suffix_Halloween.webp",
+    "Feastivus": "Suffix_Feastivus.webp",
     "ZCorp": "Stage_ZCorp.webp",
     "Rift": "Suffix_rift.webp"
   }

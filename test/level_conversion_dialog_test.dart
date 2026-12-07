@@ -59,7 +59,6 @@ void main() {
           show: (context) => showLevelConversionOptionsDialog(
             context,
             sourceName: 'example.JSON',
-            includeDebugFormats: false,
           ),
           onResult: (value) => selected = value,
         );
@@ -95,16 +94,15 @@ void main() {
         show: (context) => showLevelConversionOptionsDialog(
           context,
           sourceName: 'example.json',
-          includeDebugFormats: true,
         ),
         onResult: (value) => selected = value,
       );
       expect(tester.takeException(), isNull);
-      final target = find.byKey(const ValueKey('editorChoiceOption_.zlib'));
+      final target = find.byKey(const ValueKey('editorChoiceOption_.rton'));
       await tester.scrollUntilVisible(target, 120);
       await tester.tap(target);
       await tester.pumpAndSettle();
-      expect(selected, '.zlib');
+      expect(selected, '.rton');
       expect(find.text(l10n.convertAction), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -176,7 +174,6 @@ void main() {
         show: (context) => showLevelConversionOptionsDialog(
           context,
           sourceName: source,
-          includeDebugFormats: false,
         ),
         onResult: (value) => selected = value,
       );
@@ -197,7 +194,6 @@ void main() {
       show: (context) => showLevelConversionOptionsDialog(
         context,
         sourceName: 'example.json',
-        includeDebugFormats: false,
       ),
       onResult: (value) => selected = value,
     );

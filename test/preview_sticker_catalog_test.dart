@@ -68,7 +68,7 @@ void main() {
         'assets/images/others/last.webp',
       ]);
       expect(kPreviewStickerTags.last, 'others');
-      expect(kPreviewStickerTags.take(8), [
+      expect(kPreviewStickerTags.take(9), [
         'plants',
         'zombies',
         'griditems',
@@ -76,6 +76,7 @@ void main() {
         'tool_packets',
         'components',
         'npcs',
+        'armors',
         'round_icons',
       ]);
     },
@@ -399,6 +400,32 @@ void main() {
     }
   });
 
+  test('armor stickers use their own category and shared data names', () {
+    expect(_messages('zh')['previewStickerTagArmors'], '僵尸防具');
+    expect(_messages('en')['previewStickerTagArmors'], 'Zombie armors');
+    expect(_messages('ru')['previewStickerTagArmors'], isNotEmpty);
+    final armorStickers = stickers.where((entry) => entry.tag == 'armors');
+    String stem(String path) => path.replaceFirst(RegExp(r'\.[^/.]+$'), '');
+    expect(
+      armorStickers.map((entry) => stem(entry.assetPath)),
+      unorderedEquals(
+        images
+            .where((path) => path.startsWith('assets/images/armors/'))
+            .map(stem)
+            .toSet(),
+      ),
+    );
+    for (final (image, key) in const [
+      ('pogo', 'armor_Pogo'),
+      ('moon_ship5000', 'armor_CosmicEnergyShield'),
+    ]) {
+      final sticker = armorStickers.singleWhere(
+        (entry) => entry.assetPath == 'assets/images/armors/$image.webp',
+      );
+      expect(sticker.resourceNameKey, key);
+    }
+  });
+
   test('lawn components keep their module labels and internal ordering', () {
     final components = stickers
         .where((sticker) => sticker.tag == 'components')
@@ -424,6 +451,10 @@ void main() {
           .every((sticker) => sticker.tag == 'components'),
       isTrue,
     );
+    final iceRoad = components.singleWhere(
+      (sticker) => sticker.assetPath == 'assets/images/tunnels/IceRoad.webp',
+    );
+    expect(iceRoad.nameResolver, isNotNull);
     expect(
       components
           .where((sticker) => sticker.assetPath.contains('MAUSOLEUM'))
@@ -562,6 +593,21 @@ void main() {
         }[locale],
       );
       final l10n = AppLocalizations.of(appContext)!;
+      final sharedCone = stickers.singleWhere(
+        (entry) =>
+            entry.assetPath == 'assets/images/armors/tutorial_armor1.webp',
+      );
+      final coneNames = sharedCone
+          .localizedName(appContext, translate)
+          .split(' / ');
+      expect(
+        coneNames,
+        containsAll({
+          ResourceNames.lookupWithLocale(locale, 'armor_Cone'),
+          ResourceNames.lookupWithLocale(locale, 'armor_BasicCone'),
+        }),
+      );
+      expect(coneNames, hasLength(coneNames.toSet().length));
       for (final expected in {
         'wormhole': l10n.timeEnergyTriggerWormhole,
         'portal': l10n.timeEnergyTriggerPortal,

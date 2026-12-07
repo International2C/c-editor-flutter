@@ -96,10 +96,14 @@ class _InitialGridItemEntryScreenState
   }
 
   void _sync() {
-    _moduleObj.objData = _json.encode(
-      moduleJson: _data.toJson(),
-      items: _data.placements,
-      itemJson: (item) => item.toJson(),
+    _moduleObj.objData = GridItemRepository.ensurePlacementResources(
+      _json.encode(
+        moduleJson: _data.toJson(),
+        items: _data.placements,
+        itemJson: (item) => item.toJson(),
+      ),
+      _data.placements.map((item) => item.typeName),
+      previousPayload: Map<String, dynamic>.from(_moduleObj.objData as Map),
     );
     widget.onChanged();
     setState(() {});
@@ -180,6 +184,7 @@ class _InitialGridItemEntryScreenState
           dimension: 48,
           child: FittedBox(
             child: GridItemIcon(
+              levelFile: widget.levelFile,
               typeName:
                   GridItemRepository.displayTypeNameForLevel(
                     item.typeName,
@@ -347,6 +352,7 @@ class _InitialGridItemEntryScreenState
                           item,
                           _GridItemCard(
                             item: item,
+                            levelFile: widget.levelFile,
                             displayTypeName:
                                 GridItemRepository.displayTypeNameForLevel(
                                   item.typeName,
@@ -384,6 +390,7 @@ class _InitialGridItemEntryScreenState
                               item,
                               _GridItemCard(
                                 item: item,
+                                levelFile: widget.levelFile,
                                 displayTypeName:
                                     GridItemRepository.displayTypeNameForLevel(
                                       item.typeName,
@@ -480,6 +487,7 @@ class _InitialGridItemEntryScreenState
                                                 child: FittedBox(
                                                   fit: BoxFit.contain,
                                                   child: GridItemIcon(
+                                                    levelFile: widget.levelFile,
                                                     typeName:
                                                         GridItemRepository.displayTypeNameForLevel(
                                                           firstItem.typeName,
@@ -565,6 +573,7 @@ class _InitialGridItemEntryScreenState
 class _GridItemCard extends StatelessWidget {
   const _GridItemCard({
     required this.item,
+    required this.levelFile,
     required this.displayTypeName,
     required this.gridRows,
     required this.gridCols,
@@ -575,6 +584,7 @@ class _GridItemCard extends StatelessWidget {
   });
 
   final InitialGridItemData item;
+  final PvzLevelFile levelFile;
   final String? displayTypeName;
   final int gridRows;
   final int gridCols;
@@ -603,6 +613,7 @@ class _GridItemCard extends StatelessWidget {
         child: EditorItemCardBody(
           icon: PresetAwareGridItemIcon(
             typeName: displayTypeName ?? '__unknown__',
+            levelFile: levelFile,
             size: 64,
             fit: BoxFit.contain,
           ),

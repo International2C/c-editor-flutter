@@ -26,10 +26,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Speed-Up Tiles are covered by tiles placed by Underground Palace Pathways or Expedition Tiles and will not work. Do not use these modules together.';
 
   @override
-  String get levelTestPackageUnavailable =>
-      'Due to changes to the game\'s compression format and resource loading system in version 4.2.9 and later, the original level testing mod feature can no longer function properly and is therefore no longer available.\nFor now, if you need to test levels, we recommend editing an already approved level on the official upload website, or replacing a level using a hot-update JSON file.';
-
-  @override
   String get updateUnsavedLevelGuidance =>
       'Your level has unsaved changes. Save the level before updating.';
 
@@ -763,13 +759,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportLevels => 'Level testing mod';
 
   @override
-  String get exportSelectLevels => 'Select levels to test';
-
-  @override
-  String get exportSelectFile =>
-      'Select a game data package for the testing mod (.rsb.smf)';
-
-  @override
   String get backupRecommendationTitle => 'Backup Recommendation';
 
   @override
@@ -786,37 +775,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupSuffix => '_copy';
 
   @override
-  String get exportNoFilesFound =>
-      'No compatible data packages found (.rsb.smf).';
-
-  @override
-  String get exportDownloadExternalDynamic => 'Download data package';
-
-  @override
-  String get cancelExportTitle => 'Cancel Build';
-
-  @override
-  String get cancelExportMessage =>
-      'Are you sure you want to cancel building the level testing mod?';
-
-  @override
-  String get exportDisclaimerTitle => 'Risk Warning & Disclaimer';
-
-  @override
-  String get exportDisclaimerBody =>
-      'This feature generates level testing mods by injecting level files into the game\'s data packages (SMF/RSB container files). This process directly modifies the game data of Plants vs. Zombies 2.\n\n• Using this feature to modify game data may violate the game\'s terms of service.\n• It may result in temporary or permanent suspension of your game account.\n• It may lead to game save corruption or data loss.\n• All operations are chosen by the user at their own risk.\n\nThe developes hereby explicitly state:\n\n1. This feature is for learning and research purposes only; any form of game cheating is discouraged.\n2. All consequences resulting from the use of this feature, including but not limited to account bans, data loss, and impaired game experience, are solely the responsibility of the user. The developers assume no direct or indirect liability.\n3. Users should fully understand the associated risks before using this feature and decide for themselves whether to assume these risks.\n4. Continued use indicates that you have read, understood, and agreed to all terms of this disclaimer.';
-
-  @override
-  String get exportDisclaimerDoNotShowAgain => 'Do not show by default';
-
-  @override
   String get importProgressTitle => 'Importing files…';
 
   @override
   String get exportProgressTitle => 'Exporting files…';
-
-  @override
-  String get exportPackageProgressTitle => 'Exporting data package…';
 
   @override
   String get backupProgressTitle => 'Creating backup…';
@@ -910,99 +872,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proceed => 'Proceed';
-
-  @override
-  String get exportProceed => 'Proceed';
-
-  @override
-  String get exportBegin => 'Begin';
-
-  @override
-  String get exportStatusCreatingRton => 'Creating RTON levels...';
-
-  @override
-  String get exportStatusUnpackingRsb => 'Unpacking RSB...';
-
-  @override
-  String get exportStatusUnpackingRsg => 'Unpacking Packages.rsg...';
-
-  @override
-  String get exportStatusInjecting => 'Injecting levels...';
-
-  @override
-  String get exportStatusRepackingRsg => 'Repacking RSG...';
-
-  @override
-  String get exportStatusRepackingRsb => 'Repacking RSB...';
-
-  @override
-  String get exportStatusFinalizing => 'Finalizing...';
-
-  @override
-  String get exportAssignmentProposalTitle => 'Level Distribution';
-
-  @override
-  String get exportDifficultyReplacementNotice =>
-      'If the Normal Mode and Hard/Expert Mode in the target level slot are actually different levels, the editor replaces only the Normal Mode level.';
-
-  @override
-  String get exportWorld => 'World';
-
-  @override
-  String get exportLevelNumber => 'Level Number';
-
-  @override
-  String exportLevelShort(int level) {
-    return 'Lvl. $level';
-  }
-
-  @override
-  String get exportFinish => 'Finish';
-
-  @override
-  String get exportSuccessTitle => 'Build Successful';
-
-  @override
-  String exportSuccessMessage(String file) {
-    return 'The level testing mod has been successfully built at $file.\nReplace the corresponding game file with the generated data package, then enter your custom level from the original level slot that was replaced.\nNote: 1. Before replacing the file, fully close the game process.\n2. After the replacement and before entering the game, fully close the editor and any file manager currently accessing the target directory.';
-  }
-
-  @override
-  String get exportCancelled => 'Build cancelled.';
-
-  @override
-  String exportDuplicateAssignment(String world, int level) {
-    return 'Duplicate assignment: $world $level';
-  }
-
-  @override
-  String get exportAssignmentIncomplete => 'Not all levels assigned';
-
-  @override
-  String get exportConfirmationTitle => 'Confirm assignments';
-
-  @override
-  String get exportConfirmationBody =>
-      'Please verify your assignments before proceeding.';
-
-  @override
-  String get exportFinalCheckTitle => 'Final Check';
-
-  @override
-  String get exportFinalCheckBody =>
-      'The following levels will be added to the data package under new names:';
-
-  @override
-  String exportTargetArchive(String file) {
-    return 'The selected levels will be written to $file';
-  }
-
-  @override
-  String get exportStart => 'Build Testing Mod';
-
-  @override
-  String get exportAssignmentProposalBody =>
-      'The selected levels are validated. Now you should choose which adventure slot each level will occupy in the game.';
 
   @override
   String get copyReferenceOrDeep => 'Copy reference or make a deep copy?';
@@ -1694,13 +1563,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zombieTagFestival2 => 'Festival 2';
 
   @override
-  String get zombieTagRoman => 'Roman Empire';
+  String get zombieTagRoman => 'Roman Empire / Vikings';
 
   @override
   String get zombieTagCustom => 'Memory Lane Variants';
 
   @override
   String get zombieTagExpedition => 'Expedition Gate Variants';
+
+  @override
+  String get zombieTagFromPlants => 'From Plants';
+
+  @override
+  String get zombieTagFromArtifacts => 'From Artifacts';
 
   @override
   String get zombieTagPvp => 'Two-Player Mode Variants';
@@ -1914,9 +1789,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zombossBattle => 'Non-mech Zomboss Battle';
-
-  @override
-  String get rootFolder => 'Root';
 
   @override
   String get createEmptyWaveContainer => 'Create empty wave container';
@@ -2745,6 +2617,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stayTunedTaleZCorpZombieBlockedMessage =>
       'Part 2 of ZCorp Secret Realm is coming. Stay tuned!';
+
+  @override
+  String get stayTunedRomanZombieBlockedTitle => 'A Classic Returns!';
+
+  @override
+  String get stayTunedRomanZombieBlockedMessage =>
+      'The Viking Secret Realm is coming in the Chinese New Year update. Keep a lookout!';
 
   @override
   String get stayTunedZombieBlockedTitle => 'To Be Continued';
@@ -4059,6 +3938,129 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearanceBehavior => 'Appearance & Behavior';
 
   @override
+  String get zombieArmorSettings => 'Zombie Armor Settings';
+
+  @override
+  String get zombieArmorHelmet => 'Helmet (Helm)';
+
+  @override
+  String get zombieArmorHelmetKeep => 'Keep original configuration';
+
+  @override
+  String get zombieArmorHelmetNone => 'No helmet';
+
+  @override
+  String get zombieArmorHelmetCone => 'Cone';
+
+  @override
+  String get zombieArmorHelmetBucket => 'Bucket';
+
+  @override
+  String get zombieArmorHelmetHealth => 'Helmet base health (HelmHitpoints)';
+
+  @override
+  String get zombieArmorAttachments => 'Additional armor (ZombieArmorProps)';
+
+  @override
+  String get zombieArmorAdd => 'Add armor';
+
+  @override
+  String get zombieArmorCreate => 'New custom armor';
+
+  @override
+  String get zombieArmorSelectBase => 'Select a base armor';
+
+  @override
+  String get zombieArmorNoMatches => 'No matching armor';
+
+  @override
+  String get zombieArmorUnavailable =>
+      'The built-in armor catalog could not be loaded.';
+
+  @override
+  String get zombieArmorBaseHealth => 'Base health (BaseHealth)';
+
+  @override
+  String get zombieArmorHealthSummary => 'Base health';
+
+  @override
+  String get zombieArmorInvalidHealth =>
+      'Enter a valid number of 0 or greater.';
+
+  @override
+  String get zombieArmorInvalidThresholds =>
+      'Enter one valid number of 0 or greater per line.';
+
+  @override
+  String get zombieArmorFlags => 'Armor flags (ArmorFlags)';
+
+  @override
+  String get zombieArmorAddCustomFlag => 'Add custom flag';
+
+  @override
+  String get zombieArmorCustomFlagHint => 'Enter one exact flag code per line.';
+
+  @override
+  String get zombieArmorFlagMetallic => 'Metal armor';
+
+  @override
+  String get zombieArmorFlagDamageable => 'Enable damaged layers';
+
+  @override
+  String get zombieArmorFlagDroppable => 'Can be dropped';
+
+  @override
+  String get zombieArmorFlagPassDamage => 'Pass incoming damage through';
+
+  @override
+  String get zombieArmorFlagAbsorbOverflow => 'Absorb excess damage';
+
+  @override
+  String get zombieArmorFlagBody => 'Body armor';
+
+  @override
+  String get zombieArmorFlagHelm => 'Head armor';
+
+  @override
+  String get zombieArmorFlagInvincible => 'Immune to basic attack damage';
+
+  @override
+  String get zombieArmorFlagNone => 'No flags';
+
+  @override
+  String get zombieArmorFlagVisibleOnDestroy => 'Visible when destroyed';
+
+  @override
+  String get zombieArmorLayers => 'Armor layers (ArmorLayers)';
+
+  @override
+  String get zombieArmorLayersHint =>
+      'Enter one existing layer name from the zombie’s animation per line. Names must match exactly.';
+
+  @override
+  String get zombieArmorLayerHealth =>
+      'Armor damage thresholds (ArmorLayerHealth)';
+
+  @override
+  String get zombieArmorLayerHealthHint =>
+      'Enter one health threshold per line. When the armor’s remaining health falls **below** a threshold, it switches to the next layer. For example, enter two thresholds for three layers, or leave the field empty if there is only one layer.\nChanging the armor’s base health does not update its thresholds automatically. Damage stages still use the original values.';
+
+  @override
+  String get zombieArmorSharedEdit =>
+      'Changes affect every use of this armor in the level.';
+
+  @override
+  String get zombieArmorReorderHint => 'Drag ⋮⋮ to reorder armor';
+
+  @override
+  String get zombieArmorFlagKept =>
+      'This zombie’s animation includes cone and bucket layers, with two damage stages for each. Adding a cone or bucket lets the flag texture stay visible.';
+
+  @override
+  String get zombieArmorFlagLost =>
+      'Map matching rules prevent this zombie’s flag texture from displaying correctly after a cone or bucket is added.';
+
+  @override
   String get sizeType => 'Zombie Size (SizeType)';
 
   @override
@@ -4257,6 +4259,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get customZombieHelpBaseBody =>
       'Custom zombies can modify base stats (HP, speed, eat damage). Custom zombies do not appear in the level preview pool.';
+
+  @override
+  String get customZombieHelpArmor => 'Zombie armor';
+
+  @override
+  String get customZombieHelpArmorBody =>
+      'You can equip a zombie with a helmet and additional armor and adjust their settings separately. Helmet (Helm) controls basic armor such as cones and buckets. Additional armor (ZombieArmorProps) adds special equipment such as newspapers, balloons, and pogo sticks. A zombie can wear both at once.\nThe helmet usually takes normal damage first, followed by additional armor in list order. Any remaining damage reduces the zombie’s own health. Equipment with the “Pass incoming damage through (passdamage)” flag passes incoming damage onward even when it has a health value. For example, a pogo stick has 1000 base health and passes incoming damage through in full.\nFor armor to display correctly, the zombie’s animation assets must contain the matching layers, and the zombie must support displaying that armor. For example, Mummy Zombie, Conehead Mummy, and Buckethead Mummy share the same animation assets, so a Mummy Zombie can display a cone or a bucket when equipped with one.\nA zombie’s own behavior determines its special actions and abilities. For example, Pogo Zombie jumps because of its behavior. A regular zombie equipped with a pogo stick keeps its usual movement.';
 
   @override
   String get customZombieHelpHit => 'Hit/position';
@@ -4493,7 +4502,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventHelpDinoRow =>
-      'The row where the dinosaur appears, counted from 0. On Underwater World lawns, this can be set to 5 for the sixth row.';
+      'Specifies which row the dinosaur appears in. Row indices in the JSON file start at 0; for example, the sixth row of an Underwater World lawn has index 5.';
 
   @override
   String get eventHelpDinoWaveDuration =>
@@ -5352,10 +5361,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zombieFromLeft => 'From left';
-
-  @override
-  String get zombieFromRight =>
-      'When off, zombies spawn from the right side of the lawn by default.';
 
   @override
   String get zombieEntrySideLabel => 'Spawn side (Direction)';
@@ -6682,6 +6687,46 @@ class AppLocalizationsEn extends AppLocalizations {
       'Plants in this module follow their respective levels from the player’s account. You can standardize their levels using the Tier Definition module.';
 
   @override
+  String get protectedPlantChallengeLevelsFollowGlobal =>
+      'Plants in this challenge follow their respective levels from the player’s account. You can standardize their levels using the Tier Definition module.';
+
+  @override
+  String get replacePlant => 'Replace plant';
+
+  @override
+  String get endangeredPlant => 'Endangered plant';
+
+  @override
+  String overviewStatueMazeRound(int number) {
+    return 'Round $number';
+  }
+
+  @override
+  String get overviewPreviewPlay => 'Play';
+
+  @override
+  String get overviewPreviewPause => 'Pause';
+
+  @override
+  String get overviewPreviewReplay => 'Replay';
+
+  @override
+  String overviewPathPointCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count path points',
+      one: '1 path point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gridPositionLabel(String row, String column) {
+    return 'Row $row, column $column';
+  }
+
+  @override
   String get protectPlantsOverview =>
       'Defines plants that must be protected. The level fails if any of them are eaten or destroyed.';
 
@@ -7048,9 +7093,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get decompressZlib => 'Decompress ZLib';
-
-  @override
-  String get compressWithZlib => 'Compress with ZLib';
 
   @override
   String get seedRainUnknownItem => 'Unknown item';
@@ -9957,6 +9999,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importResourceGroupFromStage => 'From stage';
 
   @override
+  String get importResourceGroupFromZombie => 'From zombie';
+
+  @override
   String get searchResourceGroup => 'Search resource group';
 
   @override
@@ -9985,6 +10030,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importResourceGroupsFromStageAllPresent =>
       'All resource groups from this stage are already in this level.';
+
+  @override
+  String get importResourceGroupsFromZombieTitle =>
+      'Add resource groups from zombie?';
+
+  @override
+  String importResourceGroupsFromZombieMessage(String zombieName) {
+    return 'The following resource groups from $zombieName will be added:';
+  }
+
+  @override
+  String importResourceGroupsFromZombieSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count resource groups from this zombie already in this level will be skipped.',
+      one:
+          '1 resource group from this zombie already in this level will be skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importResourceGroupsFromZombieAllPresent =>
+      'All resource groups from this zombie are already in this level.';
+
+  @override
+  String get importResourceGroupsFromZombieNone =>
+      'This zombie has no resource groups to import.';
 
   @override
   String get importResourceGroupsApplySourceLawnAppearance =>
@@ -10070,17 +10145,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String startupLoadingCategoryProgress(String category) {
     return 'Loading $category...';
   }
-
-  @override
-  String get reselectFiles => 'Re-select files';
-
-  @override
-  String get validationReviewRequest =>
-      'Please review the validation results for the selected levels.';
-
-  @override
-  String get validationRecommendation =>
-      'We recommend editing these levels to fix the issues before exporting, or choosing different files.';
 
   @override
   String get customPortalAdd => 'New Custom Portal';
@@ -11371,7 +11435,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cannonHelpZombies =>
-      'Zombies enter along predefined paths, circle for a while, and then fly off screen without eating brains. The level therefore does not need the Loss Condition module.\nThe spawning row determines the path. There are at most five paths, one per row. On 6-row lawns with Underwater World appearances, such as 20,000 Leagues Under the Sea or Atlantis, zombies assigned to row 6 appear from row 1.\nThe final path point does not have to be at the edge of the lawn. After reaching it, zombies continue in a straight line in the direction of the final path segment.\nSpawning behavior that would bypass these paths, such as ground spawning or zombies summoning other zombies, still causes zombies to enter from off screen along the predefined paths.\nMovement speed transitions smoothly from BaseMovementRate to SlowdownMovementRate and is unaffected by chilling, freezing, or knockback. If the distance between zombies along a path is smaller than BufferDistance, the trailing zombie stops until the one ahead moves far enough away.\nZombies can use abilities unrelated to their movement paths and interact with plants and grid items. Some behavior, such as being knocked off the predefined exit path by a rolling-rock trap, may crash the level. Configure these interactions carefully.';
+      'With this module, zombies enter the lawn along predefined paths, circle for a while, and then automatically fly off the lawn. Levels using this module generally do not need the Loss Condition module; otherwise, zombies crossing the defeat line will still trigger the brains-eaten condition, causing the level to be lost.\nThe spawning row determines the path. There are at most five paths, one per row. On 6-row lawns with Underwater World appearances, such as 20,000 Leagues Under the Sea or Atlantis, zombies assigned to row 6 appear from row 1.\nThe final path point does not have to be at the edge of the lawn. After reaching it, zombies continue in a straight line in the direction of the final path segment.\nSpawning behavior that would bypass these paths, such as ground spawning or zombies summoning other zombies, still causes zombies to enter from off screen along the predefined paths.\nMovement speed transitions smoothly from BaseMovementRate to SlowdownMovementRate and is unaffected by chilling, freezing, or knockback. If the distance between zombies along a path is smaller than BufferDistance, the trailing zombie stops until the one ahead moves far enough away.\nZombies can use abilities unrelated to their movement paths and interact with plants and grid items. Some behavior, such as being knocked off the predefined exit path by a rolling-rock trap, may crash the level. Configure these interactions carefully.';
 
   @override
   String get cannonHelpTipsTitle => 'Tips';
@@ -11622,4 +11686,160 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementDragging => 'Dragging';
+
+  @override
+  String get workspaceApkFileType => 'Android app package (APK)';
+
+  @override
+  String get workspaceApkInfoBody =>
+      'This file is an Android application package. For more actions, open the file’s “⁝” menu.';
+
+  @override
+  String get workspaceApkShareFailed => 'Could not share the APK file.';
+
+  @override
+  String get workspaceApkFolderDownloadUnsupported =>
+      'This folder contains APK files. Download them individually using each file’s download button. No ZIP archive was created for this folder.';
+
+  @override
+  String get workspaceApkInstallTitle => 'Install app?';
+
+  @override
+  String get workspaceApkInstallBody =>
+      'Confirm to open the system installer. If permission to install apps has not been granted, system settings will open first. Follow the system prompts to grant permission and complete the installation.';
+
+  @override
+  String get workspaceApkChooseInstaller => 'Choose installation method';
+
+  @override
+  String get workspaceApkInstallContinue => 'Continue installation';
+
+  @override
+  String get workspaceApkInstallPermissionDenied =>
+      'Installation was canceled because permission to install apps was not granted. Tap the APK file again to retry.';
+
+  @override
+  String get workspaceApkInstallSettingsUnavailable =>
+      'Could not open installation permission settings. Allow C-Editor to install apps in system settings, then try again.';
+
+  @override
+  String get workspaceApkInstallerUnavailable =>
+      'No installer was found for this APK file.';
+
+  @override
+  String get workspaceApkInstallFileUnavailable =>
+      'The selected APK file was deleted or cannot be read. Refresh the workspace and try again.';
+
+  @override
+  String get workspaceApkInstallOutsideWorkspace =>
+      'Only APK files in the current workspace can be installed.';
+
+  @override
+  String get workspaceApkInstallInvalidFile =>
+      'The selected file is not a valid Android package.';
+
+  @override
+  String get workspaceApkInstallFailed =>
+      'Could not open the system installer. Please try again.';
+
+  @override
+  String get eventTitle_SnowSurge => 'Blizzard Surge';
+
+  @override
+  String get eventDesc_SnowSurge =>
+      'Turns empty tiles into ice trails and carries zombies on the ice forward';
+
+  @override
+  String get snowSurgeStartDelayLabel => 'Warning delay (StartDelay, seconds)';
+
+  @override
+  String get snowSurgeMoveSpeedLabel =>
+      'Advance speed (MoveSpeed, tiles/second)';
+
+  @override
+  String get snowSurgeEndColumnLabel => 'End column (EndColumn)';
+
+  @override
+  String get eventHelpSnowSurgeBody =>
+      'An event commonly found in Feastivus Party. After the event triggers and the configured delay elapses, snow begins to gather to the right of the lawn. A blizzard surge, one column wide and immune to attacks, then moves continuously from right to left. In each row, the surge turns up to 2 unfrozen tiles into ice trails. Neither frostproof planting platforms nor plants on the tiles prevent ice trails from forming. Blue snowflake markers appear on tiles expected to be converted. Their positions adjust as the ice trails on the lawn change and the surge advances.\nZombies on ice trails that come into contact with the surge move left with it until the surge stops in their row, with exceptions such as Zomboss and zombies with elite immunities. The surge usually skips existing ice trails and continues moving left, stopping after converting 2 tiles or reaching the end column. As a result, fewer than 2 ice tiles may actually be created in each row, and zombies may not end up at the end column.';
+
+  @override
+  String get eventHelpSnowSurgeParameters =>
+      'Warning delay (StartDelay) is the number of seconds after the event triggers before snow starts gathering outside the lawn. It must be greater than or equal to 0.\nWarning duration (WarningDuration) has no effect in the current version. The time between snow gathering and the surge entering the lawn is determined by the animation, regardless of this parameter.\nAdvance speed (MoveSpeed) is the speed at which the surge moves across the lawn, in tiles per second. For example, 3 means it advances 3 tiles per second. It must be greater than 0.\nEnd column (EndColumn) is the farthest column the surge can reach. Columns are counted from 0: 0 is the first column, and 1 is the second. If the surge finishes converting tiles before reaching the end column, it stops early.';
+
+  @override
+  String get snowSurgeStartDelayError =>
+      'Enter a number greater than or equal to 0';
+
+  @override
+  String get snowSurgeMoveSpeedError => 'Enter a number greater than 0';
+
+  @override
+  String snowSurgeEndColumnError(int max) {
+    return 'Enter an integer from 0 to $max';
+  }
+
+  @override
+  String get eventHelpSnowSurgeParametersTitle => 'Parameters';
+
+  @override
+  String get moduleTitle_IceRoadTileModuleProperties =>
+      'Jingle Bells Ice Trails';
+
+  @override
+  String get moduleDesc_IceRoadTileModuleProperties =>
+      'Configure initial ice trails, frostproof planting platforms, and blizzards for Ice Skating Jingle Bells';
+
+  @override
+  String get iceRoadHelpOverview =>
+      'Place initial ice trails and frostproof planting platforms on specified lawn tiles, and set the exact times when blizzards create ice trails. Commonly used in Ice Skating Jingle Bells.';
+
+  @override
+  String get iceRoadHelpTrails =>
+      'Plants cannot be planted on ice trails. Certain zombies and obstacles, such as Figure Skater Zombie and Snowmaker Zombie, gain a movement speed bonus on ice trails. Figure Skater Zombie can also dodge straight-shot and lobbed projectiles while skating. Ice trails can be burned away by Jalapeno, Hot Date, Flame Flower Queen, Rheum Nobble, Fire Peashooter, Cone Trainer\'s Ghost Horse (basic attack), Fire Gourd (basic attack and Plant Food), Dragonfruit (Plant Food), and others.\nIf blizzard times are configured, at each specified time after the level officially starts, this module selects the row with the most tiles eligible for new ice trails, creates ice trails on the eligible tiles in that row, and removes the plants on those tiles. Tiles with existing ice trails or frostproof planting platforms, as well as any other tiles that cannot receive ice trails, are excluded from the row selection count. If several rows tie for the most eligible tiles, one of them is chosen at random. Each configured time triggers a single blizzard and does not repeat automatically.';
+
+  @override
+  String get iceRoadHelpPlatforms =>
+      'Frostproof planting platforms can be placed on specified lawn tiles before the level starts. If both an ice trail and a frostproof planting platform are configured on the same tile, the platform takes priority. Blizzards also do not create ice trails on tiles with platforms, so plants on those platforms are not removed.\nNote that frostproof planting platforms only prevent this module\'s initial ice trails and ice trails created by its blizzards. Ice trails created by Zomboni, Walrus Zombie, Snowmaker Zombie, and others still take effect.';
+
+  @override
+  String get iceRoadHelpPlacementTitle => 'Placement instructions';
+
+  @override
+  String get iceRoadHelpPlacement =>
+      'Select what to place, then click a tile to add it. Click again to remove it. You can configure both an ice trail and a frostproof planting platform on the same tile, but the game will create the frostproof planting platform and no ice trail.\nWhen editing a JSON file manually, note that rows (mY) and columns (mX) are both counted from 0. For example, setting mX to 0 selects the first column from the left.';
+
+  @override
+  String get iceRoadTrailsLabel => 'Ice trails';
+
+  @override
+  String get iceRoadPlatformsLabel => 'Frostproof planting platforms';
+
+  @override
+  String get iceRoadBlizzardsLabel => 'Blizzard times';
+
+  @override
+  String get iceRoadTimeLabel => 'Trigger time (seconds)';
+
+  @override
+  String get iceRoadAddTime => 'Add blizzard time';
+
+  @override
+  String get iceRoadTimeError =>
+      'Enter a time in seconds greater than or equal to 0';
+
+  @override
+  String get iceRoadGridHint =>
+      'Select what to place, then click a tile to add it. Click again to remove it. An ice trail and a frostproof planting platform can be configured on the same tile; the game gives the platform priority.';
+
+  @override
+  String get iceRoadClearTitle => 'Clear Jingle Bells ice trail configuration?';
+
+  @override
+  String get iceRoadClearMessage =>
+      'All initial ice trails, frostproof planting platforms, and blizzard times will be removed. This action cannot be undone.';
+
+  @override
+  String get iceRoadOutsideLawn =>
+      'Off-lawn configuration (original data preserved)';
 }

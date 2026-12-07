@@ -81,7 +81,13 @@ class _SpawnGraveStonesEventScreenState
   }
 
   void _sync() {
-    _moduleObj.objData = _data.toJson();
+    _moduleObj.objData = GridItemRepository.ensurePlacementResources(
+      _data.toJson(),
+      _data.gravestonePool.map((item) => item.type),
+      previousPayload: _moduleObj.objData is Map
+          ? Map<String, dynamic>.from(_moduleObj.objData as Map)
+          : null,
+    );
     GridItemRepository.cleanupUnusedCustomGridItemTypes(widget.levelFile);
     widget.onChanged();
     setState(() {});
@@ -582,6 +588,7 @@ class _SpawnGraveStonesEventScreenState
           children: [
             PresetAwareGridItemIcon(
               typeName: displayTypeName,
+              levelFile: widget.levelFile,
               size: 48,
               fit: BoxFit.contain,
             ),

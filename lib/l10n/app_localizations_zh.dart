@@ -25,10 +25,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '加速带会被「地宫坑道」或「远征地砖」模块添加的地块覆盖，从而无法生效，请勿同时使用。';
 
   @override
-  String get levelTestPackageUnavailable =>
-      '由于 4.2.9 及以上版本调整了游戏的压缩格式和资源加载方式，原有关卡测试包功能已无法正常使用，因此不再开放。\n当前如有测试关卡的需求，建议在官方上传网站中编辑已审核通过的关卡，或通过热更新 JSON 替换关卡进行测试。';
-
-  @override
   String get updateUnsavedLevelGuidance => '当前关卡有未保存的修改，请先保存关卡再更新。';
 
   @override
@@ -737,12 +733,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportLevels => '关卡测试包';
 
   @override
-  String get exportSelectLevels => '选择要测试的关卡';
-
-  @override
-  String get exportSelectFile => '选择用于生成测试包的游戏数据包 (.rsb.smf)';
-
-  @override
   String get backupRecommendationTitle => '建议备份';
 
   @override
@@ -758,35 +748,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupSuffix => '_副本';
 
   @override
-  String get exportNoFilesFound => '未找到游戏数据包 (.rsb.smf)。';
-
-  @override
-  String get exportDownloadExternalDynamic => '下载数据包';
-
-  @override
-  String get cancelExportTitle => '取消生成';
-
-  @override
-  String get cancelExportMessage => '确定要取消生成关卡测试包吗？';
-
-  @override
-  String get exportDisclaimerTitle => '风险提示与免责声明';
-
-  @override
-  String get exportDisclaimerBody =>
-      '本功能通过向游戏数据包 (SMF/RSB 容器文件) 中注入关卡文件来生成关卡测试包，该过程会直接修改《植物大战僵尸2》的游戏数据。\n\n• 使用本功能修改游戏数据可能违反游戏服务条款\n• 可能导致游戏账号被临时或永久封禁\n• 可能导致游戏存档损坏或数据丢失\n• 所有操作均为用户自行选择，风险自负\n\n开发者在此明确声明：\n\n1. 本功能仅供学习研究使用，不鼓励任何形式的游戏作弊行为。\n2. 用户使用本功能所产生的一切后果，包括但不限于账号封禁、数据丢失、游戏体验受损等，均由用户自行承担，开发者不承担任何直接或间接责任。\n3. 用户在使用本功能前应充分了解相关风险，并自行决定是否承担这些风险。\n4. 继续使用即表示您已阅读、理解并同意本免责声明的全部条款。';
-
-  @override
-  String get exportDisclaimerDoNotShowAgain => '不再默认显示';
-
-  @override
   String get importProgressTitle => '正在导入文件…';
 
   @override
   String get exportProgressTitle => '正在导出关卡…';
-
-  @override
-  String get exportPackageProgressTitle => '正在导出数据包…';
 
   @override
   String get backupProgressTitle => '正在创建备份…';
@@ -874,97 +839,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get proceed => '继续';
-
-  @override
-  String get exportProceed => '继续';
-
-  @override
-  String get exportBegin => '开始';
-
-  @override
-  String get exportStatusCreatingRton => '正在创建 RTON 关卡...';
-
-  @override
-  String get exportStatusUnpackingRsb => '正在解包 RSB...';
-
-  @override
-  String get exportStatusUnpackingRsg => '正在解包 Packages.rsg...';
-
-  @override
-  String get exportStatusInjecting => '正在注入关卡...';
-
-  @override
-  String get exportStatusRepackingRsg => '正在打包 RSG...';
-
-  @override
-  String get exportStatusRepackingRsb => '正在打包 RSB...';
-
-  @override
-  String get exportStatusFinalizing => '正在收尾...';
-
-  @override
-  String get exportAssignmentProposalTitle => '关卡分配';
-
-  @override
-  String get exportDifficultyReplacementNotice =>
-      '如果目标关卡槽位中的普通模式与困难/专家模式实际为两个不同的关卡，编辑器只会替换其中的普通模式关卡。';
-
-  @override
-  String get exportWorld => '世界';
-
-  @override
-  String get exportLevelNumber => '关卡编号';
-
-  @override
-  String exportLevelShort(int level) {
-    return '第 $level 关';
-  }
-
-  @override
-  String get exportFinish => '完成';
-
-  @override
-  String get exportSuccessTitle => '生成成功';
-
-  @override
-  String exportSuccessMessage(String file) {
-    return '关卡测试包已成功生成至 $file。\n用生成的游戏数据包替换游戏的对应文件后，即可从被替换的原关卡入口进入并测试自己的关卡。\n注意：1. 替换前，请彻底关闭游戏进程。\n2. 替换完成后、进入游戏前，请彻底关闭编辑器以及正在占用目标目录的文件管理器。';
-  }
-
-  @override
-  String get exportCancelled => '已取消生成关卡测试包。';
-
-  @override
-  String exportDuplicateAssignment(String world, int level) {
-    return '重复分配：$world 第$level关';
-  }
-
-  @override
-  String get exportAssignmentIncomplete => '部分关卡未分配';
-
-  @override
-  String get exportConfirmationTitle => '确认分配';
-
-  @override
-  String get exportConfirmationBody => '请在继续之前核实您的分配。';
-
-  @override
-  String get exportFinalCheckTitle => '最终检查';
-
-  @override
-  String get exportFinalCheckBody => '以下关卡将以新名称写入数据包：';
-
-  @override
-  String exportTargetArchive(String file) {
-    return '所选关卡将写入 $file';
-  }
-
-  @override
-  String get exportStart => '生成测试包';
-
-  @override
-  String get exportAssignmentProposalBody =>
-      '所选关卡已通过验证。接下来，请为每个关卡选择其在主线世界中占用的关卡槽位。';
 
   @override
   String get copyReferenceOrDeep => '复制事件引用，还是创建独立副本？';
@@ -1638,13 +1512,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get zombieTagFestival2 => '节日串烧2';
 
   @override
-  String get zombieTagRoman => '罗马帝国';
+  String get zombieTagRoman => '罗马/维京';
 
   @override
   String get zombieTagCustom => '回忆变体';
 
   @override
   String get zombieTagExpedition => '远征变体';
+
+  @override
+  String get zombieTagFromPlants => '来自植物';
+
+  @override
+  String get zombieTagFromArtifacts => '来自神器';
 
   @override
   String get zombieTagPvp => '双人变体';
@@ -1858,9 +1738,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get zombossBattle => '非机甲僵王战';
-
-  @override
-  String get rootFolder => '根目录';
 
   @override
   String get createEmptyWaveContainer => '创建空波次容器';
@@ -2639,6 +2516,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stayTunedTaleZCorpZombieBlockedMessage => 'Z公司的第二章节即将推出，敬请期待！';
+
+  @override
+  String get stayTunedRomanZombieBlockedTitle => '经典回归！';
+
+  @override
+  String get stayTunedRomanZombieBlockedMessage => '维京秘境即将于春节版本推出，敬请关注！';
 
   @override
   String get stayTunedZombieBlockedTitle => '未完待续';
@@ -3830,6 +3713,122 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appearanceBehavior => '外观与行为设置';
 
   @override
+  String get zombieArmorSettings => '僵尸防具设置';
+
+  @override
+  String get zombieArmorHelmet => '头盔 (Helm)';
+
+  @override
+  String get zombieArmorHelmetKeep => '保留原配置';
+
+  @override
+  String get zombieArmorHelmetNone => '无头盔';
+
+  @override
+  String get zombieArmorHelmetCone => '路障';
+
+  @override
+  String get zombieArmorHelmetBucket => '铁桶';
+
+  @override
+  String get zombieArmorHelmetHealth => '头盔基础血量 (HelmHitpoints)';
+
+  @override
+  String get zombieArmorAttachments => '附加防具 (ZombieArmorProps)';
+
+  @override
+  String get zombieArmorAdd => '添加防具';
+
+  @override
+  String get zombieArmorCreate => '新建自定义防具';
+
+  @override
+  String get zombieArmorSelectBase => '选择基础防具';
+
+  @override
+  String get zombieArmorNoMatches => '无匹配防具';
+
+  @override
+  String get zombieArmorUnavailable => '无法加载内置防具目录。';
+
+  @override
+  String get zombieArmorBaseHealth => '基础血量 (BaseHealth)';
+
+  @override
+  String get zombieArmorHealthSummary => '基础血量';
+
+  @override
+  String get zombieArmorInvalidHealth => '请输入大于或等于0的有效数值。';
+
+  @override
+  String get zombieArmorInvalidThresholds => '请在每行输入一个大于或等于0的有效数值。';
+
+  @override
+  String get zombieArmorFlags => '防具标签 (ArmorFlags)';
+
+  @override
+  String get zombieArmorAddCustomFlag => '添加自定义标签';
+
+  @override
+  String get zombieArmorCustomFlagHint => '每行填写一个标签代码，需准确无误。';
+
+  @override
+  String get zombieArmorFlagMetallic => '金属防具';
+
+  @override
+  String get zombieArmorFlagDamageable => '启用受损图层';
+
+  @override
+  String get zombieArmorFlagDroppable => '可掉落';
+
+  @override
+  String get zombieArmorFlagPassDamage => '传递所受伤害';
+
+  @override
+  String get zombieArmorFlagAbsorbOverflow => '吸收溢出伤害';
+
+  @override
+  String get zombieArmorFlagBody => '身体防具';
+
+  @override
+  String get zombieArmorFlagHelm => '头部防具';
+
+  @override
+  String get zombieArmorFlagInvincible => '普攻不掉血';
+
+  @override
+  String get zombieArmorFlagNone => '无标签';
+
+  @override
+  String get zombieArmorFlagVisibleOnDestroy => '摧毁时可见';
+
+  @override
+  String get zombieArmorLayers => '防具图层 (ArmorLayers)';
+
+  @override
+  String get zombieArmorLayersHint => '每行填写一个僵尸动画中已有的图层名，需准确无误。';
+
+  @override
+  String get zombieArmorLayerHealth => '防具损伤点 (ArmorLayerHealth)';
+
+  @override
+  String get zombieArmorLayerHealthHint =>
+      '每行填写一个血量阈值，防具在剩余血量**低于**阈值时会切换到下一档图层，如三个图层填两个阈值，只有一个图层时可留空。\n修改防具的基础血量不会自动更改阈值，损伤点仍会按原数值判断。';
+
+  @override
+  String get zombieArmorSharedEdit => '修改会影响本关所有引用该防具的对象。';
+
+  @override
+  String get zombieArmorReorderHint => '拖动 ⋮⋮ 调整防具顺序';
+
+  @override
+  String get zombieArmorFlagKept =>
+      '由于该僵尸的动画里预留了路障、铁桶和各自的两级破损图层，为该僵尸添加路障或铁桶可以同时保留旗帜贴图。';
+
+  @override
+  String get zombieArmorFlagLost => '受地图匹配规则影响，该僵尸添加路障或铁桶后无法正常显示旗帜贴图。';
+
+  @override
   String get sizeType => '体型大小 (SizeType)';
 
   @override
@@ -4018,6 +4017,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get customZombieHelpBaseBody =>
       '自定义僵尸可以自由修改其基础属性，包括血量、移动速度和啃食伤害等。自定义的僵尸不会出现在关卡预览池中。';
+
+  @override
+  String get customZombieHelpArmor => '僵尸防具';
+
+  @override
+  String get customZombieHelpArmorBody =>
+      '可以为僵尸设置头盔和附加防具，并分别调整其参数。头盔 (Helm) 用于设置路障、铁桶等基础防具，附加防具 (ZombieArmorProps) 则用于添加报纸、气球、弹跳杆等特殊装备，两者可以同时存在。\n普通伤害通常先由头盔承受，再由附加防具按照列表顺序依次承受，剩余伤害最终扣除僵尸的本体血量。部分装备虽然设有血量，但由于拥有“传递所受伤害 (passdamage)”的标签，并不会抵挡伤害，例如弹跳杆的基础血量为1000，但不会为僵尸额外抵挡1000点伤害。\n防具能否正常显示，取决于僵尸的动画资源中是否包含对应的图层，以及该僵尸是否支持显示该防具。例如，普通木乃伊僵尸与路障木乃伊僵尸、铁桶木乃伊僵尸共用同一套动画资源，因此为普通木乃伊僵尸添加路障或铁桶后，可以正常显示对应的头盔。\n僵尸的特殊动作和技能由其自身的行为机制决定，不会因添加防具而改变。例如，为普通僵尸添加弹跳杆，并不会使其获得蹦蹦僵尸的跳跃能力。';
 
   @override
   String get customZombieHelpHit => '部分功能介绍';
@@ -4248,7 +4254,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dinoWaveDuration => '停留波次';
 
   @override
-  String get eventHelpDinoRow => '恐龙出现的行，从0开始计数。海底世界地图可设置为5，即第六行。';
+  String get eventHelpDinoRow =>
+      '指定恐龙出现在哪一行。JSON 文件中的行编号从0开始计数，例如海底世界地图的第6行对应的编号为5。';
 
   @override
   String get eventHelpDinoWaveDuration =>
@@ -5073,9 +5080,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get zombieFromLeft => '从场地左侧出现';
-
-  @override
-  String get zombieFromRight => '关闭时默认从场地右侧出现。';
 
   @override
   String get zombieEntrySideLabel => '出现侧 (Direction)';
@@ -6353,6 +6357,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plantLevelsFollowGlobal => '此模块中的植物随玩家账号阶级，可以使用全局阶级定义模块统一阶级。';
 
   @override
+  String get protectedPlantChallengeLevelsFollowGlobal =>
+      '此挑战中的植物随玩家账号阶级，可以使用全局阶级定义模块统一阶级。';
+
+  @override
+  String get replacePlant => '更换植物';
+
+  @override
+  String get endangeredPlant => '需保护的植物';
+
+  @override
+  String overviewStatueMazeRound(int number) {
+    return '第$number轮';
+  }
+
+  @override
+  String get overviewPreviewPlay => '播放';
+
+  @override
+  String get overviewPreviewPause => '暂停';
+
+  @override
+  String get overviewPreviewReplay => '重新播放';
+
+  @override
+  String overviewPathPointCount(int count) {
+    return '$count 个路径点';
+  }
+
+  @override
+  String gridPositionLabel(String row, String column) {
+    return '第$row行，第$column列';
+  }
+
+  @override
   String get protectPlantsOverview => '定义关卡中必须保护的植物。如果这些植物被僵尸吃掉或摧毁，关卡失败。';
 
   @override
@@ -6697,9 +6735,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get decompressZlib => '解压ZLib';
-
-  @override
-  String get compressWithZlib => '压缩为ZLib';
 
   @override
   String get seedRainUnknownItem => '未知物品';
@@ -8180,10 +8215,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bungeeWaveCurrentTarget => '当前目标';
 
   @override
-  String get bungeeWaveCol => '行';
+  String get bungeeWaveCol => '列';
 
   @override
-  String get bungeeWaveRow => '列';
+  String get bungeeWaveRow => '行';
 
   @override
   String get bungeeWavePropertiesConfig => '属性配置';
@@ -9429,6 +9464,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importResourceGroupFromStage => '从地图导入';
 
   @override
+  String get importResourceGroupFromZombie => '从僵尸导入';
+
+  @override
   String get searchResourceGroup => '搜索资源组';
 
   @override
@@ -9456,6 +9494,32 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get importResourceGroupsFromStageAllPresent =>
       '该地图的所有资源组已在自定义地图中，无需再次添加。';
+
+  @override
+  String get importResourceGroupsFromZombieTitle => '从僵尸添加资源组？';
+
+  @override
+  String importResourceGroupsFromZombieMessage(String zombieName) {
+    return '将添加以下来自$zombieName的资源组：';
+  }
+
+  @override
+  String importResourceGroupsFromZombieSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '自定义地图已包含该僵尸的$count个资源组，这些资源组将不再重复添加。',
+      one: '自定义地图已包含该僵尸的1个资源组，该资源组将不再重复添加。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importResourceGroupsFromZombieAllPresent =>
+      '该僵尸的所有资源组已在自定义地图中，无需再次添加。';
+
+  @override
+  String get importResourceGroupsFromZombieNone => '该僵尸没有可导入的资源组。';
 
   @override
   String get importResourceGroupsApplySourceLawnAppearance => '同时改用该地图的外观';
@@ -9537,15 +9601,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String startupLoadingCategoryProgress(String category) {
     return '正在加载$category...';
   }
-
-  @override
-  String get reselectFiles => '重新选择文件';
-
-  @override
-  String get validationReviewRequest => '请查看所选关卡的校验结果。';
-
-  @override
-  String get validationRecommendation => '建议在导出前修改这些关卡以修复问题，或者选择其他文件。';
 
   @override
   String get customPortalAdd => '新建自定义裂缝';
@@ -10759,7 +10814,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cannonHelpZombies =>
-      '本模块下僵尸会按照预定的路线进入场地，盘旋一定时间后自动飞离场外，不会食脑，因此关卡不需要「失败判定」模块。\n路线由僵尸生成时所在的行决定，最多五条，每条对应一行。在“海底世界-海底两万里”或“海底世界-亚特兰蒂斯”等海底世界外观的六行地图中，设置在第六行的僵尸会从第一行出现。\n路线终点不必位于场地边缘。僵尸到达终点后，会沿路径最后一段的方向继续直线移动。\n任何脱离预定路线的僵尸生成行为，如地底出怪、僵尸召唤僵尸等，都会继续遵循预定线路从场外进入。\n僵尸的移动速度会从基础移动速度 (BaseMovementRate) 平滑过渡至终点移动速度 (SlowdownMovementRate)，不会受到减速、冰冻、击退等状态的影响。当僵尸前后沿路线的间隔距离 (BufferDistance) 过近时，后面的目标会停下来等待前面的目标拉开距离。\n场内的僵尸可以正常使用与移动路径不相关的技能，并与植物和障碍物产生交互，不过部分行为可能造成关卡闪退，如被滚石陷阱击飞等脱离预定线路的离场行为，设置时请注意。';
+      '本模块下僵尸会按照预定的路线进入场地，盘旋一定时间后自动飞离场地。添加该模块的关卡一般不需要「失败判定」模块，否则僵尸越过食脑线时仍会触发食脑判定，导致关卡失败。\n路线由僵尸生成时所在的行决定，最多五条，每条对应一行。在“海底世界-海底两万里”或“海底世界-亚特兰蒂斯”等海底世界外观的六行地图中，设置在第六行的僵尸会从第一行出现。\n路线终点不必位于场地边缘。僵尸到达终点后，会沿路径最后一段的方向继续直线移动。\n任何脱离预定路线的僵尸生成行为，如地底出怪、僵尸召唤僵尸等，都会继续遵循预定线路从场外进入。\n僵尸的移动速度会从基础移动速度 (BaseMovementRate) 平滑过渡至终点移动速度 (SlowdownMovementRate)，不会受到减速、冰冻、击退等状态的影响。当僵尸前后沿路线的间隔距离 (BufferDistance) 过近时，后面的目标会停下来等待前面的目标拉开距离。\n场内的僵尸可以正常使用与移动路径不相关的技能，并与植物和障碍物产生交互，不过部分行为可能造成关卡闪退，如被滚石陷阱击飞等脱离预定线路的离场行为，设置时请注意。';
 
   @override
   String get cannonHelpTipsTitle => '温馨提示';
@@ -10999,4 +11054,148 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get placementDragging => '拖动中';
+
+  @override
+  String get workspaceApkFileType => 'Android 安装包 (APK)';
+
+  @override
+  String get workspaceApkInfoBody => '此文件为 Android 应用安装包，更多操作请查看该文件的「⁝」菜单。';
+
+  @override
+  String get workspaceApkShareFailed => '无法分享 APK 文件。';
+
+  @override
+  String get workspaceApkFolderDownloadUnsupported =>
+      '此文件夹中包含 APK 文件，请通过对应文件的下载按钮单独下载。本次未生成该文件夹的 ZIP 压缩包。';
+
+  @override
+  String get workspaceApkInstallTitle => '安装应用？';
+
+  @override
+  String get workspaceApkInstallBody =>
+      '确认后将打开系统安装程序。若尚未授予安装应用所需的权限，将先打开系统设置。请按照系统提示完成授权及安装操作。';
+
+  @override
+  String get workspaceApkChooseInstaller => '选择安装方式';
+
+  @override
+  String get workspaceApkInstallContinue => '继续安装';
+
+  @override
+  String get workspaceApkInstallPermissionDenied =>
+      '未授予安装应用所需的权限，本次安装已取消。可再次点击 APK 文件重试。';
+
+  @override
+  String get workspaceApkInstallSettingsUnavailable =>
+      '无法打开安装权限设置，请在系统设置中允许 C-Editor 安装应用后重试。';
+
+  @override
+  String get workspaceApkInstallerUnavailable => '未找到可用于安装此 APK 文件的安装程序。';
+
+  @override
+  String get workspaceApkInstallFileUnavailable =>
+      '所选 APK 文件已被删除或无法读取，请刷新工作区后重试。';
+
+  @override
+  String get workspaceApkInstallOutsideWorkspace => '仅支持安装当前工作区中的 APK 文件。';
+
+  @override
+  String get workspaceApkInstallInvalidFile => '所选文件不是有效的 Android 安装包。';
+
+  @override
+  String get workspaceApkInstallFailed => '无法打开系统安装程序，请重试。';
+
+  @override
+  String get eventTitle_SnowSurge => '风雪潮';
+
+  @override
+  String get eventDesc_SnowSurge => '将空地块转化为冰道，并裹挟冰道上的僵尸向前';
+
+  @override
+  String get snowSurgeStartDelayLabel => '预警延迟 (StartDelay，单位：秒)';
+
+  @override
+  String get snowSurgeMoveSpeedLabel => '推进速度 (MoveSpeed，单位：格/秒)';
+
+  @override
+  String get snowSurgeEndColumnLabel => '终止列 (EndColumn)';
+
+  @override
+  String get eventHelpSnowSurgeBody =>
+      '常见于圣诞派对的事件。事件触发并经过设定的延迟时间后，场地右侧开始积聚风雪，随后一列无法被攻击的风雪潮会从右向左持续移动。风雪潮在每行最多将2块尚未结冰的地块转化为冰道，防冻种植台和地块上的植物不会阻止其生成冰道。预计将被转化的地块上会显示蓝色雪花标记，标记的位置会随场上冰道的变化及风雪潮的推进而调整。\n冰道上的僵尸接触风雪潮后，会随风雪潮向左移动（僵王、拥有精英免疫的僵尸等除外），直至所在行的风雪潮停止。注意风雪潮通常会跳过已有的冰道并继续向左移动，在转化2块地块或到达终止列后停止，因此每行实际生成的冰道可能不足2块，僵尸最终到达的位置也不一定就是终止列。';
+
+  @override
+  String get eventHelpSnowSurgeParameters =>
+      '预警延迟 (StartDelay) 代表事件触发后，等待多少秒才开始在场外积聚风雪，必须大于或等于0。\n预警耗时 (WarningDuration) 在当前版本中不生效。从积聚风雪到风雪潮入场的时间由动画决定，与该参数的设置无关。\n推进速度 (MoveSpeed) 代表风雪潮在场内移动的速度，单位为格/秒，如填3表示每秒推进3格，必须大于0。\n终止列 (EndColumn) 代表风雪潮最远能够推进到的列，从0开始计数，即0对应第1列，1对应第2列。若风雪潮在到达终止列前已完成冰道的转化，则会提前停止。';
+
+  @override
+  String get snowSurgeStartDelayError => '请输入大于或等于 0 的数值';
+
+  @override
+  String get snowSurgeMoveSpeedError => '请输入大于 0 的数值';
+
+  @override
+  String snowSurgeEndColumnError(int max) {
+    return '请输入 0 至 $max 之间的整数';
+  }
+
+  @override
+  String get eventHelpSnowSurgeParametersTitle => '参数说明';
+
+  @override
+  String get moduleTitle_IceRoadTileModuleProperties => '响叮当冰道';
+
+  @override
+  String get moduleDesc_IceRoadTileModuleProperties =>
+      '配置滑冰响叮当中的初始冰道、防冻种植台和暴风雪';
+
+  @override
+  String get iceRoadHelpOverview =>
+      '在场地的指定格子上预置冰道和防冻种植台，并设置暴风雪生成冰道的具体时刻，常见于滑冰响叮当。';
+
+  @override
+  String get iceRoadHelpTrails =>
+      '冰道上无法种植植物，且花样滑冰僵尸、造雪机僵尸等部分僵尸和障碍物在冰道上会获得移速加成，花样滑冰僵尸进入滑行状态后还可以躲避平射和抛射子弹。可以使用火爆辣椒、热辣海枣、火焰花女王、伏僵塔黄、火焰豌豆射手、球果幽灵马（普攻）、火葫芦（普攻和大招）、火龙果（大招）等烧毁冰道。\n若设置了暴风雪时刻，模块会在关卡正式开始后的各指定时刻，选择场上可新增冰道的地块最多的一行，在该行符合条件的地块上生成冰道，并移除这些地块上的植物。已有冰道、防冻种植台所在的地块及其他不符合冰道生成条件的地块均不计入选行时的统计。若有多行的可新增冰道数量并列最多，则随机选择其中一行。每个设定的时刻仅触发一次暴风雪，不会自动循环触发。';
+
+  @override
+  String get iceRoadHelpPlatforms =>
+      '可以在场地的指定格子上预置防冻种植台。若在同一格预置了冰道和防冻种植台，则优先生成防冻种植台。暴风雪也不会在种植台所在的地块上生成冰道，因此台上的植物不会被移除。\n注意，防冻种植台仅能阻止本模块预置的冰道和暴风雪产生的冰道，冰车僵尸、海象僵尸、造雪机僵尸等产生的冰道仍会生效。';
+
+  @override
+  String get iceRoadHelpPlacementTitle => '预置说明';
+
+  @override
+  String get iceRoadHelpPlacement =>
+      '选择要放置的内容后，点击格子进行添加，再次点击可移除。同一格可以同时预置冰道和防冻种植台，但在游戏中会优先生成防冻种植台，不会生成冰道。\n手动编辑JSON文件时，注意行（mY）和列（mX）都是从0开始计数的，如mX填0为从左往右数第1列。';
+
+  @override
+  String get iceRoadTrailsLabel => '冰道';
+
+  @override
+  String get iceRoadPlatformsLabel => '防冻种植台';
+
+  @override
+  String get iceRoadBlizzardsLabel => '暴风雪时刻';
+
+  @override
+  String get iceRoadTimeLabel => '触发时刻（单位：秒）';
+
+  @override
+  String get iceRoadAddTime => '添加暴风雪时刻';
+
+  @override
+  String get iceRoadTimeError => '请输入大于或等于 0 的秒数';
+
+  @override
+  String get iceRoadGridHint =>
+      '选择要放置的内容，点击格子进行添加，再次点击可移除。同一格可同时配置冰道和防冻种植台，游戏会优先生成防冻种植台。';
+
+  @override
+  String get iceRoadClearTitle => '清空响叮当冰道配置？';
+
+  @override
+  String get iceRoadClearMessage => '将移除所有预置冰道、防冻种植台和暴风雪时刻，该操作不可撤销。';
+
+  @override
+  String get iceRoadOutsideLawn => '场外配置（保留原数据）';
 }

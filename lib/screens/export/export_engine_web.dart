@@ -1,109 +1,179 @@
 import 'dart:async';
 import 'dart:js_interop';
-import 'dart:typed_data';
+import 'dart:js_interop_unsafe';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 
 import 'package:c_editor/data/repository/level_repository.dart';
-import 'package:c_editor/data/repository/web/web_level_opfs_store.dart';
 import 'package:c_editor/plugins/plugin_constants.dart';
+import 'package:c_editor/screens/apk_export/apk_payload_loader.dart';
+import 'package:c_editor/screens/apk_export/apk_web_io.dart';
+import 'package:c_editor/screens/apk_export/apk_web_storage.dart';
+import 'package:c_editor/screens/apk_export/apk_worker_protocol.dart';
 
 import 'export_engine_base.dart';
-import 'rsb_pipeline.dart';
-import 'rsb_worker_protocol.dart';
 
-const String _webPathPrefix = 'web://';
+const _workerScript = 'apk_worker.dart.js';
+const _webPrefix = 'web://';
 
-/// Relative URL of the separately-compiled worker script (resolved against the
-/// app's `<base href>`). Build it with:
-///   dart compile js web/rsb_worker.dart -o web/rsb_worker.dart.js -O2
-const String _workerScriptUrl = 'rsb_worker.dart.js';
+@JS('window.showSaveFilePicker')
+external JSPromise<web.FileSystemFileHandle> _showSaveFilePicker(
+  JSObject options,
+);
+
+bool get supportsApkTestPlatform {
+  if (defaultTargetPlatform == TargetPlatform.iOS) return false;
+  final navigator = web.window.navigator;
+  final ua = navigator.userAgent;
+  return !RegExp(r'iPhone|iPad|iPod', caseSensitive: false).hasMatch(ua) &&
+      !(ua.contains('Macintosh') && navigator.maxTouchPoints > 1);
+}
 
 ExportEngine createExportEngine() => ExportEngineWeb();
 
-/// Web export engine. Browses the OPFS-backed level library through
-/// [LevelRepository] and runs the sen pack/unpack pipeline in a dedicated Web
-/// Worker (via [runRsbInjectPipeline] compiled into `web/rsb_worker.dart`), so
-/// the CPU-heavy zlib work no longer freezes the UI.
-///
-/// If the worker script is unavailable (not compiled) or fails, it transparently
-/// falls back to running the same pipeline on the main isolate — functional, but
-/// it will freeze the tab for the duration, as before.
-class ExportEngineWeb implements ExportEngine {
-  final WebLevelOpfsStore _store = WebLevelOpfsStore.instance;
-
-  web.Worker? _activeWorker;
-  Completer<Uint8List?>? _activeCompleter;
+/// File/OPFS references stay off the level library and network. APK I/O and
+/// all CPU-heavy work require the worker; there is no main-thread fallback.
+class ExportEngineWeb extends ExportEngine {
+  web.File? _source;
+  String? _sourceToken;
+  web.File? _output;
+  String? _outputName;
+  String? _outputJob;
+  String? _fingerprint;
+  String? _activeJob;
+  web.Worker? _worker;
+  Completer<ApkWorkerMessage>? _workerCompleter;
+  bool _busy = false;
   bool _cancelled = false;
+  bool _disposed = false;
+  bool _saving = false;
+  final Map<String, int> _levelSizes = {};
+
+  // Anchor downloads expose no completion event. Retain their OPFS source and
+  // URL for the document lifetime, including after this screen closes. A timer
+  // or screen disposal must not delete a file during a 2 GB download.
+  bool _downloadRetained = false;
+  String? _downloadUrl;
 
   @override
-  void cancelExport() {
-    _cancelled = true;
-    _activeWorker?.terminate();
-    _activeWorker = null;
-    final completer = _activeCompleter;
-    _activeCompleter = null;
-    if (completer != null && !completer.isCompleted) {
-      completer.completeError(const ExportCancelledException());
+  bool get isPlatformSupported => supportsApkTestPlatform;
+  @override
+  String? get outputPath => _outputName;
+  @override
+  String? get signingFingerprint => _fingerprint;
+
+  void _startOperation() {
+    if (_disposed || _busy) throw const ApkExportException('operationFailed');
+    if (!isPlatformSupported) throw const ApkExportException('unsupportedApk');
+    if (!web.window.isSecureContext ||
+        !web.window.hasProperty('Worker'.toJS).toDart ||
+        !web.window.navigator.hasProperty('storage'.toJS).toDart ||
+        !web.window.navigator.storage.hasProperty('getDirectory'.toJS).toDart) {
+      throw const ApkExportException('unsupportedBrowser');
+    }
+    _busy = true;
+  }
+
+  String _newJob() =>
+      'job_${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 30)}';
+
+  @override
+  Future<ExportEntry?> pickArchive() async {
+    _startOperation();
+    try {
+      final file = await _pickFile('.apk');
+      if (file == null || _disposed) return null;
+      if (!file.name.toLowerCase().endsWith('.apk') || file.size == 0) {
+        throw const ApkExportException('invalidApk');
+      }
+      _source = file;
+      final token = 'apk-blob://${_newJob()}';
+      _sourceToken = token;
+      return ExportEntry(name: file.name, path: token, isDirectory: false);
+    } on ApkExportException {
+      rethrow;
+    } catch (_) {
+      throw const ApkExportException('operationFailed');
+    } finally {
+      _busy = false;
     }
   }
 
   @override
-  void resetExportState() => _cancelled = false;
-
-  @override
-  bool get isCancelledByUser => _cancelled;
-
-  String _relKey(String path) => path.startsWith(_webPathPrefix)
-      ? path.substring(_webPathPrefix.length)
-      : path;
-
-  @override
-  Future<bool> hasEligibleArchive(String rootPath) async {
-    final index = await _store.indexFilesWithSizes();
-    for (final key in index.keys) {
-      if (!key.toLowerCase().endsWith('.rsb.smf')) continue;
-      final underReserved = key
-          .split('/')
-          .any((seg) => isReservedLibraryFolderName(seg));
-      if (!underReserved) return true;
-    }
-    return false;
-  }
+  Future<bool> hasEligibleArchive(String rootPath) async => _source != null;
 
   @override
   Future<List<ExportEntry>> listDirectory(
     String path, {
     required bool archiveStep,
   }) async {
-    final contents = await LevelRepository.getDirectoryContents(path);
-    final result = <ExportEntry>[];
-    for (final item in contents) {
-      if (item.isDirectory) {
-        result.add(
-          ExportEntry(name: item.name, path: item.path, isDirectory: true),
-        );
-        continue;
-      }
-      final lower = item.name.toLowerCase();
-      final eligible = archiveStep
-          ? lower.endsWith('.rsb.smf')
-          : (lower.endsWith('.json') || lower.endsWith('.rton'));
-      if (eligible) {
-        result.add(
-          ExportEntry(name: item.name, path: item.path, isDirectory: false),
-        );
-      }
+    if (archiveStep) return const [];
+    final items = await LevelRepository.getDirectoryContents(path);
+    for (final item in items) {
+      if (!item.isDirectory) _levelSizes[item.path] = item.size;
     }
-    return result;
+    return [
+      for (final item in items)
+        if (item.isDirectory
+            ? !isReservedLibraryFolderName(item.name)
+            : _isLevel(item.name))
+          ExportEntry(
+            name: item.name,
+            path: item.path,
+            isDirectory: item.isDirectory,
+          ),
+    ];
+  }
+
+  bool _isLevel(String name) {
+    final lower = name.toLowerCase();
+    return lower.endsWith('.json') ||
+        lower.endsWith('.rton') ||
+        lower.endsWith('.hujson');
   }
 
   @override
   String parentDirectory(String path) {
-    if (!path.startsWith(_webPathPrefix)) return _webPathPrefix;
-    final idx = path.lastIndexOf('/');
-    if (idx < _webPathPrefix.length) return _webPathPrefix;
-    return path.substring(0, idx);
+    if (!path.startsWith(_webPrefix)) return _webPrefix;
+    final index = path.lastIndexOf('/');
+    return index < _webPrefix.length ? _webPrefix : path.substring(0, index);
+  }
+
+  @override
+  Future<ApkStorageRequirement?> estimateStorage({
+    required String archivePath,
+    required List<String> levelPaths,
+  }) async {
+    final source = _source;
+    if (source == null || archivePath != _sourceToken) return null;
+    var total = 0;
+    for (final path in levelPaths) {
+      var size = _levelSizes[path];
+      if (size == null) {
+        try {
+          final items = await LevelRepository.getDirectoryContents(
+            parentDirectory(path),
+          );
+          for (final item in items) {
+            if (!item.isDirectory) _levelSizes[item.path] = item.size;
+          }
+          size = _levelSizes[path];
+        } catch (_) {
+          throw ApkStorageAccessException(location: path, operation: 'read');
+        }
+      }
+      if (size == null) {
+        throw ApkStorageAccessException(location: path, operation: 'read');
+      }
+      total += size;
+    }
+    return estimateApkWebStorage(
+      web.window.navigator.storage,
+      sourceBytes: source.size,
+      totalLevelBytes: total,
+    );
   }
 
   @override
@@ -112,128 +182,404 @@ class ExportEngineWeb implements ExportEngine {
     required Map<String, Uint8List> rtonLevels,
     required void Function(double progress, ExportPhase phase) onProgress,
   }) async {
-    _cancelled = false;
-    final relKey = _relKey(archivePath);
-    final archiveBytes = await _store.read(relKey);
-    if (archiveBytes == null) {
-      throw Exception('Archive not found: $archivePath');
-    }
-
-    onProgress(0.15, ExportPhase.unpackingRsb);
-
-    // Preferred path: run the pipeline in a real Web Worker so the UI stays
-    // responsive. Falls back to the main isolate if the worker is unavailable.
-    // Cancellation surfaces here as an [ExportCancelledException] thrown from
-    // [_packInWorker].
-    Uint8List? output = await _packInWorker(
-      archiveBytes,
-      rtonLevels,
-      onProgress,
-    );
-    output ??= runRsbInjectPipeline(
-      archiveBytes: archiveBytes,
-      rtonLevels: rtonLevels,
-      onProgress: onProgress,
-    );
-
-    if (_cancelled) throw const ExportCancelledException();
-    onProgress(0.95, ExportPhase.finalizing);
-    await _store.write(relKey, output);
-  }
-
-  /// Resolves [relative] against the document's `<base href>` (Worker URLs
-  /// ignore the base tag on their own, so a subdirectory deploy would otherwise
-  /// 404 the script).
-  String _resolveWorkerUrl(String relative) {
-    final base = web.document.querySelector('base')?.getAttribute('href');
-    if (base == null || base.isEmpty) return relative;
-    final origin = web.window.location.origin;
-    return Uri.parse('$origin$base').resolve(relative).toString();
-  }
-
-  /// Runs the pack pipeline in a dedicated worker. Returns the packed bytes, or
-  /// `null` if the worker could not be created, errored, or reported a failure
-  /// (signalling the caller to fall back to the in-process pipeline).
-  Future<Uint8List?> _packInWorker(
-    Uint8List archiveBytes,
-    Map<String, Uint8List> rtonLevels,
-    void Function(double progress, ExportPhase phase) onProgress,
-  ) async {
-    web.Worker worker;
+    _startOperation();
+    final job = _newJob();
+    _activeJob = job;
     try {
-      worker = web.Worker(_resolveWorkerUrl(_workerScriptUrl).toJS);
-    } catch (_) {
-      return null;
-    }
-
-    final completer = Completer<Uint8List?>();
-    _activeWorker = worker;
-    _activeCompleter = completer;
-    void finish(Uint8List? result) {
-      if (!completer.isCompleted) completer.complete(result);
-    }
-
-    worker.onerror = ((web.Event _) => finish(null)).toJS;
-    worker.onmessageerror = ((web.MessageEvent _) => finish(null)).toJS;
-    worker.onmessage = ((web.MessageEvent event) {
-      final data = event.data;
-      if (data == null) {
-        finish(null);
-        return;
+      if (_cancelled) throw const ExportCancelledException();
+      final source = _source;
+      if (source == null || archivePath != _sourceToken) {
+        throw const ApkExportException('invalidApk');
       }
-      final message = data as WorkerMessage;
-      final kind = message.kind;
-      if (kind == RsbWorkerKind.progress) {
-        final index = message.phase;
-        if (index >= 0 && index < ExportPhase.values.length) {
-          onProgress(message.value, ExportPhase.values[index]);
-        }
-      } else if (kind == RsbWorkerKind.done) {
-        finish(message.result?.toDart);
-      } else {
-        finish(null);
+      final storage = await estimateApkWebStorage(
+        web.window.navigator.storage,
+        sourceBytes: source.size,
+        totalLevelBytes: rtonLevels.values.fold(
+          0,
+          (sum, bytes) => sum + bytes.length,
+        ),
+      );
+      requireApkWebSpace(storage);
+      final payload = await loadApkHookPayload();
+      if (_cancelled || _disposed) throw const ExportCancelledException();
+      final paths = <JSString>[];
+      final buffers = <JSUint8Array>[];
+      for (final entry in rtonLevels.entries) {
+        paths.add(entry.key.toJS);
+        buffers.add(entry.value.toJS);
       }
-    }).toJS;
-
-    // Inputs are cloned (not transferred) so the caller's buffers stay valid for
-    // the main-isolate fallback if the worker fails.
-    final paths = <JSString>[];
-    final buffers = <JSUint8Array>[];
-    rtonLevels.forEach((path, bytes) {
-      paths.add(path.toJS);
-      buffers.add(_tighten(bytes).toJS);
-    });
-    final request = PackRequest(
-      archive: _tighten(archiveBytes).toJS,
-      levelPaths: paths.toJS,
-      levelBuffers: buffers.toJS,
-    );
-
-    try {
-      worker.postMessage(request);
+      final message = await _runWorker(
+        ApkWorkerRequest(
+          operation: 'build',
+          jobId: job,
+          source: source,
+          levelPaths: paths.toJS,
+          levelBuffers: buffers.toJS,
+          dex: payload.dex.toJS,
+          arm32: payload.arm32.toJS,
+          arm64: payload.arm64.toJS,
+          originalCertificate: payload.originalCertificate.toJS,
+        ),
+        onProgress: onProgress,
+      );
+      if (_cancelled || _disposed) throw const ExportCancelledException();
+      final result = message.output;
+      final outputName = message.outputName;
+      if (result == null ||
+          result.size == 0 ||
+          message.reportJson == null ||
+          outputName == null ||
+          outputName.isEmpty) {
+        throw const ApkExportException('operationFailed');
+      }
+      await _discardOutput();
+      if (_cancelled || _disposed) throw const ExportCancelledException();
+      _output = result;
+      _outputJob = job;
+      _outputName = outputName;
+      _fingerprint = message.fingerprint;
+    } on ExportCancelledException {
+      await removeApkWebJob(web.window.navigator.storage, job);
+      rethrow;
+    } on ApkExportException {
+      await removeApkWebJob(web.window.navigator.storage, job);
+      rethrow;
+    } on ApkStorageException {
+      await removeApkWebJob(web.window.navigator.storage, job);
+      rethrow;
+    } on ApkStorageAccessException {
+      await removeApkWebJob(web.window.navigator.storage, job);
+      rethrow;
     } catch (_) {
-      _activeWorker = null;
-      _activeCompleter = null;
-      worker.terminate();
-      return null;
-    }
-
-    try {
-      return await completer.future;
+      await removeApkWebJob(web.window.navigator.storage, job);
+      throw const ApkExportException('operationFailed');
     } finally {
-      _activeWorker = null;
-      _activeCompleter = null;
-      worker.terminate();
+      _activeJob = null;
+      _busy = false;
     }
+  }
+
+  Future<ApkWorkerMessage> _runWorker(
+    ApkWorkerRequest request, {
+    void Function(double progress, ExportPhase phase)? onProgress,
+  }) async {
+    final completer = Completer<ApkWorkerMessage>();
+    _workerCompleter = completer;
+    web.Worker? worker;
+    Timer? startup;
+    void fail(String code) {
+      if (!completer.isCompleted) {
+        completer.completeError(ApkExportException(code));
+      }
+    }
+
+    try {
+      final url = Uri.parse(web.document.baseURI).resolve(_workerScript);
+      worker = web.Worker(url.toString().toJS);
+      _worker = worker;
+      final runningWorker = worker;
+      startup = Timer(
+        const Duration(seconds: 30),
+        () => fail('operationFailed'),
+      );
+      worker.onerror = ((web.Event _) => fail('operationFailed')).toJS;
+      worker.onmessageerror = ((web.MessageEvent _) => fail(
+        'operationFailed',
+      )).toJS;
+      worker.onmessage = ((web.MessageEvent event) {
+        if (completer.isCompleted) return;
+        try {
+          final message = event.data as ApkWorkerMessage;
+          switch (message.kind) {
+            case 'ready':
+              startup?.cancel();
+              if (_cancelled && request.operation == 'build') {
+                completer.completeError(const ExportCancelledException());
+              } else {
+                runningWorker.postMessage(request);
+              }
+            case 'progress':
+              final phase = ExportPhase.values
+                  .where((p) => p.name == message.phase)
+                  .firstOrNull;
+              if (phase != null) onProgress?.call(message.value ?? 0, phase);
+            case 'done':
+              completer.complete(message);
+            case 'error':
+              if (message.errorCode == 'cancelled') {
+                completer.completeError(const ExportCancelledException());
+              } else if (message.errorCode == 'storageSpace' &&
+                  message.requiredBytes != null) {
+                completer.completeError(
+                  ApkStorageException(
+                    location: message.storageLocation ?? apkWebStorageLocation,
+                    requiredBytes: message.requiredBytes!,
+                    availableBytes: message.availableBytes,
+                  ),
+                );
+              } else if (message.errorCode == 'storageAccess') {
+                completer.completeError(
+                  ApkStorageAccessException(
+                    location: message.storageLocation ?? apkWebStorageLocation,
+                    operation: message.storageOperation ?? 'write',
+                  ),
+                );
+              } else {
+                completer.completeError(
+                  ApkExportException(
+                    message.errorCode ?? 'operationFailed',
+                    message.errorCode == 'missingLevelSlot'
+                        ? message.detail
+                        : null,
+                  ),
+                );
+              }
+            default:
+              fail('operationFailed');
+          }
+        } catch (_) {
+          fail('operationFailed');
+        }
+      }).toJS;
+      return await completer.future;
+    } on ExportCancelledException {
+      rethrow;
+    } on ApkExportException {
+      rethrow;
+    } on ApkStorageException {
+      rethrow;
+    } on ApkStorageAccessException {
+      rethrow;
+    } catch (_) {
+      throw const ApkExportException('operationFailed');
+    } finally {
+      startup?.cancel();
+      worker?.terminate();
+      if (identical(_worker, worker)) _worker = null;
+      if (identical(_workerCompleter, completer)) _workerCompleter = null;
+    }
+  }
+
+  @override
+  Future<void> saveResult() async {
+    _startOperation();
+    _saving = true;
+    try {
+      final file = _output;
+      final name = _outputName;
+      if (file == null || name == null) {
+        throw const ApkExportException('operationFailed');
+      }
+      if (web.window.hasProperty('showSaveFilePicker'.toJS).toDart) {
+        var destination = name;
+        try {
+          final handle = await _showSaveFilePicker(
+            {
+                  'suggestedName': name,
+                  'types': [
+                    {
+                      'description': 'Android APK',
+                      'accept': {
+                        'application/vnd.android.package-archive': ['.apk'],
+                      },
+                    },
+                  ],
+                }.jsify()
+                as JSObject,
+          ).toDart;
+          destination = handle.name;
+          final target = await handle.createWritable().toDart;
+          // Browser-native stream transfer; pipeTo closes the destination.
+          await file.stream().pipeTo(target).toDart;
+        } catch (error) {
+          if (_isAbortError(error)) return;
+          if (isApkWebQuotaError(error)) {
+            throw ApkStorageException(
+              location: destination,
+              requiredBytes: file.size,
+              availableBytes: null,
+            );
+          }
+          throw ApkStorageAccessException(
+            location: destination,
+            operation: 'save',
+          );
+        }
+      } else {
+        _downloadUrl ??= web.URL.createObjectURL(file);
+        _downloadRetained = true;
+        _download(_downloadUrl!, name);
+      }
+    } on ApkExportException {
+      rethrow;
+    } on ApkStorageException {
+      rethrow;
+    } on ApkStorageAccessException {
+      rethrow;
+    } catch (_) {
+      throw const ApkExportException('storage');
+    } finally {
+      _saving = false;
+      _busy = false;
+      if (_disposed) await _discardOutput();
+    }
+  }
+
+  @override
+  Future<void> backupSigningIdentity() async {
+    _startOperation();
+    try {
+      final result = await _runWorker(
+        ApkWorkerRequest(operation: 'backup', jobId: _newJob()),
+      );
+      final text = result.signingBackup;
+      if (text == null || text.length > maxApkSigningBackupBytes) {
+        throw const ApkExportException('invalidSigningBackup');
+      }
+      _fingerprint = result.fingerprint;
+      final blob = web.Blob(
+        [text.toJS].toJS,
+        web.BlobPropertyBag(type: 'application/json'),
+      );
+      final url = web.URL.createObjectURL(blob);
+      _download(url, 'pvz2-level-test-signing.apkkey');
+      // Small in-memory Blob, independent of OPFS; keep its URL until document
+      // teardown rather than race browser download startup with revocation.
+    } on ApkExportException {
+      rethrow;
+    } on ApkStorageException {
+      rethrow;
+    } on ApkStorageAccessException {
+      rethrow;
+    } catch (_) {
+      throw const ApkExportException('storage');
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  Future<void> restoreSigningIdentity() async {
+    _startOperation();
+    try {
+      final file = await _pickFile('.apkkey');
+      if (file == null || _disposed) return;
+      if (!file.name.toLowerCase().endsWith('.apkkey') ||
+          file.size == 0 ||
+          file.size > maxApkSigningBackupBytes) {
+        throw const ApkExportException('invalidSigningBackup');
+      }
+      String text;
+      try {
+        text = (await file.text().toDart).toDart;
+      } catch (_) {
+        throw ApkStorageAccessException(location: file.name, operation: 'read');
+      }
+      final result = await _runWorker(
+        ApkWorkerRequest(
+          operation: 'restore',
+          jobId: _newJob(),
+          signingBackup: text,
+        ),
+      );
+      _fingerprint = result.fingerprint;
+    } on ApkExportException {
+      rethrow;
+    } on ApkStorageException {
+      rethrow;
+    } on ApkStorageAccessException {
+      rethrow;
+    } catch (_) {
+      throw const ApkExportException('invalidSigningBackup');
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  void resetExportState() => _cancelled = false;
+  @override
+  bool get isCancelledByUser => _cancelled;
+
+  @override
+  void cancelExport() {
+    _cancelled = true;
+    _worker?.terminate();
+    _worker = null;
+    final pending = _workerCompleter;
+    _workerCompleter = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.completeError(const ExportCancelledException());
+    }
+    final job = _activeJob;
+    if (job != null) {
+      unawaited(removeApkWebJob(web.window.navigator.storage, job));
+    }
+  }
+
+  Future<void> _discardOutput() async {
+    final job = _outputJob;
+    if (!_downloadRetained && job != null) {
+      await removeApkWebJob(web.window.navigator.storage, job);
+    }
+    _output = null;
+    _outputName = null;
+    _outputJob = null;
+    _downloadUrl = null;
+    _downloadRetained = false;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    cancelExport();
+    _source = null;
+    _sourceToken = null;
+    if (!_saving) unawaited(_discardOutput());
   }
 }
 
-/// Returns a Uint8List that owns its whole backing buffer so `.toJS` yields a
-/// clean view (a sub-view could otherwise expose the wrong range to JS).
-Uint8List _tighten(Uint8List bytes) {
-  if (bytes.offsetInBytes == 0 &&
-      bytes.lengthInBytes == bytes.buffer.lengthInBytes) {
-    return bytes;
+bool _isAbortError(Object error) {
+  try {
+    return (error as JSObject).getProperty<JSString>('name'.toJS).toDart ==
+        'AbortError';
+  } catch (_) {
+    return false;
   }
-  return Uint8List.fromList(bytes);
+}
+
+void _download(String url, String name) {
+  final anchor = web.HTMLAnchorElement()
+    ..href = url
+    ..download = name;
+  web.document.body?.append(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+Future<web.File?> _pickFile(String accept) async {
+  final input = web.HTMLInputElement()
+    ..type = 'file'
+    ..accept = accept;
+  input.style.display = 'none';
+  final result = Completer<web.File?>();
+  void finish() {
+    if (result.isCompleted) return;
+    final files = input.files;
+    result.complete(files == null || files.length == 0 ? null : files.item(0));
+  }
+
+  final onChange = ((web.Event _) => finish()).toJS;
+  final onCancel = ((web.Event _) => finish()).toJS;
+  input.addEventListener('change', onChange);
+  input.addEventListener('cancel', onCancel);
+  web.document.body?.append(input);
+  try {
+    input.click();
+    return await result.future;
+  } finally {
+    input.removeEventListener('change', onChange);
+    input.removeEventListener('cancel', onCancel);
+    input.remove();
+  }
 }

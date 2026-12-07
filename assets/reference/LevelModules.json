@@ -4423,6 +4423,20 @@
     {
       "objclass": "LawnMowerProperties",
       "aliases": [
+        "ChristmasMowers"
+      ],
+      "objdata": {
+        "ResourceGroupNames": [
+          "ChristmasMowerGroup"
+        ],
+        "MowerEntryAnimDuration": 2.5,
+        "MowerActivatedAudioEvent": "Play_Egypt_Lawnmower",
+        "MowerPopAnim": "POPANIM_MOWERS_MOWER_CHRISTMAS"
+      }
+    },
+    {
+      "objclass": "LawnMowerProperties",
+      "aliases": [
         "HalloweenMowers"
       ],
       "objdata": {
@@ -11607,7 +11621,7 @@
       ],
       "objdata": {
         "ResourceGroupNames": [
-          "Egypt_Gravestone",
+          "Modern_Gravestone",
           "Game_Tombstones_Dynamic",
           "DelayLoad_Background_Modern_Compressed",
           "Dirt_Spawn_Modern",
@@ -14917,7 +14931,7 @@
         "FlagZombieTypeName": "christmas_flag",
         "Armor1ZombieTypeName": "christmas_armor1",
         "Armor2ZombieTypeName": "christmas_armor2",
-        "MusicSuffix": "Modern",
+        "MusicSuffix": "Feastivus",
         "AmbientAudioSuffix": "Amb_Tutorial_Garden_BG_LP",
         "RailcartDefaultTypeName": "railcart_tutotial",
         "GravestoneDefaultTypeName": "gravestone_tutorial",
@@ -15636,7 +15650,7 @@
       ],
       "objdata": {
         "ResourceGroupNames": [
-          "Egypt_Gravestone",
+          "Modern_Gravestone",
           "Game_Tombstones_Dynamic",
           "Tombstone_Dark_Effects",
           "DelayLoad_Background_Modern_Compressed",
@@ -15877,7 +15891,7 @@
       ],
       "objdata": {
         "ResourceGroupNames": [
-          "Egypt_Gravestone",
+          "Modern_Gravestone",
           "Game_Tombstones_Dynamic",
           "Tombstone_Dark_Effects",
           "DelayLoad_Background_Modern_Compressed",
@@ -16598,7 +16612,7 @@
       ],
       "objdata": {
         "ResourceGroupNames": [
-          "Egypt_Gravestone",
+          "Modern_Gravestone",
           "Game_Tombstones_Dynamic",
           "Tombstone_Dark_Effects",
           "DelayLoad_Background_Modern_Compressed",
@@ -17790,6 +17804,41 @@
     {
       "objclass": "PVZ2UnchartedModeOutroProperties",
       "aliases": [
+        "PVZ2UnchartedModeOutroChristmasSnowSurge"
+      ],
+      "objdata": {
+        "Modes": [
+          "CHRISTMAS_SNOW_SURGE"
+        ]
+      }
+    },
+    {
+      "objclass": "PVZ2UnchartedModeOutroProperties",
+      "aliases": [
+        "PVZ2UnchartedModeOutroChristmas5SnowSurge"
+      ],
+      "objdata": {
+        "Modes": [
+          "CHRISTMAS5",
+          "CHRISTMAS_SNOW_SURGE"
+        ]
+      }
+    },
+    {
+      "objclass": "PVZ2UnchartedModeOutroProperties",
+      "aliases": [
+        "PVZ2UnchartedModeOutroChristmas10SnowSurge"
+      ],
+      "objdata": {
+        "Modes": [
+          "CHRISTMAS10",
+          "CHRISTMAS_SNOW_SURGE"
+        ]
+      }
+    },
+    {
+      "objclass": "PVZ2UnchartedModeOutroProperties",
+      "aliases": [
         "PVZ2UnchartedModeOutroCHILDREN1"
       ],
       "objdata": {
@@ -18571,7 +18620,8 @@
           "pvz1_s33_boss_robot_6",
           "pvz1_s33_boss_robot_7",
           "pvz1_s33_boss_robot_8",
-          "pvz1_s33_boss_robot_9"
+          "pvz1_s33_boss_robot_9",
+          "pvz1_s35_boss_robot_1"
         ],
         "ThemeDisabledInfos": [
           {

@@ -25331,13 +25331,254 @@
       ]
     },
     {
+      "value": "TUTORIAL_ZENGARDEN_SHOP",
+      "id": "TUTORIAL_ZENGARDEN_SHOP",
+      "groupId": "TUTORIAL_ZENGARDEN_SHOP",
+      "number": "4.4.5",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение покупкам в садовом магазине",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1",
+          "kind": "speech",
+          "text": "Добро пожаловать в Дзен-сад! Все растения здесь ждут твоей заботы.",
+          "speaker": "Безумный Дейв",
+          "emotion": "игриво",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_2",
+          "kind": "speech",
+          "text": "Для начала загляни в садовый магазин справа. Там можно купить всё необходимое для ухода за растениями!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_3",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "number": "4.4.6",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение сбору садовых монет",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
+          "kind": "speech",
+          "text": "Когда ты ухаживаешь за растениями, они приносят садовые монеты. Нажми на монету, чтобы забрать её себе.",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "number": "4.4.7",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение подкормке растений",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
+          "kind": "speech",
+          "text": "После полива растениям нужна ещё и подкормка. Когда увидишь пузырёк с удобрением, нажми на него, чтобы удобрить растение и помочь ему расти дальше!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "number": "4.4.8",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение работе с садовым помощником",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1",
+          "kind": "speech",
+          "text": "Смотри, вот и наш садовый помощник! Он сам подойдёт и соберёт монеты, выпавшие из растений.",
+          "speaker": "Безумный Дейв",
+          "emotion": "игриво",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_2",
+          "kind": "speech",
+          "text": "На этот раз не нажимай на монеты. Подожди, пока помощник их соберёт!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_3",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "number": "4.4.9",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — знакомство с заказами",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
+          "kind": "speech",
+          "text": "Ухаживая за растениями, ты можешь ещё и выполнять садовые заказы. Нажми на кнопку заказов справа, чтобы посмотреть!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "number": "4.4.10",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение получению наград за заказы",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
+          "kind": "speech",
+          "text": "Смотри, награды за заказ уже получены! Теперь нажми на кнопку «Закрыть», чтобы вернуться в сад.",
+          "speaker": "Безумный Дейв",
+          "emotion": "игриво",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "number": "4.4.11",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — напоминание о заказах",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_1",
+          "kind": "speech",
+          "text": "Не забывай заглядывать в садовые заказы! Заботясь о растениях, ты сможешь получать ещё больше наград!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
       "value": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "id": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "groupId": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "number": "4.4.1",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение ускорению роста Подсолнуха",
+      "title": "Дзен-сад — обучение ускорению роста Подсолнуха (Международная версия)",
       "characters": [
         "winnie"
       ],
@@ -25377,7 +25618,7 @@
       "number": "4.4.2",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение усиленным растениям",
+      "title": "Дзен-сад — обучение усиленным растениям (Международная версия)",
       "characters": [
         "crazydave"
       ],
@@ -25426,7 +25667,7 @@
       "number": "4.4.3",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение ускорению роста Ромашки",
+      "title": "Дзен-сад — обучение ускорению роста Ромашки (Международная версия)",
       "characters": [
         "winnie"
       ],
@@ -25466,7 +25707,7 @@
       "number": "4.4.4",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение поливу Ромашки",
+      "title": "Дзен-сад — обучение поливу Ромашки (Международная версия)",
       "characters": [
         "crazydave"
       ],

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/export/export_screen.dart';
 import 'package:c_editor/plugin_api/c_plugin_host.dart';
+import 'package:c_editor/bundled_plugins/level_test_cplugin/lib/src/level_test_localizations.dart';
 import 'package:c_editor/plugins/plugin_host_hooks.dart';
-import 'package:c_editor/bundled_plugins/level_test_cplugin/lib/src/dynamic_offer_flow.dart';
 
 /// Built-in level-testing-mod plugin id (must match `manifest.json`).
 const kLevelTestingModPluginId = 'team.international2c.level_testing_mod';
@@ -14,14 +14,16 @@ const kDynamicFetchPluginId = kLevelTestingModPluginId;
 const kLevelTestingModScreenId = 'level_testing_mod';
 const kLevelTestingModOverflowId = 'level_testing_mod_overflow';
 
-/// Explain the unavailable format before navigating to the package creator.
-Future<void> showLevelTestPackageUnavailableDialog(BuildContext context) {
+/// Explains why Android APK testing cannot create or sign an iOS IPA.
+Future<void> showLevelTestPackageUnavailableDialog(BuildContext context) async {
+  final text = await LevelTestLocalizations.loadBundled(context);
+  if (!context.mounted) return;
   final l10n = AppLocalizations.of(context)!;
   return showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       scrollable: true,
-      content: Text(l10n.levelTestPackageUnavailable),
+      content: Text(text.levelTestPackageUnavailable),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
@@ -32,18 +34,13 @@ Future<void> showLevelTestPackageUnavailableDialog(BuildContext context) {
   );
 }
 
-/// Wires [PluginHostHooks.offerExternalDynamic] when this plugin is enabled.
+/// Retains the original plugin and menu identities for the APK testing flow.
 void registerLevelTestingMod(CPluginHost host) {
-  // The download hook lives inside the global level-testing package flow.
-  // Register that host screen as a level-independent destination so the
-  // Plugins page can expose a direct entry under Features & screens. The host
-  // intercepts both registered entries before constructing their destination
-  // while the game's 4.2.9 package format is unsupported.
   final packageIcon = Icons.inventory_2.codePoint;
   host.registerScreen(
     kLevelTestingModScreenId,
     'levelTestingMod',
-    (_) => const ExportScreen(),
+    (_) => ExportScreen(host: host),
     packageIcon,
   );
 
@@ -51,19 +48,11 @@ void registerLevelTestingMod(CPluginHost host) {
     kLevelTestingModOverflowId,
     'levelTestingMod',
     CPluginUiSlots.levelListOverflow,
-    (_) => const ExportScreen(),
+    (_) => ExportScreen(host: host),
     packageIcon,
   );
 
-  PluginHostHooks.offerExternalDynamic =
-      (context, {required libraryPath, skipInitialPrompt = false}) {
-        return runExternalDynamicOffer(
-          context,
-          host: host,
-          libraryPath: libraryPath,
-          skipInitialPrompt: skipInitialPrompt,
-        );
-      };
+  PluginHostHooks.offerExternalDynamic = null;
 }
 
 /// Deprecated alias for [registerLevelTestingMod].

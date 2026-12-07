@@ -394,13 +394,10 @@ void main() {
       await StageCatalogRepository.init();
       await CustomStagePresetRepository.init();
 
+      expect(CustomStagePresetRepository.resourceGroups, isNotEmpty);
       expect(
         StageCatalogRepository.knownResourceGroups,
         containsAll(CustomStagePresetRepository.resourceGroups),
-      );
-      expect(
-        StageCatalogRepository.knownResourceGroups,
-        contains('Modern_Gravestone'),
       );
     },
   );

@@ -41,7 +41,7 @@ void main() {
         await tester.pumpAndSettle();
         final l10n = lookupAppLocalizations(Locale(locale));
         expect(find.text(l10n.zombieEntrySideLabel), findsOneWidget);
-        expect(find.text(l10n.zombieFromRight), findsOneWidget);
+        expect(find.text(l10n.zombieFromLeft), findsOneWidget);
         final left = find.byKey(const ValueKey('zombieLeftEntrySide'));
         final random = find.byKey(const ValueKey('zombieRandomEntrySide'));
         await tester.ensureVisible(left);

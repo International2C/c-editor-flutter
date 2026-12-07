@@ -34,6 +34,7 @@ Set<String> _levelModuleObjClasses(PvzLevelFile levelFile) {
 enum _ZombieBlockedReason {
   stayTunedMoon,
   stayTunedTaleZCorp,
+  stayTunedRoman,
   stayTunedFallback,
   missingModule,
   notPointSpawnable,
@@ -191,6 +192,8 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
         ZombieTag.custom,
         ZombieTag.pvp,
         ZombieTag.expedition,
+        ZombieTag.fromPlants,
+        ZombieTag.fromArtifacts,
         ZombieTag.chinese,
         ZombieTag.international,
       ];
@@ -307,11 +310,15 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
     if (zombie.id == _kStayTunedZombieId) {
       final hasMoon = zombie.tags.contains(ZombieTag.moon);
       final hasTaleZCorp = zombie.tags.contains(ZombieTag.taleZCorp);
+      final hasRoman = zombie.tags.contains(ZombieTag.roman);
       if (hasMoon && _selectedTag == ZombieTag.moon) {
         return _ZombieBlockedReason.stayTunedMoon;
       }
       if (hasTaleZCorp && _selectedTag == ZombieTag.taleZCorp) {
         return _ZombieBlockedReason.stayTunedTaleZCorp;
+      }
+      if (hasRoman && _selectedTag == ZombieTag.roman) {
+        return _ZombieBlockedReason.stayTunedRoman;
       }
       return _ZombieBlockedReason.stayTunedFallback;
     }
@@ -420,6 +427,12 @@ class _ZombieSelectionScreenState extends State<ZombieSelectionScreen> {
         l10n?.stayTunedTaleZCorpZombieBlockedTitle ?? 'To be continued',
         l10n?.stayTunedTaleZCorpZombieBlockedMessage ??
             'ZCorp Chapter Two is coming soon. Stay tuned!',
+      ),
+      _ZombieBlockedReason.stayTunedRoman => (
+        l10n?.stayTunedRomanZombieBlockedTitle ?? 'A Classic Returns!',
+        l10n?.stayTunedRomanZombieBlockedMessage ??
+            'The Viking Secret Realm is coming in the Spring Festival update. '
+                'Stay tuned!',
       ),
       _ZombieBlockedReason.stayTunedFallback => (
         l10n?.stayTunedZombieBlockedTitle ?? 'To be continued',

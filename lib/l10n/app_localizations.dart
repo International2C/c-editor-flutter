@@ -130,12 +130,6 @@ abstract class AppLocalizations {
   /// **'Speed-Up Tiles are covered by tiles placed by Underground Palace Pathways or Expedition Tiles and will not work. Do not use these modules together.'**
   String get speedUpTileCompatibilityWarning;
 
-  /// No description provided for @levelTestPackageUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Due to changes to the game\'s compression format and resource loading system in version 4.2.9 and later, the original level testing mod feature can no longer function properly and is therefore no longer available.\nFor now, if you need to test levels, we recommend editing an already approved level on the official upload website, or replacing a level using a hot-update JSON file.'**
-  String get levelTestPackageUnavailable;
-
   /// No description provided for @updateUnsavedLevelGuidance.
   ///
   /// In en, this message translates to:
@@ -1426,18 +1420,6 @@ abstract class AppLocalizations {
   /// **'Level testing mod'**
   String get exportLevels;
 
-  /// No description provided for @exportSelectLevels.
-  ///
-  /// In en, this message translates to:
-  /// **'Select levels to test'**
-  String get exportSelectLevels;
-
-  /// No description provided for @exportSelectFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a game data package for the testing mod (.rsb.smf)'**
-  String get exportSelectFile;
-
   /// No description provided for @backupRecommendationTitle.
   ///
   /// In en, this message translates to:
@@ -1468,48 +1450,6 @@ abstract class AppLocalizations {
   /// **'_copy'**
   String get backupSuffix;
 
-  /// No description provided for @exportNoFilesFound.
-  ///
-  /// In en, this message translates to:
-  /// **'No compatible data packages found (.rsb.smf).'**
-  String get exportNoFilesFound;
-
-  /// No description provided for @exportDownloadExternalDynamic.
-  ///
-  /// In en, this message translates to:
-  /// **'Download data package'**
-  String get exportDownloadExternalDynamic;
-
-  /// No description provided for @cancelExportTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel Build'**
-  String get cancelExportTitle;
-
-  /// No description provided for @cancelExportMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to cancel building the level testing mod?'**
-  String get cancelExportMessage;
-
-  /// No description provided for @exportDisclaimerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Risk Warning & Disclaimer'**
-  String get exportDisclaimerTitle;
-
-  /// No description provided for @exportDisclaimerBody.
-  ///
-  /// In en, this message translates to:
-  /// **'This feature generates level testing mods by injecting level files into the game\'s data packages (SMF/RSB container files). This process directly modifies the game data of Plants vs. Zombies 2.\n\n• Using this feature to modify game data may violate the game\'s terms of service.\n• It may result in temporary or permanent suspension of your game account.\n• It may lead to game save corruption or data loss.\n• All operations are chosen by the user at their own risk.\n\nThe developes hereby explicitly state:\n\n1. This feature is for learning and research purposes only; any form of game cheating is discouraged.\n2. All consequences resulting from the use of this feature, including but not limited to account bans, data loss, and impaired game experience, are solely the responsibility of the user. The developers assume no direct or indirect liability.\n3. Users should fully understand the associated risks before using this feature and decide for themselves whether to assume these risks.\n4. Continued use indicates that you have read, understood, and agreed to all terms of this disclaimer.'**
-  String get exportDisclaimerBody;
-
-  /// No description provided for @exportDisclaimerDoNotShowAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Do not show by default'**
-  String get exportDisclaimerDoNotShowAgain;
-
   /// No description provided for @importProgressTitle.
   ///
   /// In en, this message translates to:
@@ -1521,12 +1461,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exporting files…'**
   String get exportProgressTitle;
-
-  /// No description provided for @exportPackageProgressTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting data package…'**
-  String get exportPackageProgressTitle;
 
   /// No description provided for @backupProgressTitle.
   ///
@@ -1695,168 +1629,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Proceed'**
   String get proceed;
-
-  /// No description provided for @exportProceed.
-  ///
-  /// In en, this message translates to:
-  /// **'Proceed'**
-  String get exportProceed;
-
-  /// No description provided for @exportBegin.
-  ///
-  /// In en, this message translates to:
-  /// **'Begin'**
-  String get exportBegin;
-
-  /// No description provided for @exportStatusCreatingRton.
-  ///
-  /// In en, this message translates to:
-  /// **'Creating RTON levels...'**
-  String get exportStatusCreatingRton;
-
-  /// No description provided for @exportStatusUnpackingRsb.
-  ///
-  /// In en, this message translates to:
-  /// **'Unpacking RSB...'**
-  String get exportStatusUnpackingRsb;
-
-  /// No description provided for @exportStatusUnpackingRsg.
-  ///
-  /// In en, this message translates to:
-  /// **'Unpacking Packages.rsg...'**
-  String get exportStatusUnpackingRsg;
-
-  /// No description provided for @exportStatusInjecting.
-  ///
-  /// In en, this message translates to:
-  /// **'Injecting levels...'**
-  String get exportStatusInjecting;
-
-  /// No description provided for @exportStatusRepackingRsg.
-  ///
-  /// In en, this message translates to:
-  /// **'Repacking RSG...'**
-  String get exportStatusRepackingRsg;
-
-  /// No description provided for @exportStatusRepackingRsb.
-  ///
-  /// In en, this message translates to:
-  /// **'Repacking RSB...'**
-  String get exportStatusRepackingRsb;
-
-  /// No description provided for @exportStatusFinalizing.
-  ///
-  /// In en, this message translates to:
-  /// **'Finalizing...'**
-  String get exportStatusFinalizing;
-
-  /// No description provided for @exportAssignmentProposalTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Level Distribution'**
-  String get exportAssignmentProposalTitle;
-
-  /// No description provided for @exportDifficultyReplacementNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'If the Normal Mode and Hard/Expert Mode in the target level slot are actually different levels, the editor replaces only the Normal Mode level.'**
-  String get exportDifficultyReplacementNotice;
-
-  /// No description provided for @exportWorld.
-  ///
-  /// In en, this message translates to:
-  /// **'World'**
-  String get exportWorld;
-
-  /// No description provided for @exportLevelNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Level Number'**
-  String get exportLevelNumber;
-
-  /// No description provided for @exportLevelShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Lvl. {level}'**
-  String exportLevelShort(int level);
-
-  /// No description provided for @exportFinish.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish'**
-  String get exportFinish;
-
-  /// No description provided for @exportSuccessTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Build Successful'**
-  String get exportSuccessTitle;
-
-  /// No description provided for @exportSuccessMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The level testing mod has been successfully built at {file}.\nReplace the corresponding game file with the generated data package, then enter your custom level from the original level slot that was replaced.\nNote: 1. Before replacing the file, fully close the game process.\n2. After the replacement and before entering the game, fully close the editor and any file manager currently accessing the target directory.'**
-  String exportSuccessMessage(String file);
-
-  /// No description provided for @exportCancelled.
-  ///
-  /// In en, this message translates to:
-  /// **'Build cancelled.'**
-  String get exportCancelled;
-
-  /// No description provided for @exportDuplicateAssignment.
-  ///
-  /// In en, this message translates to:
-  /// **'Duplicate assignment: {world} {level}'**
-  String exportDuplicateAssignment(String world, int level);
-
-  /// No description provided for @exportAssignmentIncomplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Not all levels assigned'**
-  String get exportAssignmentIncomplete;
-
-  /// No description provided for @exportConfirmationTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm assignments'**
-  String get exportConfirmationTitle;
-
-  /// No description provided for @exportConfirmationBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Please verify your assignments before proceeding.'**
-  String get exportConfirmationBody;
-
-  /// No description provided for @exportFinalCheckTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Final Check'**
-  String get exportFinalCheckTitle;
-
-  /// No description provided for @exportFinalCheckBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The following levels will be added to the data package under new names:'**
-  String get exportFinalCheckBody;
-
-  /// No description provided for @exportTargetArchive.
-  ///
-  /// In en, this message translates to:
-  /// **'The selected levels will be written to {file}'**
-  String exportTargetArchive(String file);
-
-  /// No description provided for @exportStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Build Testing Mod'**
-  String get exportStart;
-
-  /// No description provided for @exportAssignmentProposalBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The selected levels are validated. Now you should choose which adventure slot each level will occupy in the game.'**
-  String get exportAssignmentProposalBody;
 
   /// No description provided for @copyReferenceOrDeep.
   ///
@@ -3067,7 +2839,7 @@ abstract class AppLocalizations {
   /// No description provided for @zombieTagRoman.
   ///
   /// In en, this message translates to:
-  /// **'Roman Empire'**
+  /// **'Roman Empire / Vikings'**
   String get zombieTagRoman;
 
   /// No description provided for @zombieTagCustom.
@@ -3081,6 +2853,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expedition Gate Variants'**
   String get zombieTagExpedition;
+
+  /// No description provided for @zombieTagFromPlants.
+  ///
+  /// In en, this message translates to:
+  /// **'From Plants'**
+  String get zombieTagFromPlants;
+
+  /// No description provided for @zombieTagFromArtifacts.
+  ///
+  /// In en, this message translates to:
+  /// **'From Artifacts'**
+  String get zombieTagFromArtifacts;
 
   /// No description provided for @zombieTagPvp.
   ///
@@ -3507,12 +3291,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Non-mech Zomboss Battle'**
   String get zombossBattle;
-
-  /// No description provided for @rootFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'Root'**
-  String get rootFolder;
 
   /// No description provided for @createEmptyWaveContainer.
   ///
@@ -4899,6 +4677,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Part 2 of ZCorp Secret Realm is coming. Stay tuned!'**
   String get stayTunedTaleZCorpZombieBlockedMessage;
+
+  /// No description provided for @stayTunedRomanZombieBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A Classic Returns!'**
+  String get stayTunedRomanZombieBlockedTitle;
+
+  /// No description provided for @stayTunedRomanZombieBlockedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The Viking Secret Realm is coming in the Chinese New Year update. Keep a lookout!'**
+  String get stayTunedRomanZombieBlockedMessage;
 
   /// No description provided for @stayTunedZombieBlockedTitle.
   ///
@@ -7132,6 +6922,234 @@ abstract class AppLocalizations {
   /// **'Appearance & Behavior'**
   String get appearanceBehavior;
 
+  /// No description provided for @zombieArmorSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Zombie Armor Settings'**
+  String get zombieArmorSettings;
+
+  /// No description provided for @zombieArmorHelmet.
+  ///
+  /// In en, this message translates to:
+  /// **'Helmet (Helm)'**
+  String get zombieArmorHelmet;
+
+  /// No description provided for @zombieArmorHelmetKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep original configuration'**
+  String get zombieArmorHelmetKeep;
+
+  /// No description provided for @zombieArmorHelmetNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No helmet'**
+  String get zombieArmorHelmetNone;
+
+  /// No description provided for @zombieArmorHelmetCone.
+  ///
+  /// In en, this message translates to:
+  /// **'Cone'**
+  String get zombieArmorHelmetCone;
+
+  /// No description provided for @zombieArmorHelmetBucket.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket'**
+  String get zombieArmorHelmetBucket;
+
+  /// No description provided for @zombieArmorHelmetHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Helmet base health (HelmHitpoints)'**
+  String get zombieArmorHelmetHealth;
+
+  /// No description provided for @zombieArmorAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional armor (ZombieArmorProps)'**
+  String get zombieArmorAttachments;
+
+  /// No description provided for @zombieArmorAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add armor'**
+  String get zombieArmorAdd;
+
+  /// No description provided for @zombieArmorCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New custom armor'**
+  String get zombieArmorCreate;
+
+  /// No description provided for @zombieArmorSelectBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a base armor'**
+  String get zombieArmorSelectBase;
+
+  /// No description provided for @zombieArmorNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching armor'**
+  String get zombieArmorNoMatches;
+
+  /// No description provided for @zombieArmorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The built-in armor catalog could not be loaded.'**
+  String get zombieArmorUnavailable;
+
+  /// No description provided for @zombieArmorBaseHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Base health (BaseHealth)'**
+  String get zombieArmorBaseHealth;
+
+  /// No description provided for @zombieArmorHealthSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Base health'**
+  String get zombieArmorHealthSummary;
+
+  /// No description provided for @zombieArmorInvalidHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number of 0 or greater.'**
+  String get zombieArmorInvalidHealth;
+
+  /// No description provided for @zombieArmorInvalidThresholds.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one valid number of 0 or greater per line.'**
+  String get zombieArmorInvalidThresholds;
+
+  /// No description provided for @zombieArmorFlags.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor flags (ArmorFlags)'**
+  String get zombieArmorFlags;
+
+  /// No description provided for @zombieArmorAddCustomFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom flag'**
+  String get zombieArmorAddCustomFlag;
+
+  /// No description provided for @zombieArmorCustomFlagHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one exact flag code per line.'**
+  String get zombieArmorCustomFlagHint;
+
+  /// No description provided for @zombieArmorFlagMetallic.
+  ///
+  /// In en, this message translates to:
+  /// **'Metal armor'**
+  String get zombieArmorFlagMetallic;
+
+  /// No description provided for @zombieArmorFlagDamageable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable damaged layers'**
+  String get zombieArmorFlagDamageable;
+
+  /// No description provided for @zombieArmorFlagDroppable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can be dropped'**
+  String get zombieArmorFlagDroppable;
+
+  /// No description provided for @zombieArmorFlagPassDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass incoming damage through'**
+  String get zombieArmorFlagPassDamage;
+
+  /// No description provided for @zombieArmorFlagAbsorbOverflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Absorb excess damage'**
+  String get zombieArmorFlagAbsorbOverflow;
+
+  /// No description provided for @zombieArmorFlagBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body armor'**
+  String get zombieArmorFlagBody;
+
+  /// No description provided for @zombieArmorFlagHelm.
+  ///
+  /// In en, this message translates to:
+  /// **'Head armor'**
+  String get zombieArmorFlagHelm;
+
+  /// No description provided for @zombieArmorFlagInvincible.
+  ///
+  /// In en, this message translates to:
+  /// **'Immune to basic attack damage'**
+  String get zombieArmorFlagInvincible;
+
+  /// No description provided for @zombieArmorFlagNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No flags'**
+  String get zombieArmorFlagNone;
+
+  /// No description provided for @zombieArmorFlagVisibleOnDestroy.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible when destroyed'**
+  String get zombieArmorFlagVisibleOnDestroy;
+
+  /// No description provided for @zombieArmorLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor layers (ArmorLayers)'**
+  String get zombieArmorLayers;
+
+  /// No description provided for @zombieArmorLayersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one existing layer name from the zombie’s animation per line. Names must match exactly.'**
+  String get zombieArmorLayersHint;
+
+  /// No description provided for @zombieArmorLayerHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Armor damage thresholds (ArmorLayerHealth)'**
+  String get zombieArmorLayerHealth;
+
+  /// No description provided for @zombieArmorLayerHealthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one health threshold per line. When the armor’s remaining health falls **below** a threshold, it switches to the next layer. For example, enter two thresholds for three layers, or leave the field empty if there is only one layer.\nChanging the armor’s base health does not update its thresholds automatically. Damage stages still use the original values.'**
+  String get zombieArmorLayerHealthHint;
+
+  /// No description provided for @zombieArmorSharedEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes affect every use of this armor in the level.'**
+  String get zombieArmorSharedEdit;
+
+  /// No description provided for @zombieArmorReorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag ⋮⋮ to reorder armor'**
+  String get zombieArmorReorderHint;
+
+  /// No description provided for @zombieArmorFlagKept.
+  ///
+  /// In en, this message translates to:
+  /// **'This zombie’s animation includes cone and bucket layers, with two damage stages for each. Adding a cone or bucket lets the flag texture stay visible.'**
+  String get zombieArmorFlagKept;
+
+  /// No description provided for @zombieArmorFlagLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Map matching rules prevent this zombie’s flag texture from displaying correctly after a cone or bucket is added.'**
+  String get zombieArmorFlagLost;
+
   /// No description provided for @sizeType.
   ///
   /// In en, this message translates to:
@@ -7485,6 +7503,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom zombies can modify base stats (HP, speed, eat damage). Custom zombies do not appear in the level preview pool.'**
   String get customZombieHelpBaseBody;
+
+  /// No description provided for @customZombieHelpArmor.
+  ///
+  /// In en, this message translates to:
+  /// **'Zombie armor'**
+  String get customZombieHelpArmor;
+
+  /// No description provided for @customZombieHelpArmorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can equip a zombie with a helmet and additional armor and adjust their settings separately. Helmet (Helm) controls basic armor such as cones and buckets. Additional armor (ZombieArmorProps) adds special equipment such as newspapers, balloons, and pogo sticks. A zombie can wear both at once.\nThe helmet usually takes normal damage first, followed by additional armor in list order. Any remaining damage reduces the zombie’s own health. Equipment with the “Pass incoming damage through (passdamage)” flag passes incoming damage onward even when it has a health value. For example, a pogo stick has 1000 base health and passes incoming damage through in full.\nFor armor to display correctly, the zombie’s animation assets must contain the matching layers, and the zombie must support displaying that armor. For example, Mummy Zombie, Conehead Mummy, and Buckethead Mummy share the same animation assets, so a Mummy Zombie can display a cone or a bucket when equipped with one.\nA zombie’s own behavior determines its special actions and abilities. For example, Pogo Zombie jumps because of its behavior. A regular zombie equipped with a pogo stick keeps its usual movement.'**
+  String get customZombieHelpArmorBody;
 
   /// No description provided for @customZombieHelpHit.
   ///
@@ -7897,7 +7927,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventHelpDinoRow.
   ///
   /// In en, this message translates to:
-  /// **'The row where the dinosaur appears, counted from 0. On Underwater World lawns, this can be set to 5 for the sixth row.'**
+  /// **'Specifies which row the dinosaur appears in. Row indices in the JSON file start at 0; for example, the sixth row of an Underwater World lawn has index 5.'**
   String get eventHelpDinoRow;
 
   /// No description provided for @eventHelpDinoWaveDuration.
@@ -9399,12 +9429,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From left'**
   String get zombieFromLeft;
-
-  /// No description provided for @zombieFromRight.
-  ///
-  /// In en, this message translates to:
-  /// **'When off, zombies spawn from the right side of the lawn by default.'**
-  String get zombieFromRight;
 
   /// No description provided for @zombieEntrySideLabel.
   ///
@@ -11709,6 +11733,60 @@ abstract class AppLocalizations {
   /// **'Plants in this module follow their respective levels from the player’s account. You can standardize their levels using the Tier Definition module.'**
   String get plantLevelsFollowGlobal;
 
+  /// No description provided for @protectedPlantChallengeLevelsFollowGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Plants in this challenge follow their respective levels from the player’s account. You can standardize their levels using the Tier Definition module.'**
+  String get protectedPlantChallengeLevelsFollowGlobal;
+
+  /// No description provided for @replacePlant.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace plant'**
+  String get replacePlant;
+
+  /// No description provided for @endangeredPlant.
+  ///
+  /// In en, this message translates to:
+  /// **'Endangered plant'**
+  String get endangeredPlant;
+
+  /// No description provided for @overviewStatueMazeRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {number}'**
+  String overviewStatueMazeRound(int number);
+
+  /// No description provided for @overviewPreviewPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get overviewPreviewPlay;
+
+  /// No description provided for @overviewPreviewPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get overviewPreviewPause;
+
+  /// No description provided for @overviewPreviewReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get overviewPreviewReplay;
+
+  /// No description provided for @overviewPathPointCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 path point} other{{count} path points}}'**
+  String overviewPathPointCount(int count);
+
+  /// No description provided for @gridPositionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {row}, column {column}'**
+  String gridPositionLabel(String row, String column);
+
   /// No description provided for @protectPlantsOverview.
   ///
   /// In en, this message translates to:
@@ -12332,12 +12410,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Decompress ZLib'**
   String get decompressZlib;
-
-  /// No description provided for @compressWithZlib.
-  ///
-  /// In en, this message translates to:
-  /// **'Compress with ZLib'**
-  String get compressWithZlib;
 
   /// No description provided for @seedRainUnknownItem.
   ///
@@ -17265,6 +17337,12 @@ abstract class AppLocalizations {
   /// **'From stage'**
   String get importResourceGroupFromStage;
 
+  /// No description provided for @importResourceGroupFromZombie.
+  ///
+  /// In en, this message translates to:
+  /// **'From zombie'**
+  String get importResourceGroupFromZombie;
+
   /// No description provided for @searchResourceGroup.
   ///
   /// In en, this message translates to:
@@ -17300,6 +17378,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All resource groups from this stage are already in this level.'**
   String get importResourceGroupsFromStageAllPresent;
+
+  /// No description provided for @importResourceGroupsFromZombieTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add resource groups from zombie?'**
+  String get importResourceGroupsFromZombieTitle;
+
+  /// No description provided for @importResourceGroupsFromZombieMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The following resource groups from {zombieName} will be added:'**
+  String importResourceGroupsFromZombieMessage(String zombieName);
+
+  /// No description provided for @importResourceGroupsFromZombieSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 resource group from this zombie already in this level will be skipped.} other{{count} resource groups from this zombie already in this level will be skipped.}}'**
+  String importResourceGroupsFromZombieSkipped(int count);
+
+  /// No description provided for @importResourceGroupsFromZombieAllPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'All resource groups from this zombie are already in this level.'**
+  String get importResourceGroupsFromZombieAllPresent;
+
+  /// No description provided for @importResourceGroupsFromZombieNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This zombie has no resource groups to import.'**
+  String get importResourceGroupsFromZombieNone;
 
   /// No description provided for @importResourceGroupsApplySourceLawnAppearance.
   ///
@@ -17456,24 +17564,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading {category}...'**
   String startupLoadingCategoryProgress(String category);
-
-  /// No description provided for @reselectFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Re-select files'**
-  String get reselectFiles;
-
-  /// No description provided for @validationReviewRequest.
-  ///
-  /// In en, this message translates to:
-  /// **'Please review the validation results for the selected levels.'**
-  String get validationReviewRequest;
-
-  /// No description provided for @validationRecommendation.
-  ///
-  /// In en, this message translates to:
-  /// **'We recommend editing these levels to fix the issues before exporting, or choosing different files.'**
-  String get validationRecommendation;
 
   /// No description provided for @customPortalAdd.
   ///
@@ -19643,7 +19733,7 @@ abstract class AppLocalizations {
   /// No description provided for @cannonHelpZombies.
   ///
   /// In en, this message translates to:
-  /// **'Zombies enter along predefined paths, circle for a while, and then fly off screen without eating brains. The level therefore does not need the Loss Condition module.\nThe spawning row determines the path. There are at most five paths, one per row. On 6-row lawns with Underwater World appearances, such as 20,000 Leagues Under the Sea or Atlantis, zombies assigned to row 6 appear from row 1.\nThe final path point does not have to be at the edge of the lawn. After reaching it, zombies continue in a straight line in the direction of the final path segment.\nSpawning behavior that would bypass these paths, such as ground spawning or zombies summoning other zombies, still causes zombies to enter from off screen along the predefined paths.\nMovement speed transitions smoothly from BaseMovementRate to SlowdownMovementRate and is unaffected by chilling, freezing, or knockback. If the distance between zombies along a path is smaller than BufferDistance, the trailing zombie stops until the one ahead moves far enough away.\nZombies can use abilities unrelated to their movement paths and interact with plants and grid items. Some behavior, such as being knocked off the predefined exit path by a rolling-rock trap, may crash the level. Configure these interactions carefully.'**
+  /// **'With this module, zombies enter the lawn along predefined paths, circle for a while, and then automatically fly off the lawn. Levels using this module generally do not need the Loss Condition module; otherwise, zombies crossing the defeat line will still trigger the brains-eaten condition, causing the level to be lost.\nThe spawning row determines the path. There are at most five paths, one per row. On 6-row lawns with Underwater World appearances, such as 20,000 Leagues Under the Sea or Atlantis, zombies assigned to row 6 appear from row 1.\nThe final path point does not have to be at the edge of the lawn. After reaching it, zombies continue in a straight line in the direction of the final path segment.\nSpawning behavior that would bypass these paths, such as ground spawning or zombies summoning other zombies, still causes zombies to enter from off screen along the predefined paths.\nMovement speed transitions smoothly from BaseMovementRate to SlowdownMovementRate and is unaffected by chilling, freezing, or knockback. If the distance between zombies along a path is smaller than BufferDistance, the trailing zombie stops until the one ahead moves far enough away.\nZombies can use abilities unrelated to their movement paths and interact with plants and grid items. Some behavior, such as being knocked off the predefined exit path by a rolling-rock trap, may crash the level. Configure these interactions carefully.'**
   String get cannonHelpZombies;
 
   /// No description provided for @cannonHelpTipsTitle.
@@ -20089,6 +20179,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dragging'**
   String get placementDragging;
+
+  /// No description provided for @workspaceApkFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Android app package (APK)'**
+  String get workspaceApkFileType;
+
+  /// No description provided for @workspaceApkInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is an Android application package. For more actions, open the file’s “⁝” menu.'**
+  String get workspaceApkInfoBody;
+
+  /// No description provided for @workspaceApkShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not share the APK file.'**
+  String get workspaceApkShareFailed;
+
+  /// No description provided for @workspaceApkFolderDownloadUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder contains APK files. Download them individually using each file’s download button. No ZIP archive was created for this folder.'**
+  String get workspaceApkFolderDownloadUnsupported;
+
+  /// No description provided for @workspaceApkInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install app?'**
+  String get workspaceApkInstallTitle;
+
+  /// No description provided for @workspaceApkInstallBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm to open the system installer. If permission to install apps has not been granted, system settings will open first. Follow the system prompts to grant permission and complete the installation.'**
+  String get workspaceApkInstallBody;
+
+  /// No description provided for @workspaceApkChooseInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose installation method'**
+  String get workspaceApkChooseInstaller;
+
+  /// No description provided for @workspaceApkInstallContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue installation'**
+  String get workspaceApkInstallContinue;
+
+  /// No description provided for @workspaceApkInstallPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation was canceled because permission to install apps was not granted. Tap the APK file again to retry.'**
+  String get workspaceApkInstallPermissionDenied;
+
+  /// No description provided for @workspaceApkInstallSettingsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open installation permission settings. Allow C-Editor to install apps in system settings, then try again.'**
+  String get workspaceApkInstallSettingsUnavailable;
+
+  /// No description provided for @workspaceApkInstallerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No installer was found for this APK file.'**
+  String get workspaceApkInstallerUnavailable;
+
+  /// No description provided for @workspaceApkInstallFileUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected APK file was deleted or cannot be read. Refresh the workspace and try again.'**
+  String get workspaceApkInstallFileUnavailable;
+
+  /// No description provided for @workspaceApkInstallOutsideWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Only APK files in the current workspace can be installed.'**
+  String get workspaceApkInstallOutsideWorkspace;
+
+  /// No description provided for @workspaceApkInstallInvalidFile.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected file is not a valid Android package.'**
+  String get workspaceApkInstallInvalidFile;
+
+  /// No description provided for @workspaceApkInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the system installer. Please try again.'**
+  String get workspaceApkInstallFailed;
+
+  /// No description provided for @eventTitle_SnowSurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Blizzard Surge'**
+  String get eventTitle_SnowSurge;
+
+  /// No description provided for @eventDesc_SnowSurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns empty tiles into ice trails and carries zombies on the ice forward'**
+  String get eventDesc_SnowSurge;
+
+  /// No description provided for @snowSurgeStartDelayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning delay (StartDelay, seconds)'**
+  String get snowSurgeStartDelayLabel;
+
+  /// No description provided for @snowSurgeMoveSpeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance speed (MoveSpeed, tiles/second)'**
+  String get snowSurgeMoveSpeedLabel;
+
+  /// No description provided for @snowSurgeEndColumnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End column (EndColumn)'**
+  String get snowSurgeEndColumnLabel;
+
+  /// No description provided for @eventHelpSnowSurgeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An event commonly found in Feastivus Party. After the event triggers and the configured delay elapses, snow begins to gather to the right of the lawn. A blizzard surge, one column wide and immune to attacks, then moves continuously from right to left. In each row, the surge turns up to 2 unfrozen tiles into ice trails. Neither frostproof planting platforms nor plants on the tiles prevent ice trails from forming. Blue snowflake markers appear on tiles expected to be converted. Their positions adjust as the ice trails on the lawn change and the surge advances.\nZombies on ice trails that come into contact with the surge move left with it until the surge stops in their row, with exceptions such as Zomboss and zombies with elite immunities. The surge usually skips existing ice trails and continues moving left, stopping after converting 2 tiles or reaching the end column. As a result, fewer than 2 ice tiles may actually be created in each row, and zombies may not end up at the end column.'**
+  String get eventHelpSnowSurgeBody;
+
+  /// No description provided for @eventHelpSnowSurgeParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning delay (StartDelay) is the number of seconds after the event triggers before snow starts gathering outside the lawn. It must be greater than or equal to 0.\nWarning duration (WarningDuration) has no effect in the current version. The time between snow gathering and the surge entering the lawn is determined by the animation, regardless of this parameter.\nAdvance speed (MoveSpeed) is the speed at which the surge moves across the lawn, in tiles per second. For example, 3 means it advances 3 tiles per second. It must be greater than 0.\nEnd column (EndColumn) is the farthest column the surge can reach. Columns are counted from 0: 0 is the first column, and 1 is the second. If the surge finishes converting tiles before reaching the end column, it stops early.'**
+  String get eventHelpSnowSurgeParameters;
+
+  /// No description provided for @snowSurgeStartDelayError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number greater than or equal to 0'**
+  String get snowSurgeStartDelayError;
+
+  /// No description provided for @snowSurgeMoveSpeedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number greater than 0'**
+  String get snowSurgeMoveSpeedError;
+
+  /// No description provided for @snowSurgeEndColumnError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an integer from 0 to {max}'**
+  String snowSurgeEndColumnError(int max);
+
+  /// No description provided for @eventHelpSnowSurgeParametersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameters'**
+  String get eventHelpSnowSurgeParametersTitle;
+
+  /// No description provided for @moduleTitle_IceRoadTileModuleProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Jingle Bells Ice Trails'**
+  String get moduleTitle_IceRoadTileModuleProperties;
+
+  /// No description provided for @moduleDesc_IceRoadTileModuleProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure initial ice trails, frostproof planting platforms, and blizzards for Ice Skating Jingle Bells'**
+  String get moduleDesc_IceRoadTileModuleProperties;
+
+  /// No description provided for @iceRoadHelpOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Place initial ice trails and frostproof planting platforms on specified lawn tiles, and set the exact times when blizzards create ice trails. Commonly used in Ice Skating Jingle Bells.'**
+  String get iceRoadHelpOverview;
+
+  /// No description provided for @iceRoadHelpTrails.
+  ///
+  /// In en, this message translates to:
+  /// **'Plants cannot be planted on ice trails. Certain zombies and obstacles, such as Figure Skater Zombie and Snowmaker Zombie, gain a movement speed bonus on ice trails. Figure Skater Zombie can also dodge straight-shot and lobbed projectiles while skating. Ice trails can be burned away by Jalapeno, Hot Date, Flame Flower Queen, Rheum Nobble, Fire Peashooter, Cone Trainer\'s Ghost Horse (basic attack), Fire Gourd (basic attack and Plant Food), Dragonfruit (Plant Food), and others.\nIf blizzard times are configured, at each specified time after the level officially starts, this module selects the row with the most tiles eligible for new ice trails, creates ice trails on the eligible tiles in that row, and removes the plants on those tiles. Tiles with existing ice trails or frostproof planting platforms, as well as any other tiles that cannot receive ice trails, are excluded from the row selection count. If several rows tie for the most eligible tiles, one of them is chosen at random. Each configured time triggers a single blizzard and does not repeat automatically.'**
+  String get iceRoadHelpTrails;
+
+  /// No description provided for @iceRoadHelpPlatforms.
+  ///
+  /// In en, this message translates to:
+  /// **'Frostproof planting platforms can be placed on specified lawn tiles before the level starts. If both an ice trail and a frostproof planting platform are configured on the same tile, the platform takes priority. Blizzards also do not create ice trails on tiles with platforms, so plants on those platforms are not removed.\nNote that frostproof planting platforms only prevent this module\'s initial ice trails and ice trails created by its blizzards. Ice trails created by Zomboni, Walrus Zombie, Snowmaker Zombie, and others still take effect.'**
+  String get iceRoadHelpPlatforms;
+
+  /// No description provided for @iceRoadHelpPlacementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Placement instructions'**
+  String get iceRoadHelpPlacementTitle;
+
+  /// No description provided for @iceRoadHelpPlacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Select what to place, then click a tile to add it. Click again to remove it. You can configure both an ice trail and a frostproof planting platform on the same tile, but the game will create the frostproof planting platform and no ice trail.\nWhen editing a JSON file manually, note that rows (mY) and columns (mX) are both counted from 0. For example, setting mX to 0 selects the first column from the left.'**
+  String get iceRoadHelpPlacement;
+
+  /// No description provided for @iceRoadTrailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ice trails'**
+  String get iceRoadTrailsLabel;
+
+  /// No description provided for @iceRoadPlatformsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Frostproof planting platforms'**
+  String get iceRoadPlatformsLabel;
+
+  /// No description provided for @iceRoadBlizzardsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Blizzard times'**
+  String get iceRoadBlizzardsLabel;
+
+  /// No description provided for @iceRoadTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Trigger time (seconds)'**
+  String get iceRoadTimeLabel;
+
+  /// No description provided for @iceRoadAddTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add blizzard time'**
+  String get iceRoadAddTime;
+
+  /// No description provided for @iceRoadTimeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a time in seconds greater than or equal to 0'**
+  String get iceRoadTimeError;
+
+  /// No description provided for @iceRoadGridHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select what to place, then click a tile to add it. Click again to remove it. An ice trail and a frostproof planting platform can be configured on the same tile; the game gives the platform priority.'**
+  String get iceRoadGridHint;
+
+  /// No description provided for @iceRoadClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Jingle Bells ice trail configuration?'**
+  String get iceRoadClearTitle;
+
+  /// No description provided for @iceRoadClearMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'All initial ice trails, frostproof planting platforms, and blizzard times will be removed. This action cannot be undone.'**
+  String get iceRoadClearMessage;
+
+  /// No description provided for @iceRoadOutsideLawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Off-lawn configuration (original data preserved)'**
+  String get iceRoadOutsideLawn;
 }
 
 class _AppLocalizationsDelegate

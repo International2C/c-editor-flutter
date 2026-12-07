@@ -31,7 +31,7 @@ void main() {
   });
 
   test('catalog contains every guide and supplemental module', () {
-    expect(MusicTypeCatalog.modules, hasLength(38));
+    expect(MusicTypeCatalog.modules, hasLength(39));
     final halloween = MusicTypeCatalog.forSuffix('Halloween')!;
     expect(halloween.choices.map((choice) => choice.value), [
       'MainPath',
@@ -157,14 +157,14 @@ void main() {
         zhTitle: '泳池白天',
         enTitle: 'Pool (Day)',
         zhTrack: '泳池白天 / Watery Graves',
-        enTrack: 'Watery Graves / Pool (Day)',
+        enTrack: 'Watery Graves / Pool',
       ),
       (
         suffix: 'Fog',
         zhTitle: '泳池夜晚',
         enTitle: 'Pool (Night)',
         zhTrack: '泳池夜晚 / Rigor Mormist',
-        enTrack: 'Rigor Mormist',
+        enTrack: 'Rigor Mormist / Fog',
       ),
     ]) {
       final module = MusicTypeCatalog.forSuffix(expected.suffix)!;
@@ -273,15 +273,51 @@ void main() {
         );
         expect(
           ResourceNames.lookupWithLocale('zh', feastivus.labelKey),
-          '圣诞派对 / 冰雪的礼物',
+          '冰雪的礼物',
         );
         expect(
           ResourceNames.lookupWithLocale('en', feastivus.labelKey),
-          "Feastivus Party / Winter's Blessing",
+          "Winter's Blessing",
         );
       }
     },
   );
+
+  test('Feastivus follows Halloween with its own name, icon and tracks', () {
+    final codes = MusicSuffixCatalog.orderedCodes;
+    final modules = MusicTypeCatalog.modules
+        .map((module) => module.suffix)
+        .toList();
+    for (final order in [codes, modules]) {
+      expect(order[order.indexOf('Halloween') + 1], 'Feastivus');
+    }
+    for (final code in ['Feastivus', 'feastivus', ' FEASTIVUS ']) {
+      expect(MusicSuffixCatalog.canonicalCode(code), 'Feastivus');
+      expect(MusicSuffixCatalog.resourceKey(code), 'musicSuffix_Feastivus');
+      expect(
+        MusicSuffixCatalog.iconAsset(code),
+        'assets/images/round_icons/Suffix_Feastivus.webp',
+      );
+      final module = MusicTypeCatalog.forSuffix(code)!;
+      expect(module.suffix, 'Feastivus');
+      expect(module.choices.map((choice) => choice.value), const [
+        MusicTypeCatalog.mainPath,
+        MusicTypeCatalog.miniGameA,
+        MusicTypeCatalog.miniGameB,
+      ]);
+      expect(module.choices.map((choice) => choice.labelKey).toSet(), {
+        'musicSuffix_Feastivus',
+      });
+      expect(
+        ResourceNames.lookupWithLocale('zh', module.suffixNameKey),
+        '圣诞派对',
+      );
+      expect(
+        ResourceNames.lookupWithLocale('en', module.suffixNameKey),
+        'Feastivus Party',
+      );
+    }
+  });
 
   test(
     'unconfigured modules default to three tracks using the suffix name',
@@ -515,7 +551,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Modern'), findsOneWidget);
     expect(find.text('摩登世界'), findsOneWidget);
-    expect(find.text('圣诞派对 / 冰雪的礼物'), findsOneWidget);
+    expect(find.text('冰雪的礼物'), findsOneWidget);
     final track = find.text('MiniGame_C');
     await tester.ensureVisible(track);
     await tester.tap(track);
@@ -526,10 +562,57 @@ void main() {
   });
 
   for (final expected in const [
+    (locale: 'zh', label: '圣诞派对'),
+    (locale: 'en', label: 'Feastivus Party'),
+  ]) {
+    testWidgets(
+      'Feastivus picker shows ${expected.locale} module and saves a track code',
+      (tester) async {
+        final data = await _pumpCustomMusicScreen(
+          tester,
+          suffix: 'Feastivus',
+          locale: expected.locale,
+        );
+        final current = find.text('${expected.label} (MainPath)');
+        await tester.ensureVisible(current);
+        await tester.tap(current);
+        await tester.pumpAndSettle();
+        final sheet = find.byType(BottomSheet);
+        expect(
+          find.descendant(of: sheet, matching: find.text('Feastivus')),
+          findsOneWidget,
+        );
+        final picker = tester.widget<SeparatedOptionPickerField<String>>(
+          find.byType(SeparatedOptionPickerField<String>),
+        );
+        expect(picker.items.map((item) => item.label).toSet(), {
+          expected.label,
+        });
+        expect(picker.items.map((item) => item.value), const [
+          'MainPath',
+          'MiniGame_A',
+          'MiniGame_B',
+        ]);
+        final selected = find.descendant(
+          of: sheet,
+          matching: find.text('MiniGame_B'),
+        );
+        await tester.ensureVisible(selected);
+        await tester.tap(selected);
+        await tester.pumpAndSettle();
+        expect(data.definition.musicType, 'MiniGame_B');
+        expect(data.definitionObject.objData['MusicType'], 'MiniGame_B');
+        expect(find.text('${expected.label} (MiniGame_B)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final expected in const [
     (suffix: 'Pool', locale: 'zh', label: '泳池白天 / Watery Graves'),
-    (suffix: 'Pool', locale: 'en', label: 'Watery Graves / Pool (Day)'),
+    (suffix: 'Pool', locale: 'en', label: 'Watery Graves / Pool'),
     (suffix: 'Fog', locale: 'zh', label: '泳池夜晚 / Rigor Mormist'),
-    (suffix: 'Fog', locale: 'en', label: 'Rigor Mormist'),
+    (suffix: 'Fog', locale: 'en', label: 'Rigor Mormist / Fog'),
   ]) {
     testWidgets(
       '${expected.suffix} picker shows ${expected.locale} tracks and saves their code',

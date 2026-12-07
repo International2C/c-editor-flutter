@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:c_editor/plugin_api/c_plugin_host.dart';
+import 'package:c_editor/screens/export/export_engine.dart';
 import 'package:c_editor/bundled_plugins/level_test_cplugin/lib/src/registration.dart'
     show
         kLevelTestingModPluginId,
@@ -20,7 +21,8 @@ Future<bool> openPluginScreen(
   String? pluginId,
   String? entryId,
 }) async {
-  if (pluginId == kLevelTestingModPluginId &&
+  if (!supportsApkTestPlatform &&
+      pluginId == kLevelTestingModPluginId &&
       (entryId == kLevelTestingModScreenId ||
           entryId == kLevelTestingModOverflowId)) {
     await showLevelTestPackageUnavailableDialog(context);

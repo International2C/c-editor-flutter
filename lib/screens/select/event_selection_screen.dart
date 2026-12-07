@@ -160,6 +160,8 @@ class EventSelectionScreen extends StatefulWidget {
           return isTitle
               ? l10n.eventTitle_PumpkinHouseActionProps
               : l10n.eventDesc_PumpkinHouseActionProps;
+        case 'SnowSurge':
+          return isTitle ? l10n.eventTitle_SnowSurge : l10n.eventDesc_SnowSurge;
         case 'SpawnPumpkinScarecrowWaveActionProps':
           return isTitle
               ? l10n.eventTitle_SpawnPumpkinScarecrowWaveActionProps

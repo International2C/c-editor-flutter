@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/halloween_content.dart';
 import 'package:c_editor/data/firework_event_data.dart';
+import 'package:c_editor/data/snow_surge_event_data.dart';
 import '../pvz_models.dart';
 
 enum EventCategory { zombieSpawn, gridItemSpawn, environmental, other }
@@ -700,6 +701,17 @@ class EventRegistry {
           return '';
         }
       },
+    ),
+    SnowSurgeEventData.objClass: EventMetadata(
+      titleKey: 'eventTitle_SnowSurge',
+      descriptionKey: 'eventDesc_SnowSurge',
+      icon: Icons.tsunami,
+      color: const Color(0xFF0277BD),
+      darkColor: const Color(0xFF81D4FA),
+      category: EventCategory.environmental,
+      defaultAlias: 'SnowSurgeEvent',
+      defaultObjClass: SnowSurgeEventData.objClass,
+      initialDataFactory: () => SnowSurgeEventData(),
     ),
   };
 

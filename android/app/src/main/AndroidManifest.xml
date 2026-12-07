@@ -4,12 +4,20 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <!-- Android 11+ (API 30+): needed when READ_EXTERNAL_STORAGE is insufficient (e.g. Android 13+) -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- User-confirmed APK installation is delegated to the system installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
         android:label="C-Editor"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:requestLegacyExternalStorage="true"
         android:largeHeap="true">
+        <!-- Each opaque URI identifies one approved APK, never a directory. -->
+        <provider
+            android:name=".ApkInstallFileProvider"
+            android:authorities="${applicationId}.apk_installer"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -46,6 +54,15 @@
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <!-- Required for url_launcher canLaunchUrl / launchUrl on Android 11+ (API 30+). -->
     <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+        <!-- Discover only launchable apps, then filter Chinese PvZ2 packages. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

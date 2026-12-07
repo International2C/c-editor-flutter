@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/halloween_content.dart';
 import 'package:c_editor/data/cannon_minigame_data.dart';
+import 'package:c_editor/data/ice_road_tile_data.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/data/pvz_models.dart';
 
@@ -285,6 +286,8 @@ class ModuleRegistry {
         return l10n.moduleTitle_RiftThemeDemoModuleProperties;
       case 'moduleTitle_InitialGridItemGulliverTunnelProperties':
         return l10n.moduleTitle_InitialGridItemGulliverTunnelProperties;
+      case 'moduleTitle_IceRoadTileModuleProperties':
+        return l10n.moduleTitle_IceRoadTileModuleProperties;
       case 'moduleTitle_LevelPowerupModuleProperties':
         return l10n.moduleTitle_LevelPowerupModuleProperties;
       case 'moduleTitle_RocketZombieFlickModuleProperties':
@@ -483,6 +486,8 @@ class ModuleRegistry {
         return l10n.moduleDesc_RiftThemeDemoModuleProperties;
       case 'moduleDesc_InitialGridItemGulliverTunnelProperties':
         return l10n.moduleDesc_InitialGridItemGulliverTunnelProperties;
+      case 'moduleDesc_IceRoadTileModuleProperties':
+        return l10n.moduleDesc_IceRoadTileModuleProperties;
       case 'moduleDesc_LevelPowerupModuleProperties':
         return l10n.moduleDesc_LevelPowerupModuleProperties;
       case 'moduleDesc_RocketZombieFlickModuleProperties':
@@ -1382,6 +1387,16 @@ class ModuleRegistry {
       defaultAlias: 'TunnelPlacement',
       initialDataFactory: () => InitialGridItemGulliverTunnelPropertiesData(),
       routeId: 'GulliverTunnelModule',
+    ),
+    IceRoadTileData.objClass: ModuleMetadata(
+      titleKey: 'moduleTitle_IceRoadTileModuleProperties',
+      descriptionKey: 'moduleDesc_IceRoadTileModuleProperties',
+      icon: Icons.ac_unit,
+      isCore: true,
+      category: ModuleCategory.scene,
+      defaultAlias: 'IceRoadTile',
+      initialDataFactory: () => IceRoadTileData(),
+      routeId: 'IceRoadTileModule',
     ),
     'LevelPowerupModuleProperties': ModuleMetadata(
       titleKey: 'moduleTitle_LevelPowerupModuleProperties',

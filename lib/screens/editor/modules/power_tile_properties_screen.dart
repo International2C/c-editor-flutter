@@ -46,15 +46,15 @@ class _PowerTilePropertiesScreenState extends State<PowerTilePropertiesScreen> {
   String _selectedGroup = 'alpha';
 
   static const List<_GroupInfo> _groups = [
-    ('alpha', 'Alpha (Green)', Color(0xFF41FF4B), 'tool_powertile_alpha.png'),
-    ('beta', 'Beta (Red)', Color(0xFFFF493A), 'tool_powertile_beta.png'),
-    ('gamma', 'Gamma (Cyan)', Color(0xFF3CFFFF), 'tool_powertile_gamma.png'),
-    ('delta', 'Delta (Yellow)', Color(0xFFFFE837), 'tool_powertile_delta.png'),
+    ('alpha', 'Alpha (Green)', Color(0xFF41FF4B), 'tool_powertile_alpha.webp'),
+    ('beta', 'Beta (Red)', Color(0xFFFF493A), 'tool_powertile_beta.webp'),
+    ('gamma', 'Gamma (Cyan)', Color(0xFF3CFFFF), 'tool_powertile_gamma.webp'),
+    ('delta', 'Delta (Yellow)', Color(0xFFFFE837), 'tool_powertile_delta.webp'),
     (
       'epsilon',
       'Epsilon (Purple)',
       Color(0xFFAB47BC),
-      'tool_powertile_epsilon.png',
+      'tool_powertile_epsilon.webp',
     ),
   ];
 

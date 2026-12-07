@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:c_editor/data/pvz_models.dart';
@@ -7,18 +8,23 @@ import 'package:c_editor/screens/editor/modules/time_energy_module_screen.dart';
 import 'package:c_editor/widgets/responsive_switch_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app({
   required double width,
   required Widget child,
   double scale = 1,
+  bool boldText = false,
   ThemeData? theme,
 }) => MaterialApp(
   theme: theme,
   home: Scaffold(
     body: MediaQuery(
-      data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+      data: MediaQueryData(
+        textScaler: TextScaler.linear(scale),
+        boldText: boldText,
+      ),
       child: Align(
         alignment: Alignment.topCenter,
         child: SizedBox(
@@ -48,6 +54,234 @@ void _expectUnclippedText(
 }
 
 void main() {
+  final regularFont = File('C:/Windows/Fonts/segoeui.ttf');
+  final boldFont = File('C:/Windows/Fonts/segoeuib.ttf');
+  testWidgets(
+    'accessibility bold text stacks when its actual font no longer fits',
+    (tester) async {
+      const family = 'SwitchFitBoundarySegoe';
+      await tester.runAsync(() async {
+        final loader = FontLoader(family);
+        loader.addFont(
+          Future.value(ByteData.sublistView(await regularFont.readAsBytes())),
+        );
+        loader.addFont(
+          Future.value(ByteData.sublistView(await boldFont.readAsBytes())),
+        );
+        await loader.load();
+      });
+      const label = 'Enable tutorial prompts';
+      Future<void> pumpTile(double width, {bool bold = false}) =>
+          tester.pumpWidget(
+            _app(
+              width: width,
+              boldText: bold,
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  title: const Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: family,
+                      fontSize: 18,
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
+                  value: false,
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          );
+
+      await pumpTile(700);
+      final title = find.text(label);
+      final regularWidth = tester
+          .renderObject<RenderParagraph>(title)
+          .getMaxIntrinsicWidth(double.infinity);
+      await pumpTile(700, bold: true);
+      final boldWidth = tester
+          .renderObject<RenderParagraph>(title)
+          .getMaxIntrinsicWidth(double.infinity);
+      expect(boldWidth, greaterThan(regularWidth + 0.5));
+      // Locate the actual layout threshold rather than assuming the native
+      // tile and the shared layout reserve exactly the same amount of space.
+      var stackedWidth = regularWidth;
+      var inlineWidth = 700.0;
+      while (inlineWidth - stackedWidth > 0.25) {
+        final width = (stackedWidth + inlineWidth) / 2;
+        await pumpTile(width);
+        if (find.byType(SwitchListTile).evaluate().isNotEmpty) {
+          inlineWidth = width;
+        } else {
+          stackedWidth = width;
+        }
+      }
+      final boundaryWidth = inlineWidth + (boldWidth - regularWidth) / 2;
+
+      await pumpTile(boundaryWidth);
+      expect(find.byType(SwitchListTile), findsOneWidget);
+      expect(
+        tester.getRect(title).center.dy,
+        closeTo(tester.getRect(find.byType(Switch)).center.dy, 1),
+      );
+      await pumpTile(boundaryWidth, bold: true);
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(
+        tester.getTopLeft(find.byType(Switch)).dy,
+        greaterThan(tester.getBottomLeft(title).dy),
+      );
+      expect(tester.takeException(), isNull);
+    },
+    skip: !regularFont.existsSync() || !boldFont.existsSync(),
+  );
+
+  testWidgets(
+    'ShowTutorial shares a row at a medium width with enlarged text',
+    (tester) async {
+      final tile = SwitchListTile(
+        key: const ValueKey('tutorial-inline'),
+        title: const Text('展示教程 (ShowTutorial)'),
+        value: true,
+        onChanged: (_) {},
+      );
+      await tester.pumpWidget(
+        _app(width: 734, scale: 1.5, child: ResponsiveSwitchTile(tile: tile)),
+      );
+
+      expect(tester.widget(find.byKey(tile.key!)), same(tile));
+      final title = tester.getRect(find.text('展示教程 (ShowTutorial)'));
+      final control = tester.getRect(find.byType(Switch));
+      expect(title.right, lessThan(control.left));
+      expect(title.center.dy, closeTo(control.center.dy, 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'short title and subtitle stay inline with one accessible toggle',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        var value = false;
+        var enabled = true;
+        final changes = <bool>[];
+        late StateSetter rebuild;
+        await tester.pumpWidget(
+          StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return _app(
+                width: 240,
+                child: ResponsiveSwitchTile(
+                  tile: SwitchListTile(
+                    key: const ValueKey('short-inline'),
+                    title: const Text('On'),
+                    subtitle: const Text('Toggle'),
+                    value: value,
+                    onChanged: enabled
+                        ? (next) => setState(() {
+                            changes.add(next);
+                            value = next;
+                          })
+                        : null,
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+        expect(find.byType(SwitchListTile), findsOneWidget);
+        final control = tester.getRect(find.byType(Switch));
+        expect(
+          control.left,
+          greaterThan(tester.getRect(find.text('On')).right),
+        );
+        expect(
+          control.top,
+          lessThan(tester.getRect(find.text('Toggle')).bottom),
+        );
+        final node = tester.getSemantics(
+          find.byKey(const ValueKey('short-inline')),
+        );
+        expect(tester.getSemantics(find.text('On')), same(node));
+        expect(tester.getSemantics(find.byType(Switch)), same(node));
+
+        await tester.tap(find.text('On'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(changes, [true, false]);
+        rebuild(() => enabled = false);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('On'));
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(changes, [true, false]);
+        expect(
+          node.getSemanticsData().flagsCollection.isEnabled,
+          Tristate.isFalse,
+        );
+        expect(tester.takeException(), isNull);
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'wide controls, padding and secondary icons reserve their space',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          width: 320,
+          theme: ThemeData(
+            switchTheme: const SwitchThemeData(
+              padding: EdgeInsets.symmetric(horizontal: 24),
+            ),
+          ),
+          child: ResponsiveSwitchTile(
+            tile: SwitchListTile(
+              title: const Text('On'),
+              secondary: const Icon(Icons.settings, size: 96),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 32),
+              value: false,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(
+        tester.getTopLeft(find.byType(Switch)).dy,
+        greaterThan(tester.getBottomLeft(find.text('On')).dy),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('custom title widgets keep the conservative compact fallback', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        width: 320,
+        child: ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            title: Builder(builder: (_) => const Text('On')),
+            value: false,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(
+      tester.getTopLeft(find.byType(Switch)).dy,
+      greaterThan(tester.getBottomLeft(find.text('On')).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [240.0, 320.0]) {
     for (final language in ['en', 'zh']) {
       testWidgets(
@@ -293,7 +527,9 @@ void main() {
           child: ResponsiveSwitchTile(
             tile: SwitchListTile(
               contentPadding: const EdgeInsets.all(16),
-              title: const Text('Leading control'),
+              title: const Text(
+                'Leading control with a complete localized label',
+              ),
               value: false,
               onChanged: (_) {},
             ),
@@ -301,7 +537,9 @@ void main() {
         ),
       );
 
-      final title = tester.getRect(find.text('Leading control'));
+      final title = tester.getRect(
+        find.text('Leading control with a complete localized label'),
+      );
       final control = tester.getRect(find.byType(Switch));
       expect(control.left, closeTo(title.left, 0.01));
       expect(control.top, greaterThan(title.bottom));
@@ -329,7 +567,9 @@ void main() {
           adaptive: true,
           tile: SwitchListTile.adaptive(
             key: const ValueKey('colored-tile'),
-            title: const Text('Selected setting'),
+            title: const Text(
+              'Selected setting with a complete localized label',
+            ),
             value: true,
             selected: true,
             selectedTileColor: Colors.amber,
@@ -359,7 +599,9 @@ void main() {
     expect(tile.selectedColor, Colors.purple);
     expect(tile.selectedTileColor, Colors.amber);
     final titleStyle = tester
-        .renderObject<RenderParagraph>(find.text('Selected setting'))
+        .renderObject<RenderParagraph>(
+          find.text('Selected setting with a complete localized label'),
+        )
         .text
         .style;
     expect(titleStyle?.color, Colors.purple);

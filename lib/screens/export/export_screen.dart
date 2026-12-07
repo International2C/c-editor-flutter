@@ -1,10 +1,11 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
+import 'package:c_editor/plugin_api/c_plugin_host.dart';
+import 'package:c_editor/bundled_plugins/level_test_cplugin/lib/src/level_test_localizations.dart';
 import 'package:c_editor/widgets/app_message.dart';
 import 'package:c_editor/widgets/labeled_progress_bar.dart';
 import 'package:c_editor/widgets/editor_components.dart';
@@ -13,9 +14,10 @@ import 'package:c_editor/data/repository/level_repository.dart';
 import 'package:c_editor/data/repository/world_repository.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 import 'package:c_editor/screens/export/export_engine.dart';
-import 'package:c_editor/screens/export/export_rsb_isolate.dart';
-import 'package:c_editor/plugins/plugin_host_hooks.dart';
+import 'package:c_editor/screens/export/apk_storage_summary.dart';
+import 'package:c_editor/screens/apk_export/apk_level_codec.dart';
 import 'package:c_editor/theme/app_theme.dart';
+import 'package:c_editor/utils/apk_install_service.dart';
 
 enum ExportStep {
   disclaimer,
@@ -27,7 +29,7 @@ enum ExportStep {
   success,
 }
 
-const _exportDisclaimerSkipKey = 'export_disclaimer_skip';
+const _exportDisclaimerSkipKey = 'apk_test_disclaimer_v2_skip';
 
 /// Leaf file name for display, stripping the web `web://` scheme prefix (which
 /// `p.basename` leaves intact) and any directory segments.
@@ -45,20 +47,38 @@ String _exportLeafName(String path) {
 }
 
 class ExportScreen extends StatefulWidget {
-  const ExportScreen({super.key, this.engine});
+  const ExportScreen({
+    super.key,
+    required this.host,
+    this.engine,
+    this.apkInstallService,
+    this.initialStepForTesting,
+  }) : assert(initialStepForTesting == null || engine != null);
+
+  final CPluginHost host;
 
   @visibleForTesting
   final ExportEngine? engine;
+
+  @visibleForTesting
+  final ApkInstallService? apkInstallService;
+
+  /// Seeds an isolated UI state without reading or building an APK in tests.
+  @visibleForTesting
+  final ExportStep? initialStepForTesting;
 
   @override
   State<ExportScreen> createState() => _ExportScreenState();
 }
 
 class _ExportScreenState extends State<ExportScreen> {
+  LevelTestLocalizations get _text =>
+      LevelTestLocalizations(widget.host, context);
+
   String? _selectedArchivePath;
+  String? _selectedArchiveName;
   final Set<String> _selectedLevelPaths = {};
   final Map<String, ({String world, int level})> _levelAssignments = {};
-  bool _noFilesFound = false;
   ExportStep _currentStep = ExportStep.disclaimer;
   bool _doNotShowDisclaimerAgain = false;
 
@@ -76,156 +96,355 @@ class _ExportScreenState extends State<ExportScreen> {
   final List<({String name, String path})> _pathStack = [];
   List<ExportEntry> _currentPathItems = [];
   bool _isScanning = false;
+  bool _isPickingInstalledArchive = false;
 
   late final ExportEngine _engine;
+  late final ApkInstallCoordinator _apkInstaller;
 
   double _exportProgress = 0;
   String _exportStatus = '';
   bool _isExporting = false;
+  bool _isManagingSigning = false;
+  Future<ApkStorageRequirement?>? _storageEstimate;
+  Object? _storageEstimateError;
+
+  bool get _isResultBusy => _isManagingSigning || _apkInstaller.isBusy;
 
   @override
   void initState() {
     super.initState();
     _engine = widget.engine ?? createExportEngine();
+    _apkInstaller = ApkInstallCoordinator(
+      service: widget.apkInstallService ?? const ApkInstallService(),
+      onError: _showApkInstallError,
+      onStateChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
+    _currentStep = widget.initialStepForTesting ?? ExportStep.disclaimer;
     _initRootPath();
   }
 
+  @override
+  void dispose() {
+    _apkInstaller.dispose();
+    _engine.dispose();
+    super.dispose();
+  }
+
+  String _operationError(AppLocalizations l10n, Object error) {
+    if (error is ApkStorageException) {
+      return apkStorageDetails(
+        _text,
+        ApkStorageRequirement(
+          location: error.location,
+          requiredBytes: error.requiredBytes,
+          availableBytes: error.availableBytes,
+        ),
+        failure: true,
+      );
+    }
+    if (error is ApkStorageAccessException) {
+      final message = _text.exportApkStorageAccess(
+        apkStorageLocation(_text, error.location),
+      );
+      final diagnostics = [
+        if (error.reason?.trim().isNotEmpty ?? false) error.reason!.trim(),
+        if (error.osErrorCode != null) 'OS ${error.osErrorCode}',
+      ].join(' · ');
+      return diagnostics.isEmpty
+          ? message
+          : '$message\n\n${_text.exportApkStorageSystemInfo(diagnostics)}';
+    }
+    if (error is! ApkExportException) return _text.exportApkOperationFailed;
+    return switch (error.code) {
+      'unsupportedApk' => _text.exportApkErrorUnsupported,
+      'invalidApk' => _text.exportApkErrorInvalid,
+      'missingLevelSlot' => _text.exportApkErrorMissingSlot(error.detail ?? ''),
+      'storage' => _text.exportApkErrorStorage,
+      'storageAccess' => _text.exportApkStorageAccess(
+        apkStorageLocation(_text, error.detail ?? ''),
+      ),
+      'signing' => _text.exportApkErrorSigning,
+      'invalidSigningBackup' => _text.exportApkErrorSigningBackup,
+      'unsupportedBrowser' => _text.exportApkErrorBrowser,
+      'installedAppsUnavailable' => _text.exportApkInstalledGamesUnavailable,
+      'installedAppUnavailable' => _text.exportApkInstalledGameUnavailable,
+      'installedAppUnreadable' => _text.exportApkInstalledGameUnreadable,
+      'installedAppSplit' => _text.exportApkInstalledGameSplit,
+      _ => _text.exportApkOperationFailed,
+    };
+  }
+
+  Future<void> _showOperationError(
+    AppLocalizations l10n,
+    Object error, {
+    String? fallback,
+  }) async {
+    final storageFailure = error is ApkStorageException;
+    final accessFailure =
+        error is ApkStorageAccessException ||
+        (error is ApkExportException && error.code == 'storageAccess');
+    final message =
+        error is ApkStorageException ||
+            error is ApkStorageAccessException ||
+            error is ApkExportException
+        ? _operationError(l10n, error)
+        : fallback ?? _operationError(l10n, error);
+    if (storageFailure || accessFailure) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          key: const ValueKey('exportApkStorageErrorDialog'),
+          title: Text(
+            storageFailure
+                ? _text.exportApkStorageTitle
+                : _text.exportApkStorageAccessTitle,
+          ),
+          content: SingleChildScrollView(child: SelectableText(message)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.close),
+            ),
+          ],
+        ),
+      );
+      if (mounted && _currentStep == ExportStep.finalCheck) {
+        setState(_refreshStorageEstimate);
+      }
+    } else {
+      AppMessage.show(context, message, icon: Icons.error_outline);
+    }
+  }
+
+  void _refreshStorageEstimate() {
+    _storageEstimateError = null;
+    _storageEstimate = () async {
+      try {
+        return await _engine.estimateStorage(
+          archivePath: _selectedArchivePath ?? '',
+          levelPaths: _selectedLevelPaths.toList(growable: false),
+        );
+      } catch (error) {
+        _storageEstimateError = error;
+        return null;
+      }
+    }();
+  }
+
   Future<void> _initRootPath() async {
-    // Safety net if export is opened before AppBootstrap finished (or in tests).
+    if (!_engine.isPlatformSupported) {
+      setState(() => _initializing = false);
+      return;
+    }
     await WorldRepository.init();
     final prefs = await SharedPreferences.getInstance();
+    // APK testing has a separate consent version: the old RSB preference is
+    // deliberately ignored so existing users see the new signing/save risks.
     final skipDisclaimer = prefs.getBool(_exportDisclaimerSkipKey) ?? false;
     if (!mounted) return;
     setState(() {
       _rootPath = kIsWeb ? 'web://' : prefs.getString('folder_path');
       _doNotShowDisclaimerAgain = skipDisclaimer;
       _skipDisclaimer = skipDisclaimer;
-      if (skipDisclaimer) {
-        // Skip the disclaimer entirely — never paint it.
+      if (skipDisclaimer && widget.initialStepForTesting == null) {
         _currentStep = ExportStep.selectingArchive;
-        _isScanning = true;
       }
       _initializing = false;
+      if (_currentStep == ExportStep.finalCheck) _refreshStorageEstimate();
     });
-    if (skipDisclaimer) {
-      await _performGlobalScan();
-    }
   }
 
   Future<void> _onDisclaimerProceed() async {
     final skipDisclaimer = _doNotShowDisclaimerAgain;
-    setState(() {
-      _skipDisclaimer = skipDisclaimer;
-      _isScanning = true;
-    });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_exportDisclaimerSkipKey, skipDisclaimer);
     if (!mounted) return;
-    await _performGlobalScan();
+    setState(() {
+      _skipDisclaimer = skipDisclaimer;
+      _currentStep = ExportStep.selectingArchive;
+    });
   }
 
-  Future<void> _performGlobalScan() async {
-    if (_rootPath == null || _rootPath!.isEmpty) {
-      setState(() {
-        _noFilesFound = true;
-        _isScanning = false;
-      });
-      return;
-    }
-
+  Future<void> _pickArchive() async {
+    if (_isScanning || _isPickingInstalledArchive) return;
+    final l10n = AppLocalizations.of(context)!;
     setState(() => _isScanning = true);
-
     try {
-      final hasEligibleFile = await _engine.hasEligibleArchive(_rootPath!);
-
-      if (mounted) {
-        if (hasEligibleFile) {
-          setState(() {
-            _currentStep = ExportStep.selectingArchive;
-            _noFilesFound = false;
-          });
-          await _loadDirectory(_rootPath!);
-        } else {
-          setState(() => _noFilesFound = true);
-        }
-      }
+      final selected = await _engine.pickArchive();
+      if (!mounted || selected == null) return;
+      _acceptArchive(selected, l10n);
     } catch (e) {
-      debugPrint("Scan failed: $e");
-      if (mounted) {
-        setState(() => _noFilesFound = true);
-      }
-    } finally {
+      debugPrint('APK selection failed: $e');
       if (mounted) {
         setState(() => _isScanning = false);
-      }
-    }
-
-    if (mounted && _noFilesFound) {
-      await _offerExternalDynamicIfAvailable();
-    }
-  }
-
-  /// When no `.rsb.smf` files exist, let an enabled plugin offer a download.
-  Future<void> _offerExternalDynamicIfAvailable() async {
-    await _runExternalDynamicDownload();
-  }
-
-  bool get _externalDynamicDownloadAvailable =>
-      PluginHostHooks.offerExternalDynamic != null &&
-      _rootPath != null &&
-      _rootPath!.isNotEmpty;
-
-  /// Directory the user is currently browsing (or the library root).
-  String? get _currentLibraryPath {
-    if (_pathStack.isNotEmpty) return _pathStack.last.path;
-    return _rootPath;
-  }
-
-  Future<void> _runExternalDynamicDownload({
-    bool skipInitialPrompt = false,
-  }) async {
-    final hook = PluginHostHooks.offerExternalDynamic;
-    // Import into the folder currently being browsed, matching native behavior.
-    final libraryPath = _currentLibraryPath;
-    if (hook == null || libraryPath == null || libraryPath.isEmpty) return;
-    if (!mounted) return;
-
-    final obtained = await hook(
-      context,
-      libraryPath: libraryPath,
-      skipInitialPrompt: skipInitialPrompt,
-    );
-    if (!obtained || !mounted) return;
-
-    await _refreshAfterExternalDynamicDownload();
-  }
-
-  Future<void> _refreshAfterExternalDynamicDownload() async {
-    final rootPath = _rootPath;
-    if (rootPath == null || rootPath.isEmpty) return;
-    final currentPath = _currentLibraryPath ?? rootPath;
-
-    setState(() => _isScanning = true);
-    try {
-      // Eligibility is library-wide; refresh the folder the user is viewing.
-      final hasEligibleFile = await _engine.hasEligibleArchive(rootPath);
-      if (!mounted) return;
-      if (!hasEligibleFile) return;
-
-      if (_currentStep == ExportStep.disclaimer) {
-        setState(() {
-          _currentStep = ExportStep.selectingArchive;
-          _noFilesFound = false;
-          _pathStack.clear();
-        });
-        await _loadDirectory(rootPath);
-      } else if (_currentStep == ExportStep.selectingArchive) {
-        setState(() => _noFilesFound = false);
-        await _loadDirectory(currentPath);
+        await _showOperationError(l10n, e);
       }
     } finally {
       if (mounted) setState(() => _isScanning = false);
     }
+  }
+
+  Future<void> _pickInstalledArchive() async {
+    if (_isScanning ||
+        _isPickingInstalledArchive ||
+        !_engine.canSelectInstalledGameApk) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _isPickingInstalledArchive = true);
+    try {
+      final packageName = await showDialog<String>(
+        context: context,
+        builder: (_) => _InstalledGameApkPicker(
+          host: widget.host,
+          loadGames: _engine.listInstalledGameApks,
+        ),
+      );
+      if (!mounted || packageName == null) return;
+      setState(() => _isScanning = true);
+      final selected = await _engine.selectInstalledGameApk(packageName);
+      if (!mounted || selected == null) return;
+      _acceptArchive(selected, l10n);
+    } catch (error) {
+      debugPrint('Installed APK selection failed: $error');
+      if (mounted) {
+        await _showOperationError(
+          l10n,
+          error,
+          fallback: _text.exportApkInstalledGameUnreadable,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isScanning = false;
+          _isPickingInstalledArchive = false;
+        });
+      }
+    }
+  }
+
+  void _acceptArchive(ExportEntry selected, AppLocalizations l10n) {
+    if (!selected.name.toLowerCase().endsWith('.apk')) {
+      AppMessage.show(
+        context,
+        _text.exportApkInvalidSelection,
+        icon: Icons.error_outline,
+      );
+      return;
+    }
+    setState(() {
+      _selectedArchivePath = selected.path;
+      _selectedArchiveName = selected.name;
+    });
+    _switchToLevelSelection();
+  }
+
+  Future<void> _runSigningAction({required bool restore}) async {
+    if (_isResultBusy ||
+        _isExporting ||
+        (restore && _currentStep == ExportStep.success)) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    if (!restore) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(_text.exportApkBackupSigning),
+          content: Text(_text.exportApkSigningBackupNotice),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_text.exportApkBackupSigning),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || proceed != true) return;
+    }
+    setState(() => _isManagingSigning = true);
+    try {
+      if (restore) {
+        await _engine.restoreSigningIdentity();
+      } else {
+        await _engine.backupSigningIdentity();
+      }
+    } catch (e) {
+      debugPrint('Signing identity operation failed: $e');
+      if (mounted) {
+        setState(() => _isManagingSigning = false);
+        await _showOperationError(
+          l10n,
+          e,
+          fallback: _text.exportApkSigningOperationFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isManagingSigning = false);
+    }
+  }
+
+  Future<void> _saveResult() async {
+    if (_isResultBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _isManagingSigning = true);
+    try {
+      await _engine.saveResult();
+    } catch (e) {
+      debugPrint('Saving APK failed: $e');
+      if (mounted) {
+        setState(() => _isManagingSigning = false);
+        await _showOperationError(l10n, e, fallback: _text.exportApkSaveFailed);
+      }
+    } finally {
+      if (mounted) setState(() => _isManagingSigning = false);
+    }
+  }
+
+  void _showApkInstallError(String code) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final message = switch (code) {
+      'apkInstallPermissionRequired' ||
+      'apkInstallPermissionDenied' => l10n.workspaceApkInstallPermissionDenied,
+      'apkInstallSettingsUnavailable' =>
+        l10n.workspaceApkInstallSettingsUnavailable,
+      'apkInstallerUnavailable' => l10n.workspaceApkInstallerUnavailable,
+      'apkInstallFileUnavailable' => l10n.workspaceApkInstallFileUnavailable,
+      'apkInstallOutsideWorkspace' => l10n.workspaceApkInstallOutsideWorkspace,
+      'apkInstallInvalidFile' => l10n.workspaceApkInstallInvalidFile,
+      _ => l10n.workspaceApkInstallFailed,
+    };
+    AppMessage.show(context, message, icon: Icons.error_outline);
+  }
+
+  Future<void> _installResult() async {
+    if (_isResultBusy || _isExporting || !_apkInstaller.service.isSupported) {
+      return;
+    }
+    final output = _engine.outputPath;
+    final root = _rootPath;
+    if (output == null || output.isEmpty) {
+      _showApkInstallError('apkInstallFileUnavailable');
+      return;
+    }
+    if (root == null || root.isEmpty || root.startsWith('web://')) {
+      _showApkInstallError('apkInstallOutsideWorkspace');
+      return;
+    }
+    await _apkInstaller.install(
+      path: output,
+      workspaceRoot: root,
+      chooseInstaller: false,
+      chooserTitle: AppLocalizations.of(context)!.workspaceApkChooseInstaller,
+    );
   }
 
   Future<void> _loadDirectory(String path) async {
@@ -254,10 +473,10 @@ class _ExportScreenState extends State<ExportScreen> {
   /// label instead of the raw scheme.
   String _dirDisplayName(String path, AppLocalizations l10n) {
     if (path == _rootPath && path.startsWith('web://')) {
-      return l10n.rootFolder;
+      return _text.rootFolder;
     }
     final base = _exportLeafName(path);
-    return base.isEmpty ? l10n.rootFolder : base;
+    return base.isEmpty ? _text.rootFolder : base;
   }
 
   void _navigateBack() {
@@ -287,130 +506,27 @@ class _ExportScreenState extends State<ExportScreen> {
     }
   }
 
-  Future<void> _showBackupRecommendation() async {
-    final l10n = AppLocalizations.of(context)!;
-
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(l10n.backupRecommendationTitle),
-          content: Text(l10n.backupRecommendationBody),
-          actions: <Widget>[
-            TextButton(
-              child: Text(l10n.proceedWithoutBackup),
-              onPressed: () {
-                Navigator.of(context).pop();
-                _switchToLevelSelection();
-              },
-            ),
-            FilledButton(
-              child: Text(l10n.backupAndProceed),
-              onPressed: () async {
-                final nav = Navigator.of(context);
-                await _createBackup();
-                nav.pop();
-                _switchToLevelSelection();
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   void _switchToLevelSelection() {
+    final root = _rootPath;
+    if (root == null || root.isEmpty) {
+      AppMessage.show(
+        context,
+        _text.exportApkLibraryRequired,
+        icon: Icons.error_outline,
+      );
+      return;
+    }
     setState(() {
       _currentStep = ExportStep.selectingLevels;
       _pathStack.clear();
     });
-    _loadDirectory(_rootPath!);
-  }
-
-  Future<void> _createBackup() async {
-    if (_selectedArchivePath == null) return;
-
-    final l10n = AppLocalizations.of(context)!;
-    final directory = _engine.parentDirectory(_selectedArchivePath!);
-    // Never use p.basename on web:// paths — on Flutter web (url path style)
-    // it returns the whole "web://…" string, which then creates a "web:" folder.
-    final fileName = _exportLeafName(_selectedArchivePath!);
-
-    String baseName;
-    String extension;
-    const rsbExt = '.rsb.smf';
-    if (fileName.toLowerCase().endsWith(rsbExt)) {
-      baseName = fileName.substring(0, fileName.length - rsbExt.length);
-      extension = rsbExt;
-    } else {
-      final dot = fileName.lastIndexOf('.');
-      if (dot > 0) {
-        baseName = fileName.substring(0, dot);
-        extension = fileName.substring(dot);
-      } else {
-        baseName = fileName;
-        extension = '';
-      }
-    }
-
-    final suggestedBase = "$baseName${l10n.backupSuffix}";
-    final backupName = await LevelRepository.getFirstAvailableIndexedName(
-      directory,
-      suggestedBase,
-      extension,
-    );
-
-    // Show progress dialog
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.backupProgressTitle),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [LabeledProgressBar(value: null), SizedBox(height: 16)],
-        ),
-      ),
-    );
-
-    try {
-      final ok = await LevelRepository.copyLevelToTarget(
-        _selectedArchivePath!,
-        directory,
-        backupName,
-      );
-      if (!ok) {
-        throw Exception('Backup copy failed');
-      }
-      if (mounted) {
-        Navigator.of(context).pop(); // Close progress dialog
-
-        // Auto-refresh the list so the new backup file appears immediately
-        await _loadDirectory(_pathStack.last.path);
-
-        if (mounted) {
-          AppMessage.show(context, l10n.success, icon: Icons.check_circle);
-        }
-      }
-    } catch (e) {
-      debugPrint("Backup failed: $e");
-      if (mounted) {
-        Navigator.of(context).pop(); // Close progress dialog
-        AppMessage.show(
-          context,
-          "${l10n.error}: $e",
-          icon: Icons.error_outline,
-        );
-      }
-    }
+    _loadDirectory(root);
   }
 
   Future<void> _validateAndFinishExport() async {
-    final l10n = AppLocalizations.of(context)!;
     final total = _selectedLevelPaths.length;
     int current = 0;
+    bool unreadableLevel = false;
 
     // Use a ValueNotifier to update the progress dialog
     final progressNotifier = ValueNotifier<double>(0);
@@ -420,7 +536,7 @@ class _ExportScreenState extends State<ExportScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: Text(l10n.exportPackageProgressTitle),
+        title: Text(_text.exportPackageProgressTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -442,15 +558,20 @@ class _ExportScreenState extends State<ExportScreen> {
         progressNotifier.value = current / total;
 
         final lowerPath = path.toLowerCase();
-        final isJson = lowerPath.endsWith('.json');
+        final isJson =
+            lowerPath.endsWith('.json') || lowerPath.endsWith('.hujson');
         final isRton = lowerPath.endsWith('.rton');
 
         if (!isJson && !isRton) continue;
 
         try {
           final levelFile = await LevelRepository.loadLevelFromPath(path);
+          if (levelFile == null) {
+            unreadableLevel = true;
+            break;
+          }
 
-          if (levelFile != null && mounted) {
+          if (mounted) {
             final issues = LevelValidator.validate(context, levelFile);
             if (issues.isNotEmpty) {
               allIssues[_exportLeafName(path)] = issues;
@@ -458,14 +579,27 @@ class _ExportScreenState extends State<ExportScreen> {
           }
         } catch (e) {
           debugPrint("Validation failed for $path: $e");
+          unreadableLevel = true;
+          break;
         }
       }
     } catch (e) {
       debugPrint("Global validation process failed: $e");
+      unreadableLevel = true;
     } finally {
       if (mounted) {
         Navigator.of(context).pop(); // Close progress dialog
       }
+    }
+
+    if (!mounted) return;
+    if (unreadableLevel) {
+      AppMessage.show(
+        context,
+        _text.exportApkOperationFailed,
+        icon: Icons.error_outline,
+      );
+      return;
     }
 
     if (allIssues.isNotEmpty) {
@@ -528,7 +662,7 @@ class _ExportScreenState extends State<ExportScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16.0),
                   child: Text(
-                    l10n.validationReviewRequest,
+                    _text.validationReviewRequest,
                     style: const TextStyle(fontStyle: FontStyle.italic),
                   ),
                 ),
@@ -620,7 +754,7 @@ class _ExportScreenState extends State<ExportScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 16.0, bottom: 8.0),
                   child: Text(
-                    l10n.validationRecommendation,
+                    _text.validationRecommendation,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 13,
@@ -634,7 +768,7 @@ class _ExportScreenState extends State<ExportScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop('reselect'),
-            child: Text(l10n.reselectFiles),
+            child: Text(_text.reselectFiles),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop('close'),
@@ -656,7 +790,7 @@ class _ExportScreenState extends State<ExportScreen> {
   }
 
   Future<bool> _onWillPop() async {
-    if (_isExporting) return false;
+    if (_isExporting || _isResultBusy || _isScanning) return false;
     if (_currentStep == ExportStep.disclaimer) {
       return true;
     }
@@ -706,9 +840,9 @@ class _ExportScreenState extends State<ExportScreen> {
         setState(() {
           _currentStep = ExportStep.selectingArchive;
           _selectedArchivePath = null;
+          _selectedArchiveName = null;
           _pathStack.clear();
         });
-        _loadDirectory(_rootPath!);
         return false;
       } else if (_skipDisclaimer) {
         // Disclaimer is bypassed — allow the export screen to close.
@@ -724,13 +858,13 @@ class _ExportScreenState extends State<ExportScreen> {
   }
 
   Future<void> _handleClose() async {
-    if (_isExporting) return;
+    if (_isExporting || _isResultBusy || _isScanning) return;
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.cancelExportTitle),
-        content: Text(l10n.cancelExportMessage),
+        title: Text(_text.cancelExportTitle),
+        content: Text(_text.cancelExportMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -753,7 +887,6 @@ class _ExportScreenState extends State<ExportScreen> {
   }
 
   Future<void> _showDisclaimerDialog() {
-    final l10n = AppLocalizations.of(context)!;
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -767,7 +900,7 @@ class _ExportScreenState extends State<ExportScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                l10n.exportDisclaimerTitle,
+                _text.exportDisclaimerTitle,
                 key: const ValueKey('exportDisclaimerDialogTitle'),
                 style: Theme.of(
                   dialogContext,
@@ -780,7 +913,7 @@ class _ExportScreenState extends State<ExportScreen> {
           constraints: const BoxConstraints(maxWidth: 720),
           child: SingleChildScrollView(
             child: Text(
-              l10n.exportDisclaimerBody,
+              _text.exportDisclaimerBody,
               style: Theme.of(
                 dialogContext,
               ).textTheme.bodyMedium?.copyWith(height: 1.6),
@@ -832,7 +965,7 @@ class _ExportScreenState extends State<ExportScreen> {
                       IconButton(
                         key: const ValueKey('exportDisclaimerInfoButton'),
                         visualDensity: VisualDensity.compact,
-                        tooltip: l10n.exportDisclaimerTitle,
+                        tooltip: _text.exportDisclaimerTitle,
                         onPressed: _showDisclaimerDialog,
                         icon: const Icon(Icons.info_outline),
                       ),
@@ -841,27 +974,48 @@ class _ExportScreenState extends State<ExportScreen> {
                 ),
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back),
-                  onPressed: () async {
-                    if (_isExporting) return;
-                    if (_currentStep == ExportStep.disclaimer) {
-                      Navigator.of(context).pop();
-                    } else {
-                      final nav = Navigator.of(context);
-                      final shouldPop = await _onWillPop();
-                      if (shouldPop && mounted) {
-                        nav.pop();
-                      }
-                    }
-                  },
+                  onPressed: _isExporting || _isResultBusy || _isScanning
+                      ? null
+                      : () async {
+                          if (_currentStep == ExportStep.disclaimer) {
+                            Navigator.of(context).pop();
+                          } else {
+                            final nav = Navigator.of(context);
+                            final shouldPop = await _onWillPop();
+                            if (shouldPop && mounted) {
+                              nav.pop();
+                            }
+                          }
+                        },
                 ),
-                actions: (_currentStep == ExportStep.disclaimer || _isExporting)
+                actions: _isExporting || !_engine.isPlatformSupported
                     ? null
                     : [
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: _handleClose,
-                          tooltip: l10n.cancel,
+                        PopupMenuButton<bool>(
+                          key: const ValueKey('exportSigningMenu'),
+                          enabled: !_isResultBusy,
+                          onSelected: (restore) =>
+                              _runSigningAction(restore: restore),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: false,
+                              child: Text(_text.exportApkBackupSigning),
+                            ),
+                            if (_currentStep != ExportStep.success)
+                              PopupMenuItem(
+                                value: true,
+                                child: Text(_text.exportApkRestoreSigning),
+                              ),
+                          ],
                         ),
+                        if (_currentStep != ExportStep.disclaimer)
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: _isResultBusy || _isScanning
+                                ? null
+                                : _handleClose,
+                            tooltip: l10n.cancel,
+                          ),
                       ],
               ),
         body: _initializing
@@ -872,6 +1026,24 @@ class _ExportScreenState extends State<ExportScreen> {
   }
 
   Widget _buildStepContent(AppLocalizations l10n, ThemeData theme) {
+    if (!_engine.isPlatformSupported) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Text(
+              _text.levelTestPackageUnavailable,
+              key: const ValueKey('exportApkUnsupported'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+    if (_currentStep == ExportStep.selectingArchive) {
+      return _buildArchivePicker(l10n, theme);
+    }
     if (_isExporting) {
       return _buildExportProgress(l10n, theme);
     }
@@ -892,12 +1064,12 @@ class _ExportScreenState extends State<ExportScreen> {
     }
 
     if (_currentStep == ExportStep.success) {
-      return _buildSuccessStep(l10n, theme);
+      return _buildSuccessStep(theme);
     }
 
     final String stepTitle = _currentStep == ExportStep.selectingArchive
-        ? l10n.exportSelectFile
-        : l10n.exportSelectLevels;
+        ? _text.exportSelectFile
+        : _text.exportSelectLevels;
 
     return Column(
       children: [
@@ -918,6 +1090,14 @@ class _ExportScreenState extends State<ExportScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (_currentPathItems.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    _text.exportNoFilesFound,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               if (_pathStack.length > 1)
                 _ExportFileItemRow(
                   name: l10n.returnUp,
@@ -934,13 +1114,7 @@ class _ExportScreenState extends State<ExportScreen> {
                 String? extension;
 
                 if (!isDir) {
-                  if (fileName.toLowerCase().endsWith('.rsb.smf')) {
-                    displayName = fileName.substring(
-                      0,
-                      fileName.length - '.rsb.smf'.length,
-                    );
-                    extension = '.rsb.smf';
-                  } else if (fileName.toLowerCase().endsWith('.json')) {
+                  if (fileName.toLowerCase().endsWith('.json')) {
                     displayName = fileName.substring(
                       0,
                       fileName.length - '.json'.length,
@@ -952,12 +1126,6 @@ class _ExportScreenState extends State<ExportScreen> {
                       fileName.length - '.rton'.length,
                     );
                     extension = '.rton';
-                  } else if (fileName.toLowerCase().endsWith('.smf')) {
-                    displayName = fileName.substring(
-                      0,
-                      fileName.length - '.smf'.length,
-                    );
-                    extension = '.smf';
                   }
                 }
 
@@ -997,14 +1165,6 @@ class _ExportScreenState extends State<ExportScreen> {
             ],
           ),
         ),
-        if (_noFilesFound) ...[
-          const SizedBox(height: 16),
-          Text(
-            l10n.exportNoFilesFound,
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-        ],
         if (_isScanning) ...[
           const SizedBox(height: 16),
           const Center(child: CircularProgressIndicator()),
@@ -1021,38 +1181,13 @@ class _ExportScreenState extends State<ExportScreen> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  if (_currentStep == ExportStep.selectingArchive &&
-                      _externalDynamicDownloadAvailable)
-                    TextButton.icon(
-                      key: const ValueKey('exportDownloadPackageButton'),
-                      onPressed: _isScanning
-                          ? null
-                          : () => _runExternalDynamicDownload(
-                              skipInitialPrompt: true,
-                            ),
-                      icon: const Icon(Icons.cloud_download_outlined),
-                      label: Text(l10n.exportDownloadExternalDynamic),
-                    ),
                   TextButton(
                     key: const ValueKey('exportProceedButton'),
-                    onPressed: _isScanning
+                    onPressed: _isScanning || _selectedLevelPaths.isEmpty
                         ? null
-                        : () {
-                            if (_noFilesFound) {
-                              Navigator.of(context).pop();
-                            } else {
-                              if (_currentStep == ExportStep.selectingArchive &&
-                                  _selectedArchivePath != null) {
-                                _showBackupRecommendation();
-                              } else if (_currentStep ==
-                                      ExportStep.selectingLevels &&
-                                  _selectedLevelPaths.isNotEmpty) {
-                                _validateAndFinishExport();
-                              }
-                            }
-                          },
+                        : _validateAndFinishExport,
                     child: Text(
-                      _noFilesFound ? l10n.close : l10n.proceed,
+                      l10n.proceed,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
@@ -1077,6 +1212,57 @@ class _ExportScreenState extends State<ExportScreen> {
     );
   }
 
+  Widget _buildArchivePicker(AppLocalizations l10n, ThemeData theme) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.android, size: 72, color: theme.colorScheme.primary),
+              const SizedBox(height: 24),
+              Text(
+                _text.exportSelectFile,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 16),
+              Text(_text.exportApkPickerBody, textAlign: TextAlign.center),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                key: const ValueKey('exportPickApkButton'),
+                onPressed: _isScanning || _isPickingInstalledArchive
+                    ? null
+                    : _pickArchive,
+                icon: _isScanning
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.folder_open),
+                label: Text(_text.exportApkChooseFile),
+              ),
+              if (_engine.canSelectInstalledGameApk) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const ValueKey('exportPickInstalledGameButton'),
+                  onPressed: _isScanning || _isPickingInstalledArchive
+                      ? null
+                      : _pickInstalledArchive,
+                  icon: const Icon(Icons.apps),
+                  label: Text(_text.exportApkChooseInstalledGame),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildExportProgress(AppLocalizations l10n, ThemeData theme) {
     final green = theme.brightness == Brightness.dark
         ? pvzGreenLight
@@ -1088,7 +1274,7 @@ class _ExportScreenState extends State<ExportScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              l10n.exportPackageProgressTitle,
+              _text.exportPackageProgressTitle,
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -1097,6 +1283,14 @@ class _ExportScreenState extends State<ExportScreen> {
             LabeledProgressBar(value: _exportProgress),
             const SizedBox(height: 16),
             Text(_exportStatus),
+            const SizedBox(height: 12),
+            Text(
+              _text.exportPackageProgressNotice,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 32),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -1120,8 +1314,8 @@ class _ExportScreenState extends State<ExportScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.cancelExportTitle),
-        content: Text(l10n.cancelExportMessage),
+        title: Text(_text.cancelExportTitle),
+        content: Text(_text.cancelExportMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -1155,7 +1349,7 @@ class _ExportScreenState extends State<ExportScreen> {
                   child: Column(
                     children: [
                       Text(
-                        l10n.exportAssignmentProposalTitle,
+                        _text.exportAssignmentProposalTitle,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -1163,7 +1357,7 @@ class _ExportScreenState extends State<ExportScreen> {
                       ),
                       const SizedBox(height: 32),
                       Text(
-                        l10n.exportAssignmentProposalBody,
+                        _text.exportAssignmentProposalBody,
                         textAlign: TextAlign.left,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           height: 1.6,
@@ -1204,7 +1398,7 @@ class _ExportScreenState extends State<ExportScreen> {
                   });
                 },
                 child: Text(
-                  l10n.exportBegin,
+                  _text.exportBegin,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: Colors.green,
                     fontWeight: FontWeight.bold,
@@ -1231,7 +1425,7 @@ class _ExportScreenState extends State<ExportScreen> {
                   child: Column(
                     children: [
                       Text(
-                        l10n.exportAssignmentProposalTitle,
+                        _text.exportAssignmentProposalTitle,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -1241,7 +1435,7 @@ class _ExportScreenState extends State<ExportScreen> {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 720),
                         child: Text(
-                          l10n.exportDifficultyReplacementNotice,
+                          _text.exportDifficultyReplacementNotice,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
@@ -1253,6 +1447,7 @@ class _ExportScreenState extends State<ExportScreen> {
                       ..._selectedLevelPaths.map((path) {
                         final assignment = _levelAssignments[path];
                         return _WorldDistributionRow(
+                          host: widget.host,
                           fileName: _exportLeafName(path),
                           assignment: assignment,
                           onCheckDuplicate: (newAssignment) {
@@ -1287,7 +1482,7 @@ class _ExportScreenState extends State<ExportScreen> {
               child: FilledButton(
                 onPressed: _finishAssignments,
                 child: Text(
-                  l10n.exportFinish,
+                  _text.exportFinish,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -1304,7 +1499,7 @@ class _ExportScreenState extends State<ExportScreen> {
 
     // 1. Check if all levels have assignments
     if (_levelAssignments.length < _selectedLevelPaths.length) {
-      AppMessage.show(context, l10n.exportAssignmentIncomplete);
+      AppMessage.show(context, _text.exportAssignmentIncomplete);
       return;
     }
 
@@ -1312,14 +1507,14 @@ class _ExportScreenState extends State<ExportScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.exportConfirmationTitle),
+        title: Text(_text.exportConfirmationTitle),
         content: SizedBox(
           width: 500,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.exportConfirmationBody),
+              Text(_text.exportConfirmationBody),
               const SizedBox(height: 16),
               Flexible(
                 child: SingleChildScrollView(
@@ -1330,7 +1525,7 @@ class _ExportScreenState extends State<ExportScreen> {
                         assignment.world,
                       );
                       final destination =
-                          '→ ${worldInfo?.nameGetter(l10n) ?? assignment.world} ${l10n.exportLevelShort(assignment.level)}';
+                          '→ ${worldInfo?.nameGetter(l10n) ?? assignment.world} ${_text.exportLevelShort(assignment.level)}';
                       Widget buildWorldIcon() => ClipOval(
                         child: AssetImageWidget(
                           assetPath: worldInfo!.getIconPath(),
@@ -1423,7 +1618,7 @@ class _ExportScreenState extends State<ExportScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.exportProceed),
+            child: Text(_text.exportProceed),
           ),
         ],
       ),
@@ -1432,6 +1627,7 @@ class _ExportScreenState extends State<ExportScreen> {
     if (confirmed == true && mounted) {
       setState(() {
         _currentStep = ExportStep.finalCheck;
+        _refreshStorageEstimate();
       });
     }
   }
@@ -1439,7 +1635,7 @@ class _ExportScreenState extends State<ExportScreen> {
   /// The archive path shown to the user: relative to the library root and with
   /// the web `web://` scheme stripped. Falls back to the leaf file name.
   String _relativeArchiveDisplayPath() {
-    final full = _selectedArchivePath;
+    final full = _selectedArchiveName ?? _selectedArchivePath;
     if (full == null || full.isEmpty) return '';
     var rel = full;
     final root = _rootPath;
@@ -1456,7 +1652,7 @@ class _ExportScreenState extends State<ExportScreen> {
 
   Widget _buildFinalCheck(AppLocalizations l10n, ThemeData theme) {
     final String archiveName = _selectedArchivePath != null
-        ? _exportLeafName(_selectedArchivePath!)
+        ? (_selectedArchiveName ?? _exportLeafName(_selectedArchivePath!))
         : '';
     final String relativeArchivePath = _relativeArchiveDisplayPath();
 
@@ -1468,14 +1664,14 @@ class _ExportScreenState extends State<ExportScreen> {
           child: Column(
             children: [
               Text(
-                l10n.exportFinalCheckTitle,
+                _text.exportFinalCheckTitle,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 16),
               Text(
-                l10n.exportFinalCheckBody,
+                _text.exportFinalCheckBody,
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
@@ -1498,7 +1694,7 @@ class _ExportScreenState extends State<ExportScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              l10n.exportTargetArchive(archiveName),
+                              _text.exportTargetArchive(archiveName),
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -1521,15 +1717,17 @@ class _ExportScreenState extends State<ExportScreen> {
               const SizedBox(height: 24),
               Expanded(
                 child: ListView.builder(
-                  itemCount: _selectedLevelPaths.length,
+                  itemCount: _selectedLevelPaths.length + 1,
                   itemBuilder: (context, index) {
-                    final path = _selectedLevelPaths.elementAt(index);
+                    if (index == 0) return _buildStorageEstimate(l10n);
+                    final levelIndex = index - 1;
+                    final path = _selectedLevelPaths.elementAt(levelIndex);
                     final assignment = _levelAssignments[path]!;
                     final worldInfo = WorldRepository.findByCodename(
                       assignment.world,
                     );
                     final exportedName =
-                        '${assignment.world}${assignment.level}.json';
+                        '${assignment.world}${assignment.level}.rton';
 
                     final worldIcon = worldInfo != null
                         ? ClipOval(
@@ -1561,13 +1759,13 @@ class _ExportScreenState extends State<ExportScreen> {
                       ],
                     );
                     final assignmentLabel = Text(
-                      '${worldInfo?.nameGetter(l10n) ?? assignment.world} ${l10n.exportLevelShort(assignment.level)}',
+                      '${worldInfo?.nameGetter(l10n) ?? assignment.world} ${_text.exportLevelShort(assignment.level)}',
                       style: theme.textTheme.bodySmall,
                       softWrap: true,
                     );
 
                     return Card(
-                      key: ValueKey('exportFinalCheckLevelCard-$index'),
+                      key: ValueKey('exportFinalCheckLevelCard-$levelIndex'),
                       margin: const EdgeInsets.only(bottom: 8),
                       child: compact
                           ? Padding(
@@ -1618,7 +1816,7 @@ class _ExportScreenState extends State<ExportScreen> {
                             ),
                           )
                         : const Icon(Icons.file_upload),
-                    label: Text(l10n.exportStart),
+                    label: Text(_text.exportStart),
                   ),
                 ),
               ),
@@ -1629,44 +1827,126 @@ class _ExportScreenState extends State<ExportScreen> {
     );
   }
 
-  Widget _buildSuccessStep(AppLocalizations l10n, ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.check_circle_outline,
-              color: Colors.green,
-              size: 80,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              l10n.exportSuccessTitle,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+  Widget _buildStorageEstimate(AppLocalizations l10n) {
+    return FutureBuilder<ApkStorageRequirement?>(
+      future: _storageEstimate,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(_text.exportApkStorageEstimateLoading),
+          );
+        }
+        if (snapshot.hasData) {
+          return ApkStorageSummary(
+            host: widget.host,
+            space: snapshot.data!,
+            onRefresh: () => setState(_refreshStorageEstimate),
+          );
+        }
+        final error = _storageEstimateError;
+        final message =
+            error != null &&
+                (error is ApkStorageAccessException ||
+                    error is ApkStorageException)
+            ? _operationError(l10n, error)
+            : _text.exportApkStorageEstimateUnavailable;
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(message, key: const ValueKey('exportApkStorageUnknown')),
+              TextButton.icon(
+                onPressed: () => setState(_refreshStorageEstimate),
+                icon: const Icon(Icons.refresh),
+                label: Text(_text.exportApkStorageRecheck),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.exportSuccessMessage(_relativeArchiveDisplayPath()),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 48),
-            SizedBox(
-              width: 200,
-              child: FilledButton(
-                onPressed: () {
-                  if (mounted) {
-                    Navigator.of(context).pop();
-                  }
-                },
-                child: Text(l10n.close),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSuccessStep(ThemeData theme) {
+    final output = _engine.outputPath ?? '';
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.check_circle_outline,
+                color: Colors.green,
+                size: 80,
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+              Text(
+                _text.exportSuccessTitle,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _text.exportSuccessMessage(output),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+              if (kIsWeb) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _text.exportApkWebDownloadNotice,
+                  key: const ValueKey('exportWebDownloadNotice'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  if (_apkInstaller.service.isSupported)
+                    FilledButton.icon(
+                      key: const ValueKey('exportInstallApkButton'),
+                      onPressed: _isResultBusy ? null : _installResult,
+                      icon: const Icon(Icons.install_mobile),
+                      label: Text(_text.exportApkInstallResult),
+                    )
+                  else if (kIsWeb)
+                    FilledButton.icon(
+                      key: const ValueKey('exportSaveApkButton'),
+                      onPressed: _isResultBusy ? null : _saveResult,
+                      icon: const Icon(Icons.download),
+                      label: Text(_text.exportApkSaveResult),
+                    ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('exportBackupSigningButton'),
+                    onPressed: _isResultBusy
+                        ? null
+                        : () => _runSigningAction(restore: false),
+                    icon: const Icon(Icons.key),
+                    label: Text(_text.exportApkBackupSigning),
+                  ),
+                  TextButton(
+                    key: const ValueKey('exportExitScreenButton'),
+                    onPressed: _isResultBusy
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: Text(_text.exportExitScreen),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1674,20 +1954,30 @@ class _ExportScreenState extends State<ExportScreen> {
 
   String _phaseStatus(AppLocalizations l10n, ExportPhase phase) {
     switch (phase) {
+      case ExportPhase.inspectingApk:
+        return _text.exportApkStatusInspecting;
+      case ExportPhase.preparingSigning:
+        return _text.exportApkStatusPreparingSigning;
+      case ExportPhase.writingApk:
+        return _text.exportApkStatusWriting;
+      case ExportPhase.signing:
+        return _text.exportApkStatusSigning;
+      case ExportPhase.verifyingApk:
+        return _text.exportApkStatusVerifying;
       case ExportPhase.creatingRton:
-        return l10n.exportStatusCreatingRton;
+        return _text.exportStatusCreatingRton;
       case ExportPhase.unpackingRsb:
-        return l10n.exportStatusUnpackingRsb;
+        return _text.exportStatusUnpackingRsb;
       case ExportPhase.unpackingRsg:
-        return l10n.exportStatusUnpackingRsg;
+        return _text.exportStatusUnpackingRsg;
       case ExportPhase.injecting:
-        return l10n.exportStatusInjecting;
+        return _text.exportStatusInjecting;
       case ExportPhase.repackingRsg:
-        return l10n.exportStatusRepackingRsg;
+        return _text.exportStatusRepackingRsg;
       case ExportPhase.repackingRsb:
-        return l10n.exportStatusRepackingRsb;
+        return _text.exportStatusRepackingRsb;
       case ExportPhase.finalizing:
-        return l10n.exportStatusFinalizing;
+        return _text.exportStatusFinalizing;
     }
   }
 
@@ -1703,7 +1993,7 @@ class _ExportScreenState extends State<ExportScreen> {
     setState(() {
       _isExporting = true;
       _exportProgress = 0;
-      _exportStatus = l10n.exportPackageProgressTitle;
+      _exportStatus = _text.exportPackageProgressTitle;
     });
 
     final String archivePath = _selectedArchivePath!;
@@ -1714,7 +2004,7 @@ class _ExportScreenState extends State<ExportScreen> {
       // responsive and the Cancel button keeps working.
       setState(() {
         _exportProgress = 0.02;
-        _exportStatus = l10n.exportStatusCreatingRton;
+        _exportStatus = _text.exportStatusCreatingRton;
       });
 
       final Map<String, Uint8List> rtonLevels = {};
@@ -1729,13 +2019,15 @@ class _ExportScreenState extends State<ExportScreen> {
         final assignment = entry.value;
         final exportedName = '${assignment.world}${assignment.level}.rton';
 
-        final levelFile = await LevelRepository.loadLevelFromPath(srcPath);
-        if (levelFile == null) {
+        final levelBytes = await LevelRepository.readLibraryFileBytes(srcPath);
+        if (levelBytes == null) {
           throw Exception("Failed to load level: $srcPath");
         }
 
-        final levelJson = jsonEncode(levelFile.toJson());
-        final rtonBytes = await compute(exportIsolateEncodeRton, levelJson);
+        final rtonBytes = await compute(encodeApkTestLevel, (
+          srcPath,
+          levelBytes,
+        ));
         rtonLevels[exportedName] = rtonBytes;
 
         encodedCount++;
@@ -1743,19 +2035,20 @@ class _ExportScreenState extends State<ExportScreen> {
           setState(() {
             _exportProgress =
                 0.02 + 0.13 * encodedCount / math.max(1, assignmentCount);
-            _exportStatus = l10n.exportStatusCreatingRton;
+            _exportStatus = _text.exportStatusCreatingRton;
           });
         }
       }
 
-      // 2. Run the platform-specific unpack -> inject -> repack pipeline.
+      if (_engine.isCancelledByUser) throw const ExportCancelledException();
+      // 2. Build and sign a separate APK through the platform backend.
       await _engine.performExport(
         archivePath: archivePath,
         rtonLevels: rtonLevels,
         onProgress: (progress, phase) {
           if (!mounted) return;
           setState(() {
-            _exportProgress = progress;
+            _exportProgress = 0.15 + 0.85 * progress;
             _exportStatus = _phaseStatus(l10n, phase);
           });
         },
@@ -1773,10 +2066,11 @@ class _ExportScreenState extends State<ExportScreen> {
         setState(() {
           _isExporting = false;
           _currentStep = ExportStep.finalCheck;
+          _refreshStorageEstimate();
         });
         AppMessage.show(
           context,
-          l10n.exportCancelled,
+          _text.exportCancelled,
           icon: Icons.info_outline,
         );
       }
@@ -1786,11 +2080,8 @@ class _ExportScreenState extends State<ExportScreen> {
         setState(() {
           _isExporting = false;
         });
-        AppMessage.show(
-          context,
-          "${l10n.error}: $e",
-          icon: Icons.error_outline,
-        );
+        _refreshStorageEstimate();
+        await _showOperationError(l10n, e);
       }
     }
   }
@@ -1799,7 +2090,7 @@ class _ExportScreenState extends State<ExportScreen> {
     final content = Column(
       children: [
         Text(
-          l10n.exportDisclaimerTitle,
+          _text.exportDisclaimerTitle,
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
@@ -1807,24 +2098,13 @@ class _ExportScreenState extends State<ExportScreen> {
         ),
         const SizedBox(height: 32),
         Text(
-          l10n.exportDisclaimerBody,
+          _text.exportDisclaimerBody,
           textAlign: TextAlign.left,
           style: theme.textTheme.bodyMedium?.copyWith(
             height: 1.6,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
           ),
         ),
-        if (_noFilesFound) ...[
-          const SizedBox(height: 32),
-          Text(
-            l10n.exportNoFilesFound,
-            style: const TextStyle(
-              color: Colors.red,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
         const SizedBox(height: 24),
         Align(
           alignment: Alignment.centerLeft,
@@ -1837,63 +2117,23 @@ class _ExportScreenState extends State<ExportScreen> {
                 : (value) {
                     setState(() => _doNotShowDisclaimerAgain = value ?? false);
                   },
-            title: Text(l10n.exportDisclaimerDoNotShowAgain),
+            title: Text(_text.exportDisclaimerDoNotShowAgain),
           ),
         ),
       ],
     );
 
-    final proceedButton = _noFilesFound && _externalDynamicDownloadAvailable
-        ? Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              TextButton.icon(
-                onPressed: _isScanning
-                    ? null
-                    : () =>
-                          _runExternalDynamicDownload(skipInitialPrompt: true),
-                icon: const Icon(Icons.cloud_download_outlined),
-                label: Text(l10n.exportDownloadExternalDynamic),
-              ),
-              TextButton(
-                onPressed: _isScanning
-                    ? null
-                    : () => Navigator.of(context).pop(),
-                child: Text(
-                  l10n.close,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          )
-        : TextButton(
-            onPressed: _isScanning
-                ? null
-                : (_noFilesFound
-                      ? () => Navigator.of(context).pop()
-                      : _onDisclaimerProceed),
-            child: _isScanning
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    _noFilesFound ? l10n.close : l10n.proceed,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: _noFilesFound
-                          ? theme.colorScheme.onSurfaceVariant
-                          : Colors.green,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-          );
+    final proceedButton = TextButton(
+      key: const ValueKey('exportDisclaimerProceedButton'),
+      onPressed: _onDisclaimerProceed,
+      child: Text(
+        l10n.proceed,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: Colors.green,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1942,14 +2182,153 @@ class _ExportScreenState extends State<ExportScreen> {
   }
 }
 
+class _InstalledGameApkPicker extends StatefulWidget {
+  const _InstalledGameApkPicker({required this.host, required this.loadGames});
+
+  final CPluginHost host;
+  final Future<List<InstalledGameApk>> Function() loadGames;
+
+  @override
+  State<_InstalledGameApkPicker> createState() =>
+      _InstalledGameApkPickerState();
+}
+
+class _InstalledGameApkPickerState extends State<_InstalledGameApkPicker> {
+  LevelTestLocalizations get _text =>
+      LevelTestLocalizations(widget.host, context);
+
+  List<InstalledGameApk> _games = const [];
+  bool _loading = true;
+  bool _loadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
+    try {
+      final games = await widget.loadGames();
+      if (!mounted) return;
+      setState(() => _games = games);
+    } catch (error) {
+      debugPrint('Installed game list failed: $error');
+      if (!mounted) return;
+      setState(() => _loadFailed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Widget _buildGames(AppLocalizations l10n) {
+    if (_loading) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(
+              _text.exportApkInstalledGamesLoading,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
+    if (_loadFailed || _games.isEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          child: Text(
+            _loadFailed
+                ? _text.exportApkInstalledGamesUnavailable
+                : _text.exportApkInstalledGamesEmpty,
+            key: const ValueKey('exportInstalledGamesStatus'),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    return ListView.separated(
+      itemCount: _games.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final game = _games[index];
+        final version = game.versionName.isEmpty
+            ? '${game.versionCode}'
+            : game.versionName;
+        return ListTile(
+          key: ValueKey('exportInstalledGame:${game.packageName}'),
+          enabled: !game.isSplit,
+          leading: const Icon(Icons.android),
+          title: Text(game.label),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_text.exportApkInstalledGameVersion(version)),
+              Text(game.packageName),
+              if (game.isSplit) Text(_text.exportApkInstalledGameSplit),
+            ],
+          ),
+          trailing: game.isSplit ? null : const Icon(Icons.chevron_right),
+          onTap: game.isSplit
+              ? null
+              : () => Navigator.of(context).pop(game.packageName),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      key: const ValueKey('exportInstalledGamesDialog'),
+      title: Text(_text.exportApkInstalledGamesTitle),
+      content: SizedBox(
+        width: 560,
+        height: math.min(MediaQuery.sizeOf(context).height * 0.55, 440.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(_text.exportApkInstalledGamesNotice),
+            const SizedBox(height: 16),
+            Expanded(child: _buildGames(l10n)),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton.icon(
+          key: const ValueKey('exportInstalledGamesRefreshButton'),
+          onPressed: _loading ? null : _refresh,
+          icon: const Icon(Icons.refresh),
+          label: Text(l10n.refresh),
+        ),
+        TextButton(
+          key: const ValueKey('exportInstalledGamesCancelButton'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+      ],
+    );
+  }
+}
+
 class _WorldDistributionRow extends StatefulWidget {
   const _WorldDistributionRow({
+    required this.host,
     required this.fileName,
     required this.assignment,
     required this.onChanged,
     required this.onCheckDuplicate,
   });
 
+  final CPluginHost host;
   final String fileName;
   final ({String world, int level})? assignment;
   final ValueChanged<({String world, int level})?> onChanged;
@@ -1960,6 +2339,9 @@ class _WorldDistributionRow extends StatefulWidget {
 }
 
 class _WorldDistributionRowState extends State<_WorldDistributionRow> {
+  LevelTestLocalizations get _text =>
+      LevelTestLocalizations(widget.host, context);
+
   late TextEditingController _levelController;
 
   @override
@@ -2033,7 +2415,7 @@ class _WorldDistributionRowState extends State<_WorldDistributionRow> {
               if (widget.onCheckDuplicate(newAssignment)) {
                 AppMessage.show(
                   context,
-                  l10n.exportDuplicateAssignment(
+                  _text.exportDuplicateAssignment(
                     WorldRepository.findByCodename(val)?.nameGetter(l10n) ??
                         val,
                     newAssignment.level,
@@ -2046,7 +2428,7 @@ class _WorldDistributionRowState extends State<_WorldDistributionRow> {
           },
         );
     final worldDecoration = editorInputDecoration(context).copyWith(
-      labelText: l10n.exportWorld,
+      labelText: _text.exportWorld,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     );
     final narrowWorldDecoration = editorInputDecoration(context).copyWith(
@@ -2065,7 +2447,7 @@ class _WorldDistributionRowState extends State<_WorldDistributionRow> {
       if (widget.onCheckDuplicate(newAssignment)) {
         AppMessage.show(
           context,
-          l10n.exportDuplicateAssignment(
+          _text.exportDuplicateAssignment(
             currentWorld.nameGetter(l10n),
             clamped,
           ),
@@ -2087,7 +2469,7 @@ class _WorldDistributionRowState extends State<_WorldDistributionRow> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     );
     final levelField = EditorResponsiveInputField(
-      label: l10n.exportLevelNumber,
+      label: _text.exportLevelNumber,
       decoration: levelDecoration,
       builder: (context, decoration) => buildLevelTextField(decoration),
     );
@@ -2114,7 +2496,7 @@ class _WorldDistributionRowState extends State<_WorldDistributionRow> {
                   if (widget.onCheckDuplicate(newAssignment)) {
                     AppMessage.show(
                       context,
-                      l10n.exportDuplicateAssignment(
+                      _text.exportDuplicateAssignment(
                         currentWorld.nameGetter(l10n),
                         newAssignment.level,
                       ),
@@ -2142,7 +2524,7 @@ class _WorldDistributionRowState extends State<_WorldDistributionRow> {
                   if (widget.onCheckDuplicate(newAssignment)) {
                     AppMessage.show(
                       context,
-                      l10n.exportDuplicateAssignment(
+                      _text.exportDuplicateAssignment(
                         currentWorld.nameGetter(l10n),
                         newAssignment.level,
                       ),
@@ -2183,7 +2565,7 @@ class _WorldDistributionRowState extends State<_WorldDistributionRow> {
                       Center(child: worldIcon),
                       const SizedBox(height: 12),
                       Text(
-                        l10n.exportWorld,
+                        _text.exportWorld,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -2195,7 +2577,7 @@ class _WorldDistributionRowState extends State<_WorldDistributionRow> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        l10n.exportLevelNumber,
+                        _text.exportLevelNumber,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

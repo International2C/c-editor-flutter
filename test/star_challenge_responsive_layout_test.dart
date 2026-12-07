@@ -2,16 +2,19 @@ import 'dart:convert';
 
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/repository/challenge_repository.dart';
+import 'package:c_editor/data/repository/plant_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/editor/modules/challenge_editors.dart';
 import 'package:c_editor/screens/editor/modules/star_challenge_screen.dart';
+import 'package:c_editor/screens/select/plant_selection_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-Widget _localizedApp(Widget home) {
+Widget _localizedApp(Widget home, {Locale locale = const Locale('en')}) {
   return MaterialApp(
-    locale: const Locale('en'),
+    locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: home,
@@ -30,7 +33,10 @@ PvzObject _killChallenge() => PvzObject(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(ResourceNames.ensureLoaded);
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Future.wait([ResourceNames.ensureLoaded(), PlantRepository().init()]);
+  });
 
   test('every challenge type receives an unseparated numeric alias suffix', () {
     for (final challenge in ChallengeRepository.allChallenges) {
@@ -415,6 +421,90 @@ void main() {
         isTrue,
       );
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'adds and edits initial plant protection through star challenges',
+    (tester) async {
+      const locale = Locale('zh');
+      const title = '保卫初始植物挑战';
+      const description = '保护场上被绿色盾牌地砖标记的植物不被摧毁';
+      final l10n = lookupAppLocalizations(locale);
+      final module = PvzObject(
+        aliases: const ['ChallengeModule'],
+        objClass: 'StarChallengeModuleProperties',
+        objData: StarChallengeModuleData().toJson(),
+      );
+      final level = PvzLevelFile(objects: [module]);
+
+      await tester.pumpWidget(
+        _localizedApp(
+          StarChallengeModuleScreen(
+            rtid: 'RTID(ChallengeModule@CurrentLevel)',
+            levelFile: level,
+            onChanged: () {},
+            onBack: () {},
+          ),
+          locale: locale,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(l10n.addChallenge));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), title);
+      await tester.pumpAndSettle();
+      expect(find.text(description), findsOneWidget);
+      await tester.tap(find.text(description));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, l10n.add));
+      await tester.pumpAndSettle();
+
+      final challenge = level.objects.singleWhere(
+        (object) => object.objClass == 'StarChallengeProtectPlantProps',
+      );
+      expect(challenge.objData, {'Plants': []});
+      expect(
+        StarChallengeModuleData.fromJson(module.objData).challenges.single,
+        ['RTID(${challenge.aliases!.single}@CurrentLevel)'],
+      );
+
+      await tester.tap(find.byTooltip(l10n.tooltipEdit));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      expect(
+        find.descendant(of: dialog, matching: find.text(title)),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.mustProtectCountAll), findsNothing);
+      expect(
+        find.text(l10n.protectedPlantChallengeLevelsFollowGlobal),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('protectPlantGrid')), findsOneWidget);
+      await tester.tap(
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('protectPlantCell-4-2')),
+              matching: find.byType(GestureDetector),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      tester
+          .widget<PlantSelectionScreen>(find.byType(PlantSelectionScreen))
+          .onPlantSelected('magnetshroom');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.save));
+      await tester.pumpAndSettle();
+      expect(challenge.objData, {
+        'Plants': [
+          {'PlantType': 'magnetshroom', 'GridX': 4, 'GridY': 2},
+        ],
+      });
     },
   );
 

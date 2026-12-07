@@ -1,0 +1,151 @@
+import 'dart:js_interop';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:web/web.dart' as web;
+
+import 'apk_io.dart';
+
+const apkPrivateDirectory = 'c_editor_apk_testing';
+const apkJobsDirectory = 'jobs';
+const apkIdentityFile = 'identity.json';
+const maxApkSigningBackupBytes = 64 * 1024;
+const _ioChunk = 1024 * 1024;
+
+Future<web.FileSystemDirectoryHandle> apkPrivateRoot(
+  web.StorageManager storage,
+) async {
+  final root = await storage.getDirectory().toDart;
+  return root
+      .getDirectoryHandle(
+        apkPrivateDirectory,
+        web.FileSystemGetDirectoryOptions(create: true),
+      )
+      .toDart;
+}
+
+Future<web.FileSystemDirectoryHandle> apkJobsRoot(
+  web.StorageManager storage,
+) async {
+  final root = await apkPrivateRoot(storage);
+  return root
+      .getDirectoryHandle(
+        apkJobsDirectory,
+        web.FileSystemGetDirectoryOptions(create: true),
+      )
+      .toDart;
+}
+
+/// Deletes only the caller's randomly named job, never identities or the level
+/// library. Terminating a worker releases its OPFS locks asynchronously; retry
+/// briefly so cancellation does not strand a partial 2 GB output.
+Future<void> removeApkWebJob(web.StorageManager storage, String jobId) async {
+  if (!RegExp(r'^job_[a-zA-Z0-9_]+$').hasMatch(jobId)) return;
+  for (var attempt = 0; attempt < 8; attempt++) {
+    try {
+      final root = await apkJobsRoot(storage);
+      await root
+          .removeEntry(jobId, web.FileSystemRemoveOptions(recursive: true))
+          .toDart;
+      return;
+    } catch (_) {
+      if (attempt == 7) return;
+      await Future<void>.delayed(Duration(milliseconds: 50 * (attempt + 1)));
+    }
+  }
+}
+
+/// Blob slices provide bounded random-access reads even for multi-gigabyte
+/// APKs. The only full buffers are individual ZIP entries bounded by the core.
+class ApkBlobReader implements ApkReader {
+  ApkBlobReader(this.blob);
+  final web.Blob blob;
+
+  @override
+  Future<int> length() async => blob.size;
+
+  @override
+  Future<Uint8List> read(int offset, int count) async {
+    if (offset < 0 || count < 0 || offset > blob.size) {
+      throw const FormatException('Invalid APK read range');
+    }
+    final length = math.min(count, blob.size - offset);
+    final result = Uint8List(length);
+    for (var done = 0; done < length;) {
+      final size = math.min(_ioChunk, length - done);
+      final slice = blob.slice(offset + done, offset + done + size);
+      final buffer = await slice.arrayBuffer().toDart;
+      final bytes = buffer.toDart.asUint8List();
+      if (bytes.length != size) {
+        throw const FormatException('Truncated APK slice');
+      }
+      result.setRange(done, done + size, bytes);
+      done += size;
+    }
+    return result;
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
+/// Available only in dedicated workers. Each write/read uses a typed-array
+/// view, and the persistent file is never materialized as a single APK buffer.
+class ApkOpfsFile implements ApkFile {
+  ApkOpfsFile(this.handle);
+  final web.FileSystemSyncAccessHandle handle;
+  bool _closed = false;
+
+  @override
+  Future<int> length() async => handle.getSize();
+
+  @override
+  Future<Uint8List> read(int offset, int count) async {
+    if (offset < 0 || count < 0) {
+      throw const FormatException('Invalid APK read range');
+    }
+    final available = math.max(0, handle.getSize() - offset);
+    final result = Uint8List(math.min(count, available));
+    var done = 0;
+    while (done < result.length) {
+      final end = math.min(done + _ioChunk, result.length);
+      final view = Uint8List.sublistView(result, done, end);
+      final n = handle.read(
+        view.toJS,
+        web.FileSystemReadWriteOptions(at: offset + done),
+      );
+      if (n <= 0) throw const FormatException('Truncated OPFS APK');
+      done += n;
+    }
+    return result;
+  }
+
+  @override
+  Future<void> write(int offset, Uint8List bytes) async {
+    if (offset < 0) throw const FormatException('Invalid APK write range');
+    var done = 0;
+    while (done < bytes.length) {
+      final end = math.min(done + _ioChunk, bytes.length);
+      final view = Uint8List.sublistView(bytes, done, end);
+      final n = handle.write(
+        view.toJS,
+        web.FileSystemReadWriteOptions(at: offset + done),
+      );
+      if (n <= 0) throw StateError('OPFS write made no progress');
+      done += n;
+    }
+  }
+
+  @override
+  Future<void> truncate(int length) async => handle.truncate(length);
+
+  @override
+  Future<void> flush() async => handle.flush();
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    handle.close();
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:c_editor/data/gladiator_row_utils.dart';
+import 'package:c_editor/data/ice_road_tile_data.dart';
 import 'package:collection/collection.dart';
 import 'package:c_editor/data/grid_override_module_utils.dart';
 import 'package:c_editor/data/level_parser.dart';
@@ -111,6 +112,7 @@ LevelPreviewGridStyle resolveGridStyle(
     case GridPreviewModuleKind.explosiveBarrels:
     case GridPreviewModuleKind.portalFight:
     case GridPreviewModuleKind.gulliverTunnel:
+    case GridPreviewModuleKind.iceRoadTile:
     case GridPreviewModuleKind.bowlingFoulLine:
     case GridPreviewModuleKind.moldColony:
       gridBg = blueGreyBg;
@@ -166,6 +168,7 @@ LevelPreviewGridStyle resolveGridStyle(
       break;
 
     case GridPreviewModuleKind.protectPlants:
+    case GridPreviewModuleKind.initialProtectedPlants:
     case GridPreviewModuleKind.seeingStars:
       gridBg = greenBg;
       borderColor = greenBorder;
@@ -254,6 +257,7 @@ enum GridPreviewModuleKind {
   tunnelDefend,
   expeditionTiles,
   gulliverTunnel,
+  iceRoadTile,
   vases,
   explosiveBarrels,
   portalFight,
@@ -263,6 +267,7 @@ enum GridPreviewModuleKind {
   zombossMech,
   zomboss,
   protectPlants,
+  initialProtectedPlants,
   seeingStars,
   protectItems,
   flowers,
@@ -311,6 +316,7 @@ bool levelHasPrePlacedGridPreview(PvzLevelFile levelFile) {
   if (levelHasModule(levelFile, 'TunnelDefendModuleProperties')) return true;
   if (levelHasModule(levelFile, 'InitialGridItemGulliverTunnelProperties'))
     return true;
+  if (levelHasModule(levelFile, IceRoadTileData.objClass)) return true;
   if (levelHasModule(levelFile, 'ArmrackProperties')) return true;
   if (levelHasModule(levelFile, 'EnergyGridProperties')) return true;
   if (levelHasModule(levelFile, 'LunarMineVeinModuleProperties')) return true;
@@ -371,6 +377,7 @@ const initialTerrainModuleKinds = <String, GridPreviewModuleKind>{
   'ManholePipelineModuleProperties': GridPreviewModuleKind.manholePipeline,
   'InitialGridItemGulliverTunnelProperties':
       GridPreviewModuleKind.gulliverTunnel,
+  IceRoadTileData.objClass: GridPreviewModuleKind.iceRoadTile,
   MoldColonyModuleUtils.moduleObjClass: GridPreviewModuleKind.moldColony,
 };
 
@@ -689,12 +696,29 @@ List<GridPreviewCategoryOption> collectGridPreviewCategories(
       l10n.moduleTitle_InitialGridItemGulliverTunnelProperties,
     );
   }
+  if (levelHasModule(levelFile, IceRoadTileData.objClass)) {
+    addModule(
+      GridPreviewModuleKind.iceRoadTile,
+      l10n.moduleTitle_IceRoadTileModuleProperties,
+    );
+  }
 
   if (levelHasModule(levelFile, 'ProtectThePlantChallengeProperties')) {
     categories.add(
       GridPreviewCategoryOption(
         kind: GridPreviewModuleKind.protectPlants,
         label: l10n.moduleTitle_ProtectThePlantChallengeProperties,
+      ),
+    );
+  }
+  if (readInitialProtectedPlants(levelFile).isNotEmpty) {
+    categories.add(
+      GridPreviewCategoryOption(
+        kind: GridPreviewModuleKind.initialProtectedPlants,
+        label: ChallengeResourceL10n.title(
+          context,
+          'StarChallengeProtectPlantProps',
+        ),
       ),
     );
   }
@@ -1073,6 +1097,13 @@ InitialGridItemGulliverTunnelPropertiesData? readGulliverTunnelData(
       : null;
 }
 
+IceRoadTileData? readIceRoadTileData(PvzLevelFile levelFile) {
+  final obj = findModuleObject(levelFile, IceRoadTileData.objClass);
+  return obj?.objData is Map
+      ? IceRoadTileData.fromJson(Map<String, dynamic>.from(obj!.objData as Map))
+      : null;
+}
+
 PiratePlankPropertiesData? readPiratePlankModuleData(PvzLevelFile levelFile) {
   final obj = findModuleObject(levelFile, 'PiratePlankProperties');
   return obj != null
@@ -1417,6 +1448,39 @@ ProtectThePlantChallengePropertiesData? readProtectPlantData(
           Map<String, dynamic>.from(obj.objData as Map),
         )
       : null;
+}
+
+Iterable<ProtectPlantData> readInitialProtectedPlants(
+  PvzLevelFile levelFile,
+) sync* {
+  final seen = <PvzObject>{};
+  for (final module in levelFile.objects) {
+    if (module.objClass != 'StarChallengeModuleProperties') continue;
+    final data = module.objData;
+    if (data is! Map) continue;
+    final groups = data['Challenges'];
+    if (groups is! List) continue;
+    for (final group in groups.whereType<List>()) {
+      for (final rtid in group.whereType<String>()) {
+        final info = RtidParser.parse(rtid);
+        if (info == null) continue;
+        final challenge = info.source == 'CurrentLevel'
+            ? levelFile.objects.firstWhereOrNull(
+                (object) => object.aliases?.contains(info.alias) == true,
+              )
+            : ReferenceRepository.instance.objectForAlias(info.alias);
+        if (challenge == null ||
+            challenge.objClass != 'StarChallengeProtectPlantProps' ||
+            challenge.objData is! Map ||
+            !seen.add(challenge)) {
+          continue;
+        }
+        yield* ProtectThePlantChallengePropertiesData.fromJson(
+          Map<String, dynamic>.from(challenge.objData as Map),
+        ).plants;
+      }
+    }
+  }
 }
 
 ProtectTheGridItemChallengePropertiesData? readProtectGridItemData(

@@ -84,7 +84,7 @@ void main() {
   setUp(GridItemRepository.staticItems.clear);
   tearDown(GridItemRepository.staticItems.clear);
 
-  test('Not OK Corral is ordered between Last Stand and Bombs', () {
+  test('Not OK Corral follows Cannons Away and precedes Bombs', () {
     final modules = ModuleRegistry.getAllModules();
     final lastStand = modules.indexWhere(
       (module) => module.objClass == 'LastStandMinigameProperties',
@@ -96,7 +96,10 @@ void main() {
       (module) => module.objClass == 'BombProperties',
     );
 
-    expect(cowboy, lastStand + 1);
+    expect(
+      modules.sublist(lastStand + 1, cowboy).map((module) => module.objClass),
+      ['CannonMinigameProperties', 'PirateCannonTutorialProperties'],
+    );
     expect(bombs, cowboy + 1);
     expect(modules[cowboy].category, ModuleCategory.mode);
   });
@@ -655,20 +658,27 @@ void main() {
   });
 
   testWidgets(
-    'missing Modern_Gravestone prompt takes priority over replacement',
+    'native modern tombstone does not prompt for a custom stage or replace legacy properties',
     (tester) async {
-      GridItemRepository.staticItems.add(_memoPreset());
+      GridItemRepository.staticItems.add(
+        const GridItemInfo(
+          typeName: 'gravestone_tutorial',
+          category: GridItemCategory.scene,
+          icon: 'gravestone_tutorial.webp',
+        ),
+      );
       final conflictingSheet = _memoPropertySheet();
       conflictingSheet.objData['Hitpoints'] = 701;
       final level = PvzLevelFile(objects: [conflictingSheet]);
       var openedCustomStages = false;
+      String? selected;
 
       await tester.pumpWidget(
         _localizedApp(
           GridItemSelectionScreen(
             filterMode: GridItemFilterMode.all,
             levelFile: level,
-            onGridItemSelected: (_) {},
+            onGridItemSelected: (id) => selected = id,
             onBack: () {},
             onOpenCustomStageSelection: () async {
               openedCustomStages = true;
@@ -679,16 +689,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('gravestone_egypt_memo').first);
+      await tester.tap(find.text('gravestone_tutorial').first);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Modern_Gravestone'), findsOneWidget);
+      expect(find.textContaining('Modern_Gravestone'), findsNothing);
       expect(find.textContaining('只能添加一种自定义墓碑'), findsNothing);
       expect(conflictingSheet.objData['Hitpoints'], 701);
 
-      await tester.tap(find.text('前往自定义地图'));
-      await tester.pumpAndSettle();
-      expect(openedCustomStages, isTrue);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(CustomResourceBadge), findsNothing);
+      expect(selected, 'gravestone_tutorial');
+      expect(openedCustomStages, isFalse);
       expect(conflictingSheet.objData['Hitpoints'], 701);
     },
   );
@@ -757,7 +768,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Alias (English letters only; no spaces)'), findsOneWidget);
+    expect(
+      find.text('Alias (English letters only; no spaces)'),
+      findsOneWidget,
+    );
     expect(find.text('InitialGridItems'), findsOneWidget);
   });
 }

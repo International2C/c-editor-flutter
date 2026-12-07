@@ -14,7 +14,7 @@ const String _dinoImageDir = 'assets/images/dinos';
 /// Primary asset path for a dino spawn preview image.
 /// [imageAltCandidates] on [AssetImageWidget] handles other extensions.
 String dinoSpawnImageAsset(String typeId) {
-  return '$_dinoImageDir/dino_$typeId.png';
+  return '$_dinoImageDir/dino_$typeId.webp';
 }
 
 List<String> dinoSpawnImageCandidates(String typeId) {

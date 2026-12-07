@@ -25330,13 +25330,254 @@
       ]
     },
     {
+      "value": "TUTORIAL_ZENGARDEN_SHOP",
+      "id": "TUTORIAL_ZENGARDEN_SHOP",
+      "groupId": "TUTORIAL_ZENGARDEN_SHOP",
+      "number": "4.4.5",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "禅境花园 - 花园商店教学",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1",
+          "kind": "speech",
+          "text": "欢迎来到禅境花园！这里的植物都等着你来照顾呢。",
+          "speaker": "疯狂戴夫",
+          "emotion": "顽皮",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_2",
+          "kind": "speech",
+          "text": "先去右边的花园商店看看吧，那里能买到照料植物需要的道具！",
+          "speaker": "疯狂戴夫",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_3",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "number": "4.4.6",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "禅境花园 - 花园币收集教学",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
+          "kind": "speech",
+          "text": "照顾植物会掉出花园币，点一下金币就能把它收进口袋。",
+          "speaker": "疯狂戴夫",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_2",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "number": "4.4.7",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "禅境花园 - 施肥教学",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
+          "kind": "speech",
+          "text": "浇完水，还要给植物补充营养。看到肥料气泡时，点一下就能施肥，让它继续长大！",
+          "speaker": "疯狂戴夫",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_2",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "number": "4.4.8",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "禅境花园 - 花园伙伴教学",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1",
+          "kind": "speech",
+          "text": "看，我们的花园伙伴来了！它会自己走过去，帮你收集植物掉落的金币。",
+          "speaker": "疯狂戴夫",
+          "emotion": "顽皮",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_2",
+          "kind": "speech",
+          "text": "这次不用点击金币，等它把金币捡起来吧！",
+          "speaker": "疯狂戴夫",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_3",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "number": "4.4.9",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "禅境花园 - 订单教学",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
+          "kind": "speech",
+          "text": "照顾好植物，还能完成花园订单。点击右边的订单按钮看看吧！",
+          "speaker": "疯狂戴夫",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_2",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "number": "4.4.10",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "禅境花园 - 订单奖励教学",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
+          "kind": "speech",
+          "text": "看，订单奖励已经收好了！现在点击关闭按钮，先回花园吧。",
+          "speaker": "疯狂戴夫",
+          "emotion": "顽皮",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_2",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "number": "4.4.11",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "禅境花园 - 订单提醒教学",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_1",
+          "kind": "speech",
+          "text": "以后记得来看看花园订单，照顾植物的同时还能领取更多奖励！",
+          "speaker": "疯狂戴夫",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_2",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
+        }
+      ]
+    },
+    {
       "value": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "id": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "groupId": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "number": "4.4.1",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "禅境花园 - 向日葵生长加速教学",
+      "title": "禅境花园 - 向日葵生长加速教学（国际版）",
       "characters": [
         "winnie"
       ],
@@ -25376,7 +25617,7 @@
       "number": "4.4.2",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "禅境花园 - 强化植物教学",
+      "title": "禅境花园 - 强化植物教学（国际版）",
       "characters": [
         "crazydave"
       ],
@@ -25425,7 +25666,7 @@
       "number": "4.4.3",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "禅境花园 - 金盏花生长加速教学",
+      "title": "禅境花园 - 金盏花生长加速教学（国际版）",
       "characters": [
         "winnie"
       ],
@@ -25465,7 +25706,7 @@
       "number": "4.4.4",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "禅境花园 - 金盏花浇水教学",
+      "title": "禅境花园 - 金盏花浇水教学（国际版）",
       "characters": [
         "crazydave"
       ],

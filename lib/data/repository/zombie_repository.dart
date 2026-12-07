@@ -60,6 +60,8 @@ enum ZombieTag {
   custom,
   pvp,
   expedition,
+  fromPlants,
+  fromArtifacts,
   chinese,
   international,
 }
@@ -148,6 +150,10 @@ extension ZombieTagExtension on ZombieTag {
         return s.zombieTagCustom;
       case ZombieTag.expedition:
         return s.zombieTagExpedition;
+      case ZombieTag.fromPlants:
+        return s.zombieTagFromPlants;
+      case ZombieTag.fromArtifacts:
+        return s.zombieTagFromArtifacts;
       case ZombieTag.pvp:
         return s.zombieTagPvp;
       case ZombieTag.evildave:
@@ -192,6 +198,8 @@ extension ZombieTagExtension on ZombieTag {
       case ZombieTag.evildave:
       case ZombieTag.custom:
       case ZombieTag.expedition:
+      case ZombieTag.fromPlants:
+      case ZombieTag.fromArtifacts:
       case ZombieTag.pvp:
       case ZombieTag.international:
       case ZombieTag.chinese:

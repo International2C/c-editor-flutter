@@ -22,6 +22,7 @@ import 'package:c_editor/data/repository/zombie_properties_repository.dart';
 import 'package:c_editor/data/rtid_parser.dart';
 import 'package:c_editor/data/speed_up_tile_catalog.dart';
 import 'package:c_editor/data/time_energy_module_data.dart';
+import 'package:c_editor/data/zombie_armor_catalog.dart';
 import 'package:c_editor/data/zombie_discovery.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
@@ -38,6 +39,7 @@ const kPreviewStickerTags = <String>[
   'tool_packets',
   'components',
   'npcs',
+  'armors',
   'round_icons',
   'ui',
   'worlds',
@@ -201,7 +203,10 @@ Set<String> previewCurrentLevelStickerAssetPaths({
           clean,
           levelFile,
         );
-        final path = GridItemRepository.getIconPath(display ?? clean);
+        final path = GridItemRepository.getIconPath(
+          display ?? clean,
+          levelFile: levelFile,
+        );
         if (!path.endsWith('/unknown.webp')) assets.add(path);
         final tool =
             ToolRepository.get(clean) ?? ToolRepository.get('tool_$clean');
@@ -287,6 +292,7 @@ Set<String> previewCurrentLevelStickerAssetPaths({
         final nextScope = switch (field) {
           _ when field.contains('rifttheme') => 'ui',
           'stagemodule' || 'musicsuffix' => 'round_icons',
+          'zombiearmorprops' => 'armors',
           _ when field.contains('zombie') => 'zombies',
           _ when field.contains('griditem') => 'griditems',
           _ when field.contains('collectable') => 'others',
@@ -520,6 +526,7 @@ Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
     ResourceNames.ensureLoaded(),
   ]);
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+  final armorOptions = await ZombieArmorOption.loadGameOptions(rootBundle);
   final ordered = <PreviewSticker>[];
   for (var catalogIndex = 0; catalogIndex < catalogs.length; catalogIndex++) {
     final folder = catalogIndex == 0
@@ -538,9 +545,6 @@ Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
           assetPath: 'assets/images/$folder/$icon',
           tag: folder,
           resourceNameKey: key,
-          labelKey: id == 'gravestone_tutorial'
-              ? 'previewStickerNameTutorialGravestone'
-              : null,
           searchTerms: [
             id,
             ...(raw['variations'] as List? ?? []).cast<String>(),
@@ -601,6 +605,37 @@ Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
         tag: 'npcs',
         labelKey: entry.value,
         searchTerms: [entry.key, entry.key.replaceFirst('npc_', '')],
+      ),
+    );
+  }
+  final armorAliasesByIcon = <String, Set<String>>{};
+  for (final armor in armorOptions) {
+    if (armor.icon case final icon?) {
+      (armorAliasesByIcon[icon] ??= {}).add(armor.alias);
+    }
+  }
+  for (final entry in ZombieArmorOption.stickerNameKeys(armorOptions).entries) {
+    final nameKeys = entry.value;
+    ordered.add(
+      PreviewSticker(
+        assetPath: 'assets/images/armors/${entry.key}.webp',
+        tag: 'armors',
+        resourceNameKey: nameKeys.first,
+        nameResolver: nameKeys.length == 1
+            ? null
+            : (context) => {
+                for (final key in nameKeys)
+                  ResourceNames.lookupOrFallback(
+                    context,
+                    key,
+                    ResourceNames.lookupWithLocale('en', key),
+                  ),
+              }.join(' / '),
+        searchTerms: [
+          entry.key,
+          ...?armorAliasesByIcon[entry.key],
+          for (final key in nameKeys) key.replaceFirst('armor_', ''),
+        ],
       ),
     );
   }
@@ -834,6 +869,12 @@ Iterable<PreviewSticker> _supplementalStickers() sync* {
       searchTerms: [entry.key.split('/').last],
     );
   }
+  yield PreviewSticker(
+    assetPath: 'assets/images/tunnels/IceRoad.webp',
+    tag: 'components',
+    nameResolver: (context) => AppLocalizations.of(context)!.iceRoadTrailsLabel,
+    searchTerms: ['IceRoad'],
+  );
   yield PreviewSticker(
     assetPath: 'assets/images/others/to_be_continued.webp',
     tag: 'others',

@@ -6,8 +6,14 @@ import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/registry/issue_registry.dart';
 import 'package:c_editor/data/repository/plant_repository.dart';
+import 'package:c_editor/data/repository/grid_item_repository.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
+import 'package:c_editor/data/repository/stage_repository.dart';
+import 'package:c_editor/data/repository/zombie_repository.dart';
+import 'package:c_editor/data/repository/zomboss_battle_repository.dart';
+import 'package:c_editor/data/repository/zomboss_mech_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
+import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/editor/modules/pvz1_seeing_stars_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/wave_generator_module_screen.dart';
 import 'package:c_editor/screens/editor/tabs/wave_timeline_tab.dart';
@@ -83,8 +89,17 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
-    await ReferenceRepository.init();
-    await PlantRepository().init();
+    // Load the overview's catalogs outside the widget test's fake timer zone.
+    await Future.wait([
+      ReferenceRepository.init(),
+      PlantRepository().init(),
+      ZombieRepository().init(),
+      GridItemRepository.init(),
+      StageRepository.init(),
+      ZombossMechRepository.ensureLoaded(),
+      ZombossBattleRepository.init(),
+      ResourceNames.ensureLoaded(),
+    ]);
   });
 
   test(

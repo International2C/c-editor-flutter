@@ -24,9 +24,11 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
   static const _prefsFolderBookmarkKey = 'folder_bookmark';
   static const _prefsLastLevelDirKey = 'last_level_directory';
   static const _prefsLibrariesKey = 'libraries_json';
+  static int _folderAccessProbeSequence = 0;
 
   @override
-  Future<String> ensureIosLibraryPath() => AppleFolderAccess.defaultLibraryPath();
+  Future<String> ensureIosLibraryPath() =>
+      AppleFolderAccess.defaultLibraryPath();
 
   @override
   Future<List<FileItem>> getFavorites(
@@ -36,18 +38,21 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
     final favoritePaths = await readFavoriteLevelPaths();
     final list = <FileItem>[];
     for (final path in favoritePaths) {
+      if (isSupportedApkFileName(path)) continue;
       final file = File(path);
       if (await file.exists() && path.startsWith(rootPath)) {
         final stat = await file.stat();
-        list.add(FileItem(
-          name: p.basename(path),
-          path: path,
-          isDirectory: false,
-          lastModified: stat.modified.millisecondsSinceEpoch,
-          creationTime: stat.changed.millisecondsSinceEpoch,
-          size: stat.size,
-          isFavorite: true,
-        ));
+        list.add(
+          FileItem(
+            name: p.basename(path),
+            path: path,
+            isDirectory: false,
+            lastModified: stat.modified.millisecondsSinceEpoch,
+            creationTime: stat.changed.millisecondsSinceEpoch,
+            size: stat.size,
+            isFavorite: true,
+          ),
+        );
       }
     }
     _sortItems(list, sortMode);
@@ -76,11 +81,19 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
       // Try to list the directory to see if it's readable.
       await dir.list().take(1).toList();
 
-      // 2. Check Write access
-      // Try to create and delete a temporary hidden file.
-      final testFile = File(p.join(path, '.c_editor_access_test.tmp'));
-      await testFile.writeAsString('test', flush: true);
-      await testFile.delete();
+      // Concurrent listings must not overwrite or delete another access probe.
+      // The unsupported .tmp extension also keeps probes out of library rows.
+      final probeId =
+          '${pid}_${DateTime.now().microsecondsSinceEpoch}_'
+          '${_folderAccessProbeSequence++}';
+      final testFile = File(p.join(path, '.c_editor_access_$probeId.tmp'));
+      await testFile.create(exclusive: true);
+      try {
+        await testFile.writeAsString('test', flush: true);
+      } finally {
+        // Reached only after exclusive creation, so this probe owns the file.
+        await testFile.delete();
+      }
 
       return true;
     } catch (e) {
@@ -194,8 +207,8 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
     final displayName = index != -1
         ? libraries[index].displayName
         : p.basename(path).isEmpty
-            ? 'Root'
-            : p.basename(path);
+        ? 'Root'
+        : p.basename(path);
 
     final newItem = LibraryItem(
       path: path,
@@ -230,7 +243,7 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
                 ? 'Default Library'
                 : p.basename(currentPath),
             bookmark: bookmark,
-          )
+          ),
         ];
       }
       return [];
@@ -292,10 +305,9 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
 
     final favoritePaths = await readFavoriteLevelPaths();
     final list = <FileItem>[];
-    final entities = await dir
-        .list()
-        .toList()
-        .timeout(const Duration(seconds: 30));
+    final entities = await dir.list().toList().timeout(
+      const Duration(seconds: 30),
+    );
     for (final entity in entities) {
       final stat = await entity.stat();
       final name = p.basename(entity.path);
@@ -312,7 +324,10 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
             lastModified: stat.modified.millisecondsSinceEpoch,
             creationTime: stat.changed.millisecondsSinceEpoch,
             size: stat.size,
-            isFavorite: !isDir && favoritePaths.contains(entity.path),
+            isFavorite:
+                !isDir &&
+                !isSupportedApkFileName(name) &&
+                favoritePaths.contains(entity.path),
           ),
         );
       }
@@ -394,7 +409,7 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
       } else {
         await moveFavoriteLevelPath(oldPath, newPath);
       }
-      if (!isDirectory) {
+      if (!isDirectory && isSupportedLevelFileName(oldName)) {
         final cacheDir = await getCacheDir();
         final oldCache = p.join(cacheDir, oldName);
         final newCache = p.join(cacheDir, newName);
@@ -422,10 +437,10 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
     } else {
       await File(targetPath).delete();
       await removeFavoriteLevelPath(targetPath);
-      final cacheDir = await getCacheDir();
-      final cacheFile = File(p.join(cacheDir, fileName));
-      if (await cacheFile.exists()) {
-        await cacheFile.delete();
+      if (isSupportedLevelFileName(fileName)) {
+        final cacheDir = await getCacheDir();
+        final cacheFile = File(p.join(cacheDir, fileName));
+        if (await cacheFile.exists()) await cacheFile.delete();
       }
     }
   }
@@ -461,10 +476,10 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
     if (await File(destPath).exists()) return false;
     try {
       await File(srcPath).rename(destPath);
-      final cacheDir = await getCacheDir();
-      final cacheFile = File(p.join(cacheDir, fileName));
-      if (await cacheFile.exists()) {
-        await cacheFile.delete();
+      if (isSupportedLevelFileName(fileName)) {
+        final cacheDir = await getCacheDir();
+        final cacheFile = File(p.join(cacheDir, fileName));
+        if (await cacheFile.exists()) await cacheFile.delete();
       }
       await moveFavoriteLevelPath(srcPath, destPath);
       return true;
@@ -489,10 +504,10 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
       }
       await File(srcPath).rename(destPath);
       await moveFavoriteLevelPath(srcPath, destPath, clearDestination: true);
-      final cacheDir = await getCacheDir();
-      final cacheFile = File(p.join(cacheDir, fileName));
-      if (await cacheFile.exists()) {
-        await cacheFile.delete();
+      if (isSupportedLevelFileName(fileName)) {
+        final cacheDir = await getCacheDir();
+        final cacheFile = File(p.join(cacheDir, fileName));
+        if (await cacheFile.exists()) await cacheFile.delete();
       }
       return true;
     } catch (_) {
@@ -515,10 +530,10 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
       final copied = await copyLevelToTarget(srcPath, destDirPath, newFileName);
       if (!copied) return null;
       await File(srcPath).delete();
-      final cacheDir = await getCacheDir();
-      final cacheFile = File(p.join(cacheDir, fileName));
-      if (await cacheFile.exists()) {
-        await cacheFile.delete();
+      if (isSupportedLevelFileName(fileName)) {
+        final cacheDir = await getCacheDir();
+        final cacheFile = File(p.join(cacheDir, fileName));
+        if (await cacheFile.exists()) await cacheFile.delete();
       }
       await moveFavoriteLevelPath(srcPath, destPath);
       return newFileName;
@@ -543,6 +558,10 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
 
   @override
   Future<bool> prepareInternalCache(String sourcePath, String fileName) async {
+    if (isSupportedApkFileName(sourcePath) ||
+        isSupportedApkFileName(fileName)) {
+      return false;
+    }
     try {
       await _requireFolderAccess();
       final cacheDir = await getCacheDir();
@@ -572,6 +591,9 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
 
   @override
   Future<Uint8List?> readLibraryFileBytes(String filePath) async {
+    // APK transfers use File.copy / file URLs; never materialize a 2 GB APK as
+    // a level/image byte buffer just because it is visible in the workspace.
+    if (isSupportedApkFileName(filePath)) return null;
     try {
       final file = File(filePath);
       if (!await file.exists()) return null;
@@ -583,6 +605,7 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
 
   @override
   Future<PvzLevelFile?> loadLevel(String fileName) async {
+    if (isSupportedApkFileName(fileName)) return null;
     final cacheDir = await getCacheDir();
     final file = File(p.join(cacheDir, fileName));
     if (!await file.exists()) return null;
@@ -598,6 +621,7 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
 
   @override
   Future<PvzLevelFile?> loadLevelFromPath(String filePath) async {
+    if (isSupportedApkFileName(filePath)) return null;
     await _requireFolderAccess();
     final file = File(filePath);
     if (!await file.exists()) return null;
@@ -615,10 +639,15 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
   Future<void> downloadLevel(String fileName) async {}
 
   @override
-  Future<void> downloadAllLevelsAsZip({WebTransferProgress? onProgress}) async {}
+  Future<void> downloadAllLevelsAsZip({
+    WebTransferProgress? onProgress,
+  }) async {}
 
   @override
   Future<void> saveAndExport(String filePath, PvzLevelFile levelData) async {
+    if (isSupportedApkFileName(filePath)) {
+      throw ArgumentError('An APK is not a level output');
+    }
     await _requireFolderAccess();
     final fileName = p.basename(filePath);
     final bytes = encodeLevelBytes(fileName, levelData);
@@ -636,6 +665,12 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
     required String targetExtension,
     String? targetName,
   }) async {
+    if (isSupportedApkFileName(sourcePath) ||
+        isSupportedApkFileName(sourceName) ||
+        targetExtension.toLowerCase() == '.apk' ||
+        (targetName != null && isSupportedApkFileName(targetName))) {
+      return null;
+    }
     await _requireFolderAccess();
     final srcFile = File(sourcePath);
     if (!await srcFile.exists()) return null;
@@ -704,6 +739,7 @@ class LevelRepositoryNativeImpl extends LevelRepositoryBase {
     String newFileName,
     String assetContent,
   ) async {
+    if (isSupportedApkFileName(newFileName)) return false;
     await _requireFolderAccess();
     final destPath = p.join(currentDirPath, newFileName);
     if (await File(destPath).exists()) return false;

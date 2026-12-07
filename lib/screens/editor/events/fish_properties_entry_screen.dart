@@ -538,7 +538,11 @@ class _FishPropertiesEntryScreenState extends State<FishPropertiesEntryScreen> {
                             ),
                           ),
                           Text(
-                            '${l10n?.fishRow ?? "Row"}=$_selectedRow, ${l10n?.fishColumn ?? "Column"}=$_selectedCol',
+                            l10n?.gridPositionLabel(
+                                  '${_selectedRow + 1}',
+                                  '${_selectedCol + 1}',
+                                ) ??
+                                'Row ${_selectedRow + 1}, column ${_selectedCol + 1}',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: theme.colorScheme.primary,

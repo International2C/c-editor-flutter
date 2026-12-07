@@ -25331,13 +25331,254 @@
       ]
     },
     {
+      "value": "TUTORIAL_ZENGARDEN_SHOP",
+      "id": "TUTORIAL_ZENGARDEN_SHOP",
+      "groupId": "TUTORIAL_ZENGARDEN_SHOP",
+      "number": "4.4.5",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Zen Garden - Garden Shop Tutorial",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1",
+          "kind": "stage",
+          "text": "(Crazy Dave appears.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1",
+          "kind": "speech",
+          "text": "Welcome to the Zen Garden! The plants here are all waiting for you to take care of them.",
+          "speaker": "Crazy Dave",
+          "emotion": "playful",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_2",
+          "kind": "speech",
+          "text": "First, check out the Garden Shop on the right. You can buy the items you need to care for your plants there!",
+          "speaker": "Crazy Dave",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_3",
+          "kind": "stage",
+          "text": "(Crazy Dave leaves.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "number": "4.4.6",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Zen Garden - Garden Coin Collection Tutorial",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
+          "kind": "stage",
+          "text": "(Crazy Dave appears.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
+          "kind": "speech",
+          "text": "Taking care of plants makes them drop Garden Coins. Click a coin to collect it and put it in your pocket.",
+          "speaker": "Crazy Dave",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_2",
+          "kind": "stage",
+          "text": "(Crazy Dave leaves.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "number": "4.4.7",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Zen Garden - Fertilizing Tutorial",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
+          "kind": "stage",
+          "text": "(Crazy Dave appears.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
+          "kind": "speech",
+          "text": "After watering your plants, you need to give them some nutrients, too. When you see a fertilizer bubble, click it to fertilize the plant and help it keep growing!",
+          "speaker": "Crazy Dave",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_2",
+          "kind": "stage",
+          "text": "(Crazy Dave leaves.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "number": "4.4.8",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Zen Garden - Garden Companion Tutorial",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1",
+          "kind": "stage",
+          "text": "(Crazy Dave appears.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1",
+          "kind": "speech",
+          "text": "Look, our garden companion is here! It'll walk over on its own and collect the coins your plants drop.",
+          "speaker": "Crazy Dave",
+          "emotion": "playful",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_2",
+          "kind": "speech",
+          "text": "This time, don't click the coins. Wait for our companion to pick them up!",
+          "speaker": "Crazy Dave",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_3",
+          "kind": "stage",
+          "text": "(Crazy Dave leaves.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "number": "4.4.9",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Zen Garden - Order Tutorial",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
+          "kind": "stage",
+          "text": "(Crazy Dave appears.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
+          "kind": "speech",
+          "text": "Taking good care of your plants also lets you complete Garden Orders. Click the Orders button on the right to take a look!",
+          "speaker": "Crazy Dave",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_2",
+          "kind": "stage",
+          "text": "(Crazy Dave leaves.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "number": "4.4.10",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Zen Garden - Order Rewards Tutorial",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
+          "kind": "stage",
+          "text": "(Crazy Dave appears.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
+          "kind": "speech",
+          "text": "Look, the order rewards have been collected! Now click the Close button to head back to the garden.",
+          "speaker": "Crazy Dave",
+          "emotion": "playful",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_2",
+          "kind": "stage",
+          "text": "(Crazy Dave leaves.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "number": "4.4.11",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Zen Garden - Order Reminder Tutorial",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_1",
+          "kind": "stage",
+          "text": "(Crazy Dave appears.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_1",
+          "kind": "speech",
+          "text": "Remember to check your Garden Orders from time to time. You can earn even more rewards while taking care of your plants!",
+          "speaker": "Crazy Dave",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_2",
+          "kind": "stage",
+          "text": "(Crazy Dave leaves.)"
+        }
+      ]
+    },
+    {
       "value": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "id": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "groupId": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "number": "4.4.1",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Zen Garden - Sunflower Growth Speed-Up Tutorial",
+      "title": "Zen Garden - Sunflower Growth Speed-Up Tutorial (International)",
       "characters": [
         "winnie"
       ],
@@ -25377,7 +25618,7 @@
       "number": "4.4.2",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Zen Garden - Boosted Plant Tutorial",
+      "title": "Zen Garden - Boosted Plant Tutorial (International)",
       "characters": [
         "crazydave"
       ],
@@ -25426,7 +25667,7 @@
       "number": "4.4.3",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Zen Garden - Marigold Growth Speed-Up Tutorial",
+      "title": "Zen Garden - Marigold Growth Speed-Up Tutorial (International)",
       "characters": [
         "winnie"
       ],
@@ -25466,7 +25707,7 @@
       "number": "4.4.4",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Zen Garden - Marigold Watering Tutorial",
+      "title": "Zen Garden - Marigold Watering Tutorial (International)",
       "characters": [
         "crazydave"
       ],

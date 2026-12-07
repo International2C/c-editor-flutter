@@ -6,6 +6,7 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/editor/modules/star_challenge_property_editors.dart';
 import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/widgets/editor_components.dart';
+import 'package:c_editor/widgets/protected_plant_grid_editor.dart';
 
 /// Shows challenge editor in an alert dialog instead of a separate screen.
 Future<void> showChallengeEditorDialog(
@@ -429,11 +430,14 @@ class ChallengeEditorContent extends StatelessWidget {
           field: 'MaximumManholeEntered',
           defaultValue: 5,
         );
+      case 'StarChallengeProtectPlantProps':
       case 'ProtectThePlantChallengeProperties':
         return _ProtectThePlantEditor(
           l10n: l10n,
           object: object,
           onChanged: onChanged,
+          levelFile: levelFile,
+          onAddModule: onAddModule,
         );
       case 'ProtectTheGridItemChallengeProperties':
         return _ProtectTheGridItemEditor(
@@ -709,126 +713,49 @@ class _KillZombiesInTimeEditor extends StatelessWidget {
   }
 }
 
-class _ProtectThePlantEditor extends StatefulWidget {
+class _ProtectThePlantEditor extends StatelessWidget {
   const _ProtectThePlantEditor({
     required this.l10n,
     required this.object,
     required this.onChanged,
+    this.levelFile,
+    this.onAddModule,
   });
+
   final AppLocalizations? l10n;
   final PvzObject object;
   final VoidCallback onChanged;
-
-  @override
-  State<_ProtectThePlantEditor> createState() => _ProtectThePlantEditorState();
-}
-
-class _ProtectThePlantEditorState extends State<_ProtectThePlantEditor> {
-  late ProtectThePlantChallengePropertiesData _data;
-
-  @override
-  void initState() {
-    super.initState();
-    _data = ProtectThePlantChallengePropertiesData.fromJson(
-      widget.object.objData as Map<String, dynamic>,
-    );
-  }
-
-  void _save() {
-    widget.object.objData = _data.toJson();
-    widget.onChanged();
-  }
-
-  void _addPlant() {
-    setState(() {
-      _data.plants.add(ProtectPlantData());
-      _save();
-    });
-  }
-
-  void _removePlant(int index) {
-    setState(() {
-      _data.plants.removeAt(index);
-      _save();
-    });
-  }
+  final PvzLevelFile? levelFile;
+  final void Function(String objClass)? onAddModule;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = widget.l10n ?? AppLocalizations.of(context);
+    final strings = l10n ?? AppLocalizations.of(context);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        EditorResponsiveInputField(
-          label: l10n?.mustProtectCountAll ?? 'Must Protect Count (0 = All)',
-          builder: (context, decoration) => TextFormField(
-            initialValue: _data.mustProtectCount.toString(),
-            decoration: decoration,
+        if (object.objClass == 'ProtectThePlantChallengeProperties') ...[
+          _challengeTextFormField(
+            label:
+                strings?.mustProtectCountAll ?? 'Must Protect Count (0 = All)',
+            initialValue: '${object.objData['MustProtectCount'] ?? 0}',
             keyboardType: TextInputType.number,
-            onChanged: (val) {
-              _data.mustProtectCount = int.tryParse(val) ?? 0;
-              _save();
+            onChanged: (value) {
+              object.objData = {
+                ...object.objData,
+                'MustProtectCount': int.tryParse(value) ?? 0,
+              };
+              onChanged();
             },
           ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          l10n?.protectedPlants ?? 'Protected Plants',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _data.plants.length,
-          itemBuilder: (ctx, idx) {
-            final item = _data.plants[idx];
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  children: [
-                    _challengeEditableEntityField(
-                      field: _challengeTextFormField(
-                        label: l10n?.plantType ?? 'Plant Type',
-                        initialValue: item.plantType,
-                        onChanged: (val) {
-                          item.plantType = val;
-                          _save();
-                        },
-                      ),
-                      onRemove: () => _removePlant(idx),
-                    ),
-                    EditorResponsiveFieldRow(
-                      children: [
-                        _challengeTextFormField(
-                          label: l10n?.gridX ?? 'Grid X',
-                          initialValue: item.gridX.toString(),
-                          keyboardType: TextInputType.number,
-                          onChanged: (val) {
-                            item.gridX = int.tryParse(val) ?? 0;
-                            _save();
-                          },
-                        ),
-                        _challengeTextFormField(
-                          label: l10n?.gridY ?? 'Grid Y',
-                          initialValue: item.gridY.toString(),
-                          keyboardType: TextInputType.number,
-                          onChanged: (val) {
-                            item.gridY = int.tryParse(val) ?? 0;
-                            _save();
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        EditorFilledButton(
-          onPressed: _addPlant,
-          icon: const Icon(Icons.add),
-          label: Text(l10n?.addPlant ?? 'Add Plant'),
+          const SizedBox(height: 16),
+        ],
+        ProtectedPlantGridEditor(
+          key: ObjectKey(object),
+          object: object,
+          onChanged: onChanged,
+          levelFile: levelFile,
+          onAddModule: onAddModule,
         ),
       ],
     );

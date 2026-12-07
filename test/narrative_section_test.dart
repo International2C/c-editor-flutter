@@ -88,14 +88,14 @@ void main() {
         NarrativeSectionId.cardClash: 4,
         NarrativeSectionId.plantEncounter: 19,
         NarrativeSectionId.travelLog: 22,
-        NarrativeSectionId.zenGarden: 4,
+        NarrativeSectionId.zenGarden: 11,
         NarrativeSectionId.pinataParty: 9,
         NarrativeSectionId.systemTutorials: 130,
       };
       const expectedCategoryCounts = <NarrativeCategory, int>{
         NarrativeCategory.mainWorlds: 302,
         NarrativeCategory.memoryLane: 97,
-        NarrativeCategory.otherModes: 141,
+        NarrativeCategory.otherModes: 148,
         NarrativeCategory.systemTutorials: 130,
       };
 
@@ -353,6 +353,13 @@ void main() {
       'EYGPT_OUTRO_ZOMBOSS',
     ];
     const zenGardenOrder = <String>[
+      'TUTORIAL_ZENGARDEN_SHOP',
+      'TUTORIAL_ZENGARDEN_PLANT_STEP2',
+      'TUTORIAL_ZENGARDEN_PLANT_STEP3',
+      'TUTORIAL_ZENGARDEN_PLANT_STEP4',
+      'TUTORIAL_ZENGARDEN_ORDER_STEP1',
+      'TUTORIAL_ZENGARDEN_ORDER_STEP2',
+      'TUTORIAL_ZENGARDEN_ORDER_STEP3',
       'ZEN_GARDEN_MARIGOLD_TUTORIAL_WELCOME',
       'ZEN_GARDEN_MARIGOLD_TUTORIAL_SPEED_UP',
       'ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP',

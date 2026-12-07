@@ -120,10 +120,10 @@ void main() {
       final ru = await NarrativeCatalog.load(const Locale('ru'));
 
       for (final catalog in [zh, en, ru]) {
-        expect(catalog.dialogues, hasLength(670));
+        expect(catalog.dialogues, hasLength(677));
         expect(
           catalog.dialogues.where((entry) => entry.selectable),
-          hasLength(669),
+          hasLength(676),
         );
         expect(
           catalog.dialogues.any(
@@ -143,7 +143,7 @@ void main() {
         );
         expect(
           catalog.forCategory(NarrativeCategory.otherModes),
-          hasLength(141),
+          hasLength(148),
         );
         expect(
           catalog.forCategory(NarrativeCategory.systemTutorials),
@@ -228,7 +228,7 @@ void main() {
         ('zh', '回忆之旅第33赛季第八周 - 第4关：汽车华容道', '拖动场上的车辆可以推动轮胎。'),
         (
           'en',
-          'Memory Lane Season 33 Week 8 - Level 4: Vehicle Klotski',
+          'Memory Lane Season 33 Week 8 - Level 4: Huarong Road',
           'Drag the vehicles on the lawn to push the tires.',
         ),
         (

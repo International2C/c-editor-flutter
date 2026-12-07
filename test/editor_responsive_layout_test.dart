@@ -1,8 +1,11 @@
 import 'package:c_editor/data/models/zomboss_mech_catalog.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/l10n/app_localizations.dart';
+import 'package:c_editor/screens/editor/events/dino_event_screen.dart';
 import 'package:c_editor/screens/editor/others/zomboss_mech_action_detail_screen.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _testApp({required double width, required Widget child}) {
@@ -23,6 +26,47 @@ Widget _testApp({required double width, required Widget child}) {
 }
 
 void main() {
+  testWidgets('an outer switch theme still controls padding inside a Theme', (
+    tester,
+  ) async {
+    const labelKey = Key('inherited-switch-label');
+    const switchKey = Key('inherited-switch-control');
+    Future<void> pumpRow(double width) => tester.pumpWidget(
+      _testApp(
+        width: width,
+        child: SwitchTheme(
+          data: const SwitchThemeData(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+          ),
+          child: EditorResponsiveActionRow(
+            scaleBreakpointWithText: true,
+            content: const Text(
+              'Toggle',
+              key: labelKey,
+              style: TextStyle(fontSize: 16),
+            ),
+            action: Theme(
+              data: ThemeData(),
+              child: Switch(key: switchKey, value: false, onChanged: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await pumpRow(700);
+    final textWidth = tester
+        .renderObject<RenderParagraph>(find.byKey(labelKey))
+        .getMaxIntrinsicWidth(double.infinity);
+    final controlWidth = tester.getSize(find.byKey(switchKey)).width;
+    expect(controlWidth, greaterThan(80));
+    await pumpRow(textWidth + controlWidth + 12 - 20);
+    expect(
+      tester.getTopLeft(find.byKey(switchKey)).dy,
+      greaterThan(tester.getBottomLeft(find.byKey(labelKey)).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('responsive field row unwraps flex children and stacks them', (
     tester,
   ) async {
@@ -338,6 +382,192 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final label in ['所在行', 'Row', 'Ряд']) {
+    testWidgets('short stepper label $label stays inline at 2x text', (
+      tester,
+    ) async {
+      const labelKey = Key('short-stepper-label');
+      const controlsKey = Key('short-stepper-controls');
+      const decreaseKey = Key('stepper-decrease');
+      const increaseKey = Key('stepper-increase');
+      var value = 2;
+      final changes = <int>[];
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => _testApp(
+            width: 320,
+            child: EditorResponsiveStepperRow(
+              label: label,
+              value: value,
+              min: 1,
+              max: 3,
+              labelKey: labelKey,
+              controlsKey: controlsKey,
+              decreaseKey: decreaseKey,
+              increaseKey: increaseKey,
+              onChanged: (next) => setState(() {
+                value = next;
+                changes.add(next);
+              }),
+            ),
+          ),
+        ),
+      );
+      final title = tester.getRect(find.byKey(labelKey));
+      final controls = tester.getRect(find.byKey(controlsKey));
+      expect(title.right, lessThan(controls.left));
+      expect(title.center.dy, closeTo(controls.center.dy, 1));
+      await tester.tap(find.byKey(increaseKey));
+      await tester.pumpAndSettle();
+      expect(changes, [3]);
+      expect(
+        tester.widget<IconButton>(find.byKey(increaseKey)).onPressed,
+        isNull,
+      );
+      await tester.tap(find.byKey(decreaseKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(decreaseKey));
+      await tester.pumpAndSettle();
+      expect(changes, [3, 2, 1]);
+      expect(
+        tester.widget<IconButton>(find.byKey(decreaseKey)).onPressed,
+        isNull,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('stepper accounts for themed buttons and multi-digit values', (
+    tester,
+  ) async {
+    const labelKey = Key('themed-stepper-label');
+    const controlsKey = Key('themed-stepper-controls');
+    await tester.pumpWidget(
+      _testApp(
+        width: 320,
+        child: IconButtonTheme(
+          data: const IconButtonThemeData(
+            style: ButtonStyle(
+              minimumSize: WidgetStatePropertyAll(Size(80, 48)),
+            ),
+          ),
+          child: EditorResponsiveStepperRow(
+            label: '所在行',
+            value: 100,
+            max: 100,
+            labelKey: labelKey,
+            controlsKey: controlsKey,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    final label = tester.getRect(find.byKey(labelKey));
+    final controls = tester.getRect(find.byKey(controlsKey));
+    expect(controls.top, greaterThan(label.bottom));
+    expect(controls.right, closeTo(label.right, 0.01));
+    expect(controls.width, greaterThan(200));
+    final number = tester.renderObject<RenderParagraph>(find.text('100'));
+    expect(number.size.width, greaterThan(40));
+    expect(number.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stepper follows RTL direction and supports dialog intrinsics', (
+    tester,
+  ) async {
+    const labelKey = Key('rtl-stepper-label');
+    const controlsKey = Key('rtl-stepper-controls');
+    await tester.pumpWidget(
+      _testApp(
+        width: 320,
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: EditorResponsiveStepperRow(
+            label: 'Row',
+            value: 2,
+            labelKey: labelKey,
+            controlsKey: controlsKey,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    final label = tester.getRect(find.byKey(labelKey));
+    final controls = tester.getRect(find.byKey(controlsKey));
+    expect(controls.right, lessThan(label.left));
+    expect(label.center.dy, closeTo(controls.center.dy, 1));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(
+      _testApp(
+        width: 320,
+        child: AlertDialog(
+          content: IntrinsicWidth(
+            child: EditorResponsiveStepperRow(
+              label: 'A long localized stepper label',
+              value: 2,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(EditorResponsiveStepperRow), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Dino row label and controls share a narrow card', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dino = PvzObject(
+      aliases: ['TestDino'],
+      objClass: 'DinoWaveActionProps',
+      objData: DinoWaveActionPropsData(dinoRow: 1).toJson(),
+    );
+    var changes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DinoEventScreen(
+          rtid: 'RTID(TestDino@CurrentLevel)',
+          levelFile: PvzLevelFile(objects: [dino]),
+          onChanged: () => changes++,
+          onBack: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final stepper = find.byType(EditorResponsiveStepperRow);
+    final title = find.descendant(of: stepper, matching: find.text('所在行'));
+    final controls = find.descendant(of: stepper, matching: find.byType(Row));
+    expect(
+      tester.getRect(title).right,
+      lessThan(tester.getRect(controls).left),
+    );
+    expect(
+      tester.getRect(title).center.dy,
+      closeTo(tester.getRect(controls).center.dy, 1),
+    );
+    await tester.tap(
+      find.descendant(of: stepper, matching: find.byIcon(Icons.add)),
+    );
+    await tester.pumpAndSettle();
+    expect(changes, 1);
+    expect(
+      DinoWaveActionPropsData.fromJson(
+        dino.objData as Map<String, dynamic>,
+      ).dinoRow,
+      2,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('responsive stepper gives a long label the full narrow width', (
     tester,
   ) async {
@@ -374,7 +604,7 @@ void main() {
       _testApp(
         width: 700,
         child: EditorResponsiveStepperRow(
-          label: 'Localized setting',
+          label: 'Localized row',
           value: 5,
           onChanged: (_) {},
           labelKey: labelKey,
@@ -413,6 +643,87 @@ void main() {
     final switchRect = tester.getRect(find.byKey(switchKey));
     expect(labelRect.width, greaterThan(250));
     expect(switchRect.top, greaterThan(labelRect.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 700.0]) {
+    testWidgets('short switch text stays inline at 2x text and width $width', (
+      tester,
+    ) async {
+      const labelKey = Key('short-switch-label');
+      const switchKey = Key('short-switch-control');
+      await tester.pumpWidget(
+        _testApp(
+          width: width,
+          child: EditorResponsiveSwitchRow(
+            label: '短标签',
+            value: true,
+            onChanged: (_) {},
+            labelKey: labelKey,
+            switchKey: switchKey,
+          ),
+        ),
+      );
+      final label = tester.getRect(find.byKey(labelKey));
+      final control = tester.getRect(find.byKey(switchKey));
+      expect(label.right, lessThan(control.left));
+      expect(label.center.dy, closeTo(control.center.dy, 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('text columns and themed switches share a row when both fit', (
+    tester,
+  ) async {
+    const contentKey = Key('switch-column');
+    await tester.pumpWidget(
+      _testApp(
+        width: 500,
+        child: EditorResponsiveActionRow(
+          scaleBreakpointWithText: true,
+          content: const Column(
+            key: contentKey,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('On'),
+              Text('Active', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+          action: Theme(
+            data: ThemeData(
+              switchTheme: const SwitchThemeData(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+              ),
+            ),
+            child: Switch.adaptive(value: true, onChanged: null),
+          ),
+        ),
+      ),
+    );
+    final content = tester.getRect(find.byKey(contentKey));
+    final control = tester.getRect(find.byType(Switch));
+    expect(content.right, lessThan(control.left));
+    expect(content.center.dy, closeTo(control.center.dy, 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('custom switch row content retains its safe narrow fallback', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _testApp(
+        width: 700,
+        child: EditorResponsiveActionRow(
+          scaleBreakpointWithText: true,
+          content: Builder(builder: (_) => const Text('On')),
+          action: Switch(value: false, onChanged: (_) {}),
+        ),
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.byType(Switch)).dy,
+      greaterThan(tester.getBottomLeft(find.text('On')).dy),
+    );
     expect(tester.takeException(), isNull);
   });
 

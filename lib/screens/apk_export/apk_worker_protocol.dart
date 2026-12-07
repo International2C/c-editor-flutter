@@ -1,0 +1,66 @@
+import 'dart:js_interop';
+
+import 'package:web/web.dart' as web;
+
+/// The source File is structured-cloned as a Blob reference, never converted
+/// into an ArrayBuffer. Only the small hook payload and selected levels travel
+/// as typed arrays. Identity JSON is returned solely for explicit backup.
+extension type ApkWorkerRequest._(JSObject _) implements JSObject {
+  external factory ApkWorkerRequest({
+    required String operation,
+    required String jobId,
+    web.File? source,
+    JSArray<JSString>? levelPaths,
+    JSArray<JSUint8Array>? levelBuffers,
+    JSUint8Array? dex,
+    JSUint8Array? arm32,
+    JSUint8Array? arm64,
+    JSUint8Array? originalCertificate,
+    String? signingBackup,
+  });
+
+  external String get operation;
+  external String get jobId;
+  external web.File? get source;
+  external JSArray<JSString>? get levelPaths;
+  external JSArray<JSUint8Array>? get levelBuffers;
+  external JSUint8Array? get dex;
+  external JSUint8Array? get arm32;
+  external JSUint8Array? get arm64;
+  external JSUint8Array? get originalCertificate;
+  external String? get signingBackup;
+}
+
+extension type ApkWorkerMessage._(JSObject _) implements JSObject {
+  external factory ApkWorkerMessage({
+    required String kind,
+    double? value,
+    String? phase,
+    String? errorCode,
+    String? detail,
+    web.File? output,
+    String? outputName,
+    String? reportJson,
+    String? fingerprint,
+    String? signingBackup,
+    String? storageLocation,
+    String? storageOperation,
+    int? requiredBytes,
+    int? availableBytes,
+  });
+
+  external String get kind;
+  external double? get value;
+  external String? get phase;
+  external String? get errorCode;
+  external String? get detail;
+  external web.File? get output;
+  external String? get outputName;
+  external String? get reportJson;
+  external String? get fingerprint;
+  external String? get signingBackup;
+  external String? get storageLocation;
+  external String? get storageOperation;
+  external int? get requiredBytes;
+  external int? get availableBytes;
+}

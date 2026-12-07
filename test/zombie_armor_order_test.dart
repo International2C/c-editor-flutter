@@ -1,0 +1,267 @@
+import 'dart:convert';
+
+import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/zombie_armor_catalog.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, dynamic> _object(
+  List<String> aliases,
+  Map<String, dynamic> data, {
+  String objClass = 'ArmorPropertySheet',
+}) => {'objclass': objClass, 'aliases': aliases, 'objdata': data};
+
+Map<String, dynamic> _armor(String alias, {String type = 'Test'}) =>
+    _object([alias], {'ArmorType': type, 'BaseHealth': 100});
+
+Map<String, dynamic> _type(
+  String alias,
+  String props, {
+  String? typeName,
+  String? rig,
+}) => _object(
+  [alias],
+  {
+    'TypeName': typeName ?? alias,
+    'Properties': 'RTID($props@PropertySheets)',
+    'AnimRigClass': ?rig,
+  },
+  objClass: 'ZombieType',
+);
+
+class _CatalogBundle extends CachingAssetBundle {
+  _CatalogBundle({
+    required List<Map<String, dynamic>> armor,
+    required List<Map<String, dynamic>> types,
+    required List<Map<String, dynamic>> props,
+    required List<String> zombies,
+    this.utf16 = false,
+  }) : assets = {
+         'assets/reference/ArmorTypes.json': jsonEncode({'objects': armor}),
+         'assets/reference/ZombieTypes.json': jsonEncode({'objects': types}),
+         'assets/reference/PropertySheets.json': jsonEncode({'objects': props}),
+         'assets/resources/Zombies.json': jsonEncode([
+           for (final id in zombies) {'id': id},
+         ]),
+       };
+
+  final Map<String, String> assets;
+  final bool utf16;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final source = assets[key]!;
+    final bytes = Uint8List.fromList(
+      utf16 && key.endsWith('Zombies.json')
+          ? [
+              0xff,
+              0xfe,
+              for (final c in source.codeUnits) ...[c & 255, c >> 8],
+            ]
+          : utf8.encode(source),
+    );
+    return ByteData.sublistView(bytes);
+  }
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async =>
+      assets[key]!;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'uses first catalog wearer, all aliases, and stable fallback order',
+    () async {
+      final bundle = _CatalogBundle(
+        utf16: true,
+        armor: [
+          _armor('UnusedA'),
+          _armor('Later'),
+          _object(
+            ['Shared', 'SharedAlias'],
+            {'ArmorType': 'Test', 'BaseHealth': 1},
+          ),
+          _armor('Early'),
+          _armor('UnusedB'),
+        ],
+        // Native reference order is intentionally different from picker order.
+        types: [
+          _type('last', 'LastProps'),
+          _type('native_second', 'SecondProps', typeName: 'second_type_name'),
+          _object(
+            ['native_first', 'first_alias'],
+            {
+              'TypeName': 'first_type',
+              'Properties': 'RTID(SheetAlias@PropertySheets)',
+            },
+            objClass: 'ZombieType',
+          ),
+          _type('first_alias', 'SecondProps'),
+        ],
+        props: [
+          _object(
+            ['FirstProps', 'SheetAlias'],
+            {
+              'ZombieArmorProps': [
+                'RTID(SharedAlias@ArmorTypes)',
+                'RTID(Early@ArmorTypes)',
+                'RTID(Later@CurrentLevel)',
+              ],
+            },
+            objClass: 'ZombiePropertySheet',
+          ),
+          _object(
+            ['SecondProps'],
+            {
+              'ZombieArmorProps': ['RTID(Later@ArmorTypes)'],
+            },
+            objClass: 'ZombiePropertySheet',
+          ),
+          _object(
+            ['LastProps'],
+            {
+              'ZombieArmorProps': ['RTID(Shared@ArmorTypes)'],
+            },
+            objClass: 'ZombiePropertySheet',
+          ),
+        ],
+        zombies: ['first_alias', 'second_type_name', 'last'],
+      );
+      final options = await ZombieArmorOption.loadGameOptions(bundle);
+      expect(options.map((option) => option.alias), [
+        'Shared',
+        'SharedAlias',
+        'Early',
+        'Later',
+        'UnusedA',
+        'UnusedB',
+      ]);
+    },
+  );
+
+  test('legacy helmets follow wearer rig and named variants', () async {
+    final bundle = _CatalogBundle(
+      armor: [
+        _object(
+          ['Utils'],
+          {
+            'ToggleLayers': {
+              'RomanRig': ['roman_helmet', 'brick_extra'],
+              'DarkRig': ['dark_crown'],
+            },
+          },
+          objClass: 'ArmorPropertySheetUtils',
+        ),
+        _object(
+          ['HelmetDefault'],
+          {
+            'ArmorType': 'Crown',
+            'BaseHealth': 1,
+            'ArmorLayers': ['roman_helmet'],
+          },
+        ),
+        _armor('ConeDefault', type: 'Cone'),
+        _object(
+          ['CrownDefault'],
+          {
+            'ArmorType': 'Crown',
+            'BaseHealth': 1,
+            'ArmorLayers': ['dark_crown'],
+          },
+        ),
+        _object(
+          ['ComplexBrickDefault'],
+          {
+            'ArmorType': 'ComplexBrick',
+            'BaseHealth': 1,
+            'ArmorLayers': ['brick_extra'],
+          },
+        ),
+        _armor('BrickDefault', type: 'Brick'),
+        _armor('ZCorpConeDefault', type: 'Cone'),
+      ],
+      types: [
+        _type('roman', 'CrownProps', rig: 'RomanRig'),
+        _type('egypt', 'ConeProps'),
+        _type('dark', 'CrownProps', rig: 'DarkRig'),
+        _type('zcorp_armor1', 'ConeProps'),
+        _type('egypt_brick', 'BrickProps'),
+        _type('roman_brick', 'BrickProps', rig: 'RomanRig'),
+      ],
+      props: [
+        _object(
+          ['ConeProps'],
+          {'Helm': 'cone'},
+          objClass: 'ZombiePropertySheet',
+        ),
+        _object(
+          ['BrickProps'],
+          {'Helm': 'brick'},
+          objClass: 'ZombiePropertySheet',
+        ),
+        _object(
+          ['CrownProps'],
+          {'Helm': 'crown'},
+          objClass: 'ZombiePropertySheet',
+        ),
+      ],
+      zombies: [
+        'egypt',
+        'egypt_brick',
+        'dark',
+        'zcorp_armor1',
+        'roman',
+        'roman_brick',
+      ],
+    );
+    expect(
+      (await ZombieArmorOption.loadGameOptions(
+        bundle,
+      )).map((option) => option.alias),
+      [
+        'ConeDefault',
+        'BrickDefault',
+        'CrownDefault',
+        'ZCorpConeDefault',
+        'HelmetDefault',
+        'ComplexBrickDefault',
+      ],
+    );
+  });
+
+  test('bundled Roman helmet is grouped with Roman equipment', () async {
+    final aliases = (await ZombieArmorOption.loadGameOptions(
+      rootBundle,
+    )).map((option) => option.alias).toList();
+    expect(aliases.take(3), ['ConeDefault', 'BucketDefault', 'BrickDefault']);
+    final roman = aliases.indexOf('HelmetDefault');
+    expect(roman, greaterThan(aliases.indexOf('CrownDefault')));
+    expect(roman, greaterThan(aliases.indexOf('CoalCartDefault')));
+    expect(roman, lessThan(aliases.indexOf('RomanShieldMain')));
+    expect(roman, lessThan(aliases.indexOf('RomanGargantuarHelm')));
+    expect(aliases[roman + 1], 'ComplexBrickDefault');
+  });
+
+  test('local armor preserves level object and alias order', () {
+    final options = ZombieArmorOption.levelOptions(
+      PvzLevelFile(
+        objects: [
+          PvzObject.fromJson(_armor('Second', type: 'Bucket')),
+          PvzObject.fromJson(
+            _object(
+              ['First', 'FirstAlias'],
+              {'ArmorType': 'Cone', 'BaseHealth': 1},
+            ),
+          ),
+        ],
+      ),
+    );
+    expect(options.map((option) => option.alias), [
+      'Second',
+      'First',
+      'FirstAlias',
+    ]);
+  });
+}

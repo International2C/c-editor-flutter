@@ -4,6 +4,28 @@ import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/repository/zombie_properties_repository.dart';
 
 abstract final class CustomZombiePropertySync {
+  static const _helmFields = ['Helm', 'HelmHitpoints'];
+  static const _armorReferencesField = 'ZombieArmorProps';
+
+  /// Applies only the armor fields edited in the property screen. A null
+  /// helmet field removes that key. A null reference list leaves it alone.
+  static void patchArmor({
+    required PvzObject propsObj,
+    Map<String, Object?> fields = const {},
+    List<Object?>? armorReferences,
+  }) {
+    final current = propsObj.objData;
+    if (current is! Map) return;
+    final raw = Map<String, dynamic>.from(current);
+    for (final field in _helmFields) {
+      if (fields.containsKey(field)) _setOrRemove(raw, field, fields[field]);
+    }
+    if (armorReferences != null) {
+      raw[_armorReferencesField] = _cloneJson(armorReferences);
+    }
+    propsObj.objData = raw;
+  }
+
   static void sync({
     required PvzObject typeObj,
     required PvzObject propsObj,
@@ -11,9 +33,10 @@ abstract final class CustomZombiePropertySync {
     required ZombiePropertySheetData propsData,
     required List<double> resistances,
     bool patchResistances = false,
+    bool patchResilience = true,
   }) {
-    final protectFullObjects = ZombiePropertiesRepository
-        .supportsResilienceShield(typeData.typeName);
+    final protectFullObjects =
+        ZombiePropertiesRepository.supportsResilienceShield(typeData.typeName);
     final typeRaw = _baseData(
       current: typeObj.objData,
       original: protectFullObjects
@@ -28,6 +51,17 @@ abstract final class CustomZombiePropertySync {
             )
           : null,
     );
+    final currentProps = propsObj.objData;
+    if (currentProps is Map) {
+      // The template fallback repairs older cropped property sheets. Armor
+      // keys already come from the level, including keys explicitly removed.
+      for (final field in [..._helmFields, _armorReferencesField]) {
+        if (!currentProps.containsKey(field)) propsRaw.remove(field);
+      }
+      if (!patchResilience && !currentProps.containsKey('Resilience')) {
+        propsRaw.remove('Resilience');
+      }
+    }
 
     _patchTypeData(
       typeRaw,
@@ -35,7 +69,7 @@ abstract final class CustomZombiePropertySync {
       resistances,
       patchResistances: patchResistances,
     );
-    _patchPropertyData(propsRaw, propsData);
+    _patchPropertyData(propsRaw, propsData, patchResilience: patchResilience);
 
     typeObj.objData = typeRaw;
     propsObj.objData = propsRaw;
@@ -77,8 +111,9 @@ abstract final class CustomZombiePropertySync {
 
   static void _patchPropertyData(
     Map<String, dynamic> raw,
-    ZombiePropertySheetData data,
-  ) {
+    ZombiePropertySheetData data, {
+    required bool patchResilience,
+  }) {
     raw['Hitpoints'] = data.hitpoints;
     raw['Speed'] = data.speed;
     _setOrRemove(raw, 'SpeedVariance', data.speedVariance);
@@ -114,6 +149,7 @@ abstract final class CustomZombiePropertySync {
     _setOrRemove(raw, 'ArmDropFraction', data.armDropFraction);
     _setOrRemove(raw, 'HeadDropFraction', data.headDropFraction);
 
+    if (!patchResilience) return;
     final resilience = data.resilience;
     if (resilience == null) {
       raw.remove('Resilience');

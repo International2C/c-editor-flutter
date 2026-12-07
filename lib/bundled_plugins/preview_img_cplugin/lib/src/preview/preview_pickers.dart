@@ -448,6 +448,7 @@ class _PreviewStickerPickerDialogState
       'tool_packets': ('previewStickerTagToolPackets', 'Tool Packets'),
       'components': ('previewStickerTagComponents', 'Components'),
       'npcs': ('previewStickerTagNPC', 'NPC'),
+      'armors': ('previewStickerTagArmors', 'Zombie armors'),
       'round_icons': ('previewStickerTagMapAndMusic', 'Modes and music'),
       'ui': ('previewStickerTagUI', 'Tags and themes'),
       'worlds': ('previewStickerTagWorlds', 'Worlds'),

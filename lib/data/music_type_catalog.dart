@@ -520,6 +520,14 @@ abstract final class MusicTypeCatalog {
       noteKeys: ['musicTypeNote_regularBossNoIntro'],
     ),
     MusicTypeModule(
+      suffix: 'Feastivus',
+      choices: [
+        MusicTypeChoice(value: mainPath, labelKey: 'musicSuffix_Feastivus'),
+        MusicTypeChoice(value: miniGameA, labelKey: 'musicSuffix_Feastivus'),
+        MusicTypeChoice(value: miniGameB, labelKey: 'musicSuffix_Feastivus'),
+      ],
+    ),
+    MusicTypeModule(
       suffix: 'Gnomiverse',
       choices: [
         MusicTypeChoice(

@@ -1,0 +1,924 @@
+import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/l10n/app_localizations.dart';
+import 'package:c_editor/l10n/resource_names.dart';
+import 'package:c_editor/data/zombie_armor_catalog.dart';
+import 'package:c_editor/screens/editor/others/zombie_armor_settings.dart';
+import 'package:c_editor/widgets/custom_stage_editor_widgets.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _catalogPath = 'assets/reference/ArmorTypes.json';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late List<ZombieArmorOption> options;
+  late String catalog;
+
+  setUpAll(() async {
+    await ResourceNames.ensureLoaded();
+    catalog = await rootBundle.loadString(_catalogPath);
+    options = await ZombieArmorOption.loadGameOptions(rootBundle);
+  });
+
+  test('every built-in armor has an icon in the asset manifest', () async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final assets = manifest.listAssets().toSet();
+    expect(options, isNotEmpty);
+    for (final option in options) {
+      expect(
+        assets,
+        contains('assets/images/armors/${option.icon}.webp'),
+        reason: option.alias,
+      );
+    }
+  });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('names all bundled armor in $locale', (tester) async {
+      const key = ValueKey('armor-name-context');
+      await tester.pumpWidget(_app(locale, const SizedBox(key: key)));
+      final context = tester.element(find.byKey(key));
+
+      expect(options, isNotEmpty);
+      for (final option in options) {
+        expect(
+          option.displayName(context),
+          isNot(anyOf(isEmpty, option.alias)),
+          reason: '${option.rtid} in $locale',
+        );
+      }
+
+      if (locale.languageCode == 'zh') {
+        final names = {
+          for (final option in options)
+            option.alias: option.displayName(context),
+        };
+        expect(names['NutCrackerArm'], '胡桃夹子手臂');
+        expect(names['NutCrackerBody'], '胡桃夹子躯干');
+        expect(names['NutCrackerWindUpKey'], '胡桃夹子发条');
+      }
+      if (locale.languageCode == 'en') {
+        final dagger = options.singleWhere(
+          (option) => option.alias == 'QinJingkeDagger',
+        );
+        expect(dagger.displayName(context), "Assassin's dagger");
+      }
+    });
+
+    testWidgets('names imported generic armor in $locale', (tester) async {
+      const key = ValueKey('armor-name-context');
+      await tester.pumpWidget(_app(locale, const SizedBox(key: key)));
+      final context = tester.element(find.byKey(key));
+      const namesByLocale = {
+        'zh': ['头盔', '铁镐', '未注明防具'],
+        'en': ['Helmet', 'Iron pickaxe', 'Unspecified armor'],
+        'ru': ['Шлем', 'Железная кирка', 'Неуказанная броня'],
+      };
+      const types = ['Helmet', 'MiningTool', 'Unknown'];
+      final imported = ZombieArmorOption.levelOptions(
+        PvzLevelFile(
+          objects: [
+            for (final type in types)
+              PvzObject(
+                aliases: ['Imported_$type'],
+                objClass: 'ArmorPropertySheet',
+                objData: {'ArmorType': type, 'BaseHealth': 150},
+              ),
+          ],
+        ),
+      );
+
+      expect(
+        imported.map((option) => option.displayName(context)),
+        namesByLocale[locale.languageCode],
+      );
+    });
+  }
+
+  testWidgets('uses an unknown local armor alias as its title', (tester) async {
+    const key = ValueKey('armor-name-context');
+    await tester.pumpWidget(_app(const Locale('zh'), const SizedBox(key: key)));
+    final context = tester.element(find.byKey(key));
+    final armor = PvzObject(
+      aliases: ['ImportedShield'],
+      objClass: 'ArmorPropertySheet',
+      objData: {'ArmorType': 'Unrecognized', 'BaseHealth': 150},
+    );
+    final option = ZombieArmorOption.levelOptions(
+      PvzLevelFile(objects: [armor]),
+    ).single;
+
+    expect(option.displayName(context), 'ImportedShield');
+  });
+
+  testWidgets(
+    'clears helmet focus on mouse selection and keeps keyboard focus',
+    (tester) async {
+      final focusManager = FocusManager.instance;
+      final previousStrategy = focusManager.highlightStrategy;
+      focusManager.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(() => focusManager.highlightStrategy = previousStrategy);
+      final props = PvzObject(
+        objClass: 'ZombiePropertySheet',
+        objData: {'Helm': 'bucket', 'HelmHitpoints': 1100},
+      );
+      await _mountArmorSettings(
+        tester,
+        catalog: catalog,
+        level: PvzLevelFile(objects: [props]),
+        props: props,
+        onChanged: () {},
+      );
+
+      final helmetField = find.byKey(const ValueKey('zombie-armor-helmet'));
+      final dropdown = find.descendant(
+        of: helmetField,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is DropdownButton<Object>,
+        ),
+      );
+      final decorator = find.descendant(
+        of: helmetField,
+        matching: find.byType(InputDecorator),
+      );
+      final focusNode = tester
+          .widget<DropdownButton<Object>>(dropdown)
+          .focusNode!;
+      for (var selection = 0; selection < 2; selection++) {
+        await tester.tap(dropdown, kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('无头盔').last, kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        expect(props.objData.containsKey('Helm'), isFalse);
+        expect(focusNode.hasPrimaryFocus, isFalse);
+        expect(tester.widget<InputDecorator>(decorator).isFocused, isFalse);
+      }
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(props.objData['Helm'], 'cone');
+      expect(focusNode.hasPrimaryFocus, isTrue);
+      expect(tester.widget<InputDecorator>(decorator).isFocused, isTrue);
+    },
+  );
+
+  testWidgets('edits helmet health inline and rejects invalid values', (
+    tester,
+  ) async {
+    final props = PvzObject(
+      objClass: 'ZombiePropertySheet',
+      objData: {'Helm': 'bucket', 'HelmHitpoints': 1100, 'Hitpoints': 175},
+    );
+    await _mountArmorSettings(
+      tester,
+      catalog: catalog,
+      level: PvzLevelFile(objects: [props]),
+      props: props,
+      onChanged: () {},
+    );
+
+    final health = find.byKey(const ValueKey('zombie-armor-helmet-health'));
+    expect(
+      find.descendant(of: health, matching: find.byType(EditableText)),
+      findsOneWidget,
+    );
+    await tester.enterText(health, '162.5');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(props.objData, {
+      'Helm': 'bucket',
+      'HelmHitpoints': 162.5,
+      'Hitpoints': 175,
+    });
+
+    await tester.enterText(health, '-5');
+    await tester.pumpAndSettle();
+    expect(find.text('请输入大于或等于0的有效数值。'), findsOneWidget);
+    expect(props.objData['HelmHitpoints'], 162.5);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('drags armor attachments while preserving repeated references', (
+    tester,
+  ) async {
+    const arm = 'RTID(NutCrackerArm@ArmorTypes)';
+    const cone = 'RTID(ConeDefault@ArmorTypes)';
+    const malformed = 37;
+    final props = PvzObject(
+      objClass: 'ZombiePropertySheet',
+      objData: {
+        'ZombieArmorProps': [arm, malformed, cone, arm],
+      },
+    );
+    var changes = 0;
+    await _mountArmorSettings(
+      tester,
+      catalog: catalog,
+      level: PvzLevelFile(objects: [props]),
+      props: props,
+      onChanged: () => changes++,
+    );
+    await _dragRowToTop(
+      tester,
+      handle: find.byKey(const ValueKey('zombie-armor-drag-3')),
+      row: find.byKey(const ValueKey('zombie-armor-item-3')),
+      firstRow: find.byKey(const ValueKey('zombie-armor-item-0')),
+    );
+
+    expect(props.objData['ZombieArmorProps'], [arm, arm, malformed, cone]);
+    expect(changes, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('searches by localized name and alias and saves the RTID', (
+    tester,
+  ) async {
+    final props = PvzObject(objClass: 'ZombiePropertySheet', objData: {});
+    const armRtid = 'RTID(NutCrackerArm@ArmorTypes)';
+    await _mountArmorSettings(
+      tester,
+      catalog: catalog,
+      level: PvzLevelFile(objects: [props]),
+      props: props,
+      onChanged: () {},
+    );
+    await tester.tap(find.byKey(const ValueKey('zombie-armor-add')));
+    await tester.pumpAndSettle();
+
+    final search = find.byKey(const ValueKey('zombie-armor-search'));
+    final match = find.byKey(const ValueKey('zombie-armor-option-$armRtid'));
+    for (final query in ['胡桃夹子手臂', 'NutCrackerArm']) {
+      await tester.enterText(search, query);
+      await tester.pumpAndSettle();
+      expect(match, findsOneWidget);
+      expect(
+        find.descendant(of: match, matching: find.text('胡桃夹子手臂')),
+        findsOneWidget,
+      );
+    }
+    expect(find.textContaining('游戏防具'), findsNothing);
+    expect(
+      find.descendant(of: match, matching: find.byType(IconButton)),
+      findsNothing,
+    );
+
+    await tester.tap(match);
+    await tester.pumpAndSettle();
+    expect(props.objData['ZombieArmorProps'], [armRtid]);
+    expect(find.text('胡桃夹子手臂'), findsOneWidget);
+    expect(find.byKey(const ValueKey('zombie-armor-menu-0')), findsNothing);
+    final remove = find.byKey(const ValueKey('zombie-armor-delete-0'));
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(of: remove, matching: find.byType(Icon)),
+          )
+          .icon,
+      Icons.delete_outline,
+    );
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(props.objData['ZombieArmorProps'], isEmpty);
+  });
+
+  testWidgets('badges custom armor and shows compact picker health', (
+    tester,
+  ) async {
+    const localRtid = 'RTID(SharedTest_ConeDefault@CurrentLevel)';
+    const builtInRtid = 'RTID(ConeDefault@ArmorTypes)';
+    final armor = PvzObject(
+      aliases: ['SharedTest_ConeDefault'],
+      objClass: 'ArmorPropertySheet',
+      objData: {'ArmorType': 'Cone', 'BaseHealth': 100},
+    );
+    final props = PvzObject(
+      objClass: 'ZombiePropertySheet',
+      objData: {
+        'ZombieArmorProps': [localRtid],
+      },
+    );
+    await _mountArmorSettings(
+      tester,
+      catalog: catalog,
+      level: PvzLevelFile(objects: [armor, props]),
+      props: props,
+      onChanged: () {},
+    );
+
+    void expectCustomTitle(Finder row) {
+      final badge = find.descendant(
+        of: row,
+        matching: find.byType(CustomResourceBadge),
+      );
+      final name = find.descendant(of: row, matching: find.text('路障'));
+      expect(
+        tester.widget<CustomResourceBadge>(badge).color,
+        const Color(0xffffc107),
+      );
+      expect(
+        tester.getTopRight(badge).dx,
+        lessThan(tester.getTopLeft(name).dx),
+      );
+    }
+
+    expectCustomTitle(find.byKey(const ValueKey('zombie-armor-item-0')));
+    await tester.tap(find.byKey(const ValueKey('zombie-armor-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('zombie-armor-search')),
+      'ConeDefault',
+    );
+    await tester.pumpAndSettle();
+
+    final local = find.byKey(const ValueKey('zombie-armor-option-$localRtid'));
+    final builtIn = find.byKey(
+      const ValueKey('zombie-armor-option-$builtInRtid'),
+    );
+    expectCustomTitle(local);
+    expect(
+      find.descendant(of: builtIn, matching: find.byType(CustomResourceBadge)),
+      findsNothing,
+    );
+    for (final row in [local, builtIn]) {
+      final details = tester.widget<ListTile>(row).subtitle! as Text;
+      expect(details.data, contains('基础血量'));
+      expect(details.data, isNot(contains('(BaseHealth)')));
+    }
+  });
+
+  testWidgets('edits localized flags while preserving imported armor data', (
+    tester,
+  ) async {
+    const alias = 'ImportedTestArmor';
+    const unknownFlag = 'custom_patch_flag';
+    const data = {
+      'ArmorType': 'Cone',
+      'BaseHealth': 100,
+      'ArmorFlags': ['damageable', unknownFlag, 'metallic', 'body'],
+      'ArmorLayers': ['undamaged', 'damaged'],
+      'ArmorLayerHealth': [50],
+      'ImportedProperty': 'preserve me',
+    };
+    final armor = PvzObject(
+      aliases: [alias],
+      objClass: 'ArmorPropertySheet',
+      objData: data,
+    );
+    final props = PvzObject(
+      objClass: 'ZombiePropertySheet',
+      objData: {
+        'ZombieArmorProps': ['RTID($alias@CurrentLevel)'],
+      },
+    );
+    var changes = 0;
+    await _mountArmorSettings(
+      tester,
+      catalog: catalog,
+      level: PvzLevelFile(objects: [armor, props]),
+      props: props,
+      onChanged: () => changes++,
+    );
+    await tester.tap(find.byKey(const ValueKey('zombie-armor-menu-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('更换防具'), findsNothing);
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+
+    TextField editor(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+    const healthKey = 'zombie-armor-health-input';
+    expect(editor(healthKey).decoration?.labelText, '基础血量 (BaseHealth)');
+    final layers = editor('zombie-armor-ArmorLayers').decoration!;
+    expect(layers.labelText, '防具图层 (ArmorLayers)');
+    expect(
+      (layers.helper! as Text).textSpan!.toPlainText(),
+      '每行填写一个僵尸动画中已有的图层名，需准确无误。',
+    );
+    final thresholds = editor('zombie-armor-ArmorLayerHealth').decoration!;
+    expect(thresholds.labelText, '防具损伤点 (ArmorLayerHealth)');
+    expect(
+      (thresholds.helper! as Text).textSpan!.toPlainText(),
+      '每行填写一个血量阈值，防具在剩余血量低于阈值时会切换到下一档图层，如三个图层填两个阈值，只有一个图层时可留空。\n'
+      '修改防具的基础血量不会自动更改阈值，损伤点仍会按原数值判断。',
+    );
+
+    expect(find.text('防具标签 (ArmorFlags)'), findsOneWidget);
+    Finder flag(String code) => find.byKey(ValueKey('zombie-armor-flag-$code'));
+    const labels = {
+      'metallic': '金属防具',
+      'damageable': '启用受损图层',
+      'droppable': '可掉落',
+      'passdamage': '传递所受伤害',
+      'absorboverflow': '吸收溢出伤害',
+      'body': '身体防具',
+      'helm': '头部防具',
+      'invincible': '普攻不掉血',
+    };
+    for (final entry in labels.entries) {
+      final tile = tester.widget<CheckboxListTile>(flag(entry.key));
+      expect((tile.title! as Text).data, '${entry.value} (${entry.key})');
+      expect(tile.subtitle, isNull);
+      expect(tile.value, (data['ArmorFlags']! as List).contains(entry.key));
+    }
+    final unknown = tester.widget<CheckboxListTile>(
+      find.ancestor(
+        of: find.text(unknownFlag),
+        matching: find.byType(CheckboxListTile),
+      ),
+    );
+    expect(unknown.value, isTrue);
+    expect(unknown.onChanged, isNotNull);
+
+    await tester.enterText(find.byKey(const ValueKey(healthKey)), '120');
+    for (final code in ['metallic', 'helm']) {
+      await tester.ensureVisible(flag(code));
+      await tester.pumpAndSettle();
+      await tester.tap(flag(code));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(armor.objData, {
+      ...data,
+      'BaseHealth': 120,
+      'ArmorFlags': ['damageable', unknownFlag, 'body', 'helm'],
+    });
+    expect(changes, 1);
+  });
+
+  testWidgets(
+    'flag checkboxes keep one fixed list and preserve untouched raw values',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const alias = 'OrderedTestArmor';
+      const unknown = 'custom_patch_flag';
+      const original = [
+        'damageable',
+        unknown,
+        'metallic',
+        37,
+        'body',
+        'damageable',
+      ];
+      final armor = PvzObject(
+        aliases: [alias],
+        objClass: 'ArmorPropertySheet',
+        objData: {
+          'ArmorType': 'Cone',
+          'BaseHealth': 100,
+          'ArmorFlags': original,
+        },
+      );
+      final props = PvzObject(
+        objClass: 'ZombiePropertySheet',
+        objData: {
+          'ZombieArmorProps': ['RTID($alias@CurrentLevel)'],
+        },
+      );
+      var changes = 0;
+      await _mountArmorSettings(
+        tester,
+        catalog: catalog,
+        level: PvzLevelFile(objects: [armor, props]),
+        props: props,
+        onChanged: () => changes++,
+      );
+
+      Future<void> openEditor() async {
+        await tester.tap(find.byKey(const ValueKey('zombie-armor-menu-0')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('编辑'));
+        await tester.pumpAndSettle();
+      }
+
+      Finder flag(String code) =>
+          find.byKey(ValueKey('zombie-armor-flag-$code'));
+      void expectOrder(List<String> codes) {
+        for (var i = 1; i < codes.length; i++) {
+          expect(
+            tester.getTopLeft(flag(codes[i])).dy,
+            greaterThan(tester.getTopLeft(flag(codes[i - 1])).dy),
+          );
+        }
+      }
+
+      await openEditor();
+      final flags = find.byKey(const ValueKey('zombie-armor-flags'));
+      expect(
+        find.descendant(of: flags, matching: find.byType(ReorderableListView)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: flags, matching: find.byIcon(Icons.drag_indicator)),
+        findsNothing,
+      );
+      expect(find.text('拖动 ⋮⋮ 调整已勾选标签的顺序'), findsNothing);
+      const order = [
+        'metallic',
+        'damageable',
+        'droppable',
+        'passdamage',
+        'absorboverflow',
+        'body',
+        'helm',
+        'invincible',
+        'visibleondestroy',
+        unknown,
+      ];
+      expectOrder(order);
+      for (final code in ['damageable', unknown]) {
+        for (final checked in [false, true]) {
+          await _tapVisible(tester, flag(code));
+          expect(tester.widget<CheckboxListTile>(flag(code)).value, checked);
+          expect(flag(code), findsOneWidget);
+          expectOrder(order);
+        }
+      }
+      expect(armor.objData['ArmorFlags'], original);
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(armor.objData['ArmorFlags'], original);
+      expect(changes, 0);
+
+      await openEditor();
+      await _tapVisible(tester, flag('helm'));
+      expect(tester.widget<CheckboxListTile>(flag('helm')).value, isTrue);
+      expectOrder(order);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(armor.objData['ArmorFlags'], original);
+      expect(changes, 0);
+    },
+  );
+
+  testWidgets(
+    'custom flag input deduplicates codes and saves only checked flags',
+    (tester) async {
+      const alias = 'CustomFlagsArmor';
+      const original = ['metallic', 'imported_custom', 37, 'metallic'];
+      final armor = PvzObject(
+        aliases: [alias],
+        objClass: 'ArmorPropertySheet',
+        objData: {
+          'ArmorType': 'Cone',
+          'BaseHealth': 100,
+          'ArmorFlags': original,
+        },
+      );
+      final props = PvzObject(
+        objClass: 'ZombiePropertySheet',
+        objData: {
+          'ZombieArmorProps': ['RTID($alias@CurrentLevel)'],
+        },
+      );
+      var changes = 0;
+      await _mountArmorSettings(
+        tester,
+        catalog: catalog,
+        level: PvzLevelFile(objects: [armor, props]),
+        props: props,
+        onChanged: () => changes++,
+      );
+      await _openAttachedArmor(tester, const Locale('zh'));
+      Finder flag(String code) =>
+          find.byKey(ValueKey('zombie-armor-flag-$code'));
+      const addKey = ValueKey('zombie-armor-add-custom-flag');
+      const inputKey = ValueKey('zombie-armor-custom-flag-input');
+      const confirmKey = ValueKey('zombie-armor-custom-flag-add');
+      const cancelKey = ValueKey('zombie-armor-custom-flag-cancel');
+
+      await _tapVisible(tester, find.byKey(addKey));
+      expect(
+        tester.widget<FilledButton>(find.byKey(confirmKey)).onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byKey(inputKey), 'cancelled_flag');
+      await tester.tap(find.byKey(cancelKey));
+      await tester.pumpAndSettle();
+      expect(flag('cancelled_flag'), findsNothing);
+      expect(armor.objData['ArmorFlags'], original);
+
+      await _tapVisible(tester, find.byKey(addKey));
+      await tester.enterText(
+        find.byKey(inputKey),
+        '  extension_flag  \ndamageable\nextension_flag\n\nmetallic\nanother_flag ',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(confirmKey));
+      await tester.pumpAndSettle();
+      for (final code in [
+        'metallic',
+        'damageable',
+        'extension_flag',
+        'another_flag',
+      ]) {
+        expect(flag(code), findsOneWidget);
+        expect(tester.widget<CheckboxListTile>(flag(code)).value, isTrue);
+      }
+      expect(armor.objData['ArmorFlags'], original);
+      for (final checked in [false, true]) {
+        await _tapVisible(tester, flag('extension_flag'));
+        expect(flag('extension_flag'), findsOneWidget);
+        expect(
+          tester.widget<CheckboxListTile>(flag('extension_flag')).value,
+          checked,
+        );
+      }
+      await _tapVisible(tester, flag('imported_custom'));
+      expect(flag('imported_custom'), findsOneWidget);
+      expect(
+        tester.widget<CheckboxListTile>(flag('imported_custom')).value,
+        isFalse,
+      );
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      const saved = [
+        'metallic',
+        37,
+        'metallic',
+        'damageable',
+        'extension_flag',
+        'another_flag',
+      ];
+      expect(armor.objData['ArmorFlags'], saved);
+      expect(changes, 1);
+
+      await _openAttachedArmor(tester, const Locale('zh'));
+      await _tapVisible(tester, find.byKey(addKey));
+      await tester.enterText(find.byKey(inputKey), 'unsaved_flag');
+      await tester.pump();
+      await tester.tap(find.byKey(confirmKey));
+      await tester.pumpAndSettle();
+      expect(flag('unsaved_flag'), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(armor.objData['ArmorFlags'], saved);
+      expect(changes, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'custom flags remain usable at 320px and 2x Russian text in $brightness',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 900);
+        addTearDown(tester.view.reset);
+        const alias = 'NarrowFlagsArmor';
+        const original = ['damageable', 'imported_custom'];
+        final armor = PvzObject(
+          aliases: [alias],
+          objClass: 'ArmorPropertySheet',
+          objData: {
+            'ArmorType': 'Cone',
+            'BaseHealth': 100,
+            'ArmorFlags': original,
+          },
+        );
+        final props = PvzObject(
+          objClass: 'ZombiePropertySheet',
+          objData: {
+            'ZombieArmorProps': ['RTID($alias@CurrentLevel)'],
+          },
+        );
+        var changes = 0;
+        const locale = Locale('ru');
+        await _mountArmorSettings(
+          tester,
+          catalog: catalog,
+          level: PvzLevelFile(objects: [armor, props]),
+          props: props,
+          onChanged: () => changes++,
+          locale: locale,
+          brightness: brightness,
+          textScale: 2,
+          scrollable: true,
+        );
+        await _openAttachedArmor(tester, locale);
+        final imported = find.byKey(
+          const ValueKey('zombie-armor-flag-imported_custom'),
+        );
+        await _tapVisible(tester, imported);
+        expect(tester.widget<CheckboxListTile>(imported).value, isFalse);
+        expect(tester.takeException(), isNull);
+        await _tapVisible(
+          tester,
+          find.byKey(const ValueKey('zombie-armor-add-custom-flag')),
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('zombie-armor-custom-flag-input')),
+          'narrow_custom',
+        );
+        await tester.pump();
+        await _tapVisible(
+          tester,
+          find.byKey(const ValueKey('zombie-armor-custom-flag-add')),
+        );
+        final added = find.byKey(
+          const ValueKey('zombie-armor-flag-narrow_custom'),
+        );
+        await tester.ensureVisible(added);
+        await tester.pumpAndSettle();
+        expect(tester.widget<CheckboxListTile>(added).value, isTrue);
+        expect(tester.takeException(), isNull);
+        final l10n = lookupAppLocalizations(locale);
+        await tester.tap(find.text(l10n.save));
+        await tester.pumpAndSettle();
+        expect(armor.objData['ArmorFlags'], ['damageable', 'narrow_custom']);
+        expect(changes, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('creates custom armor after selecting a base and saving', (
+    tester,
+  ) async {
+    const existingRtid = 'RTID(NutCrackerArm@ArmorTypes)';
+    const baseRtid = 'RTID(NewspaperDefault@ArmorTypes)';
+    final base = options.singleWhere((option) => option.rtid == baseRtid);
+    final props = PvzObject(
+      objClass: 'ZombiePropertySheet',
+      objData: {
+        'ZombieArmorProps': [existingRtid],
+      },
+    );
+    final level = PvzLevelFile(objects: [props]);
+    var changes = 0;
+    await _mountArmorSettings(
+      tester,
+      catalog: catalog,
+      level: level,
+      props: props,
+      onChanged: () => changes++,
+    );
+
+    Future<void> chooseBase() async {
+      await tester.tap(find.byKey(const ValueKey('zombie-armor-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('zombie-armor-create')));
+      await tester.pumpAndSettle();
+      expect(find.text('选择基础防具'), findsOneWidget);
+
+      final search = find.byKey(const ValueKey('zombie-armor-search'));
+      await tester.enterText(search, 'NewspaperDefault');
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('zombie-armor-option-$baseRtid')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('zombie-armor-health-input')),
+        findsOneWidget,
+      );
+      expect(level.objects, [props]);
+      expect(props.objData['ZombieArmorProps'], [existingRtid]);
+    }
+
+    await chooseBase();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(changes, 0);
+    expect(level.objects, [props]);
+    expect(props.objData['ZombieArmorProps'], [existingRtid]);
+
+    await chooseBase();
+    await tester.enterText(
+      find.byKey(const ValueKey('zombie-armor-health-input')),
+      '162.5',
+    );
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    final armor = level.objects.singleWhere((object) => object != props);
+    expect(armor.objClass, 'NewspaperArmorPropertySheet');
+    expect(armor.objData, {...base.data, 'BaseHealth': 162.5});
+    expect(props.objData['ZombieArmorProps'], [
+      existingRtid,
+      'RTID(${armor.aliases!.single}@CurrentLevel)',
+    ]);
+    expect(changes, 1);
+  });
+}
+
+Future<void> _dragRowToTop(
+  WidgetTester tester, {
+  required Finder handle,
+  required Finder row,
+  required Finder firstRow,
+}) async {
+  final first = tester.getRect(firstRow);
+  final start = tester.getCenter(handle);
+  final destination =
+      first.top + first.height / 4 + start.dy - tester.getTopLeft(row).dy;
+  final gesture = await tester.startGesture(start);
+  await tester.pump();
+  await gesture.moveBy(const Offset(0, -24));
+  await tester.pump();
+  for (var step = 1; step <= 8; step++) {
+    await gesture.moveTo(
+      Offset(
+        start.dx,
+        start.dy - 24 + (destination - start.dy + 24) * step / 8,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapVisible(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openAttachedArmor(WidgetTester tester, Locale locale) async {
+  await _tapVisible(tester, find.byKey(const ValueKey('zombie-armor-menu-0')));
+  await tester.tap(find.text(lookupAppLocalizations(locale).edit));
+  await tester.pumpAndSettle();
+}
+
+Widget _app(
+  Locale locale,
+  Widget home, {
+  Brightness? brightness,
+  double textScale = 1,
+}) => MaterialApp(
+  locale: locale,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  theme: brightness == null ? null : ThemeData(brightness: brightness),
+  builder: textScale == 1
+      ? null
+      : (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+  home: home,
+);
+
+Future<void> _mountArmorSettings(
+  WidgetTester tester, {
+  required String catalog,
+  required PvzLevelFile level,
+  required PvzObject props,
+  required VoidCallback onChanged,
+  Locale locale = const Locale('zh'),
+  Brightness? brightness,
+  double textScale = 1,
+  bool scrollable = false,
+}) async {
+  final settings = ZombieArmorSettings(
+    levelFile: level,
+    zombieAlias: 'test_zombie',
+    propertyObject: props,
+    onChanged: onChanged,
+  );
+  await tester.pumpWidget(
+    _app(
+      locale,
+      DefaultAssetBundle(
+        bundle: _ArmorCatalogBundle(catalog),
+        child: Scaffold(
+          body: scrollable ? SingleChildScrollView(child: settings) : settings,
+        ),
+      ),
+      brightness: brightness,
+      textScale: textScale,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+class _ArmorCatalogBundle extends CachingAssetBundle {
+  _ArmorCatalogBundle(this.catalog);
+
+  final String catalog;
+
+  @override
+  Future<ByteData> load(String key) => rootBundle.load(key);
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async =>
+      key == _catalogPath ? catalog : rootBundle.loadString(key, cache: cache);
+}
