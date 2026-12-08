@@ -3,8 +3,7 @@ import 'dart:convert';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
-import 'package:c_editor/screens/level_overview/overview_info_chip.dart';
-import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
+import 'package:c_editor/screens/level_overview/overview_info_row.dart';
 import 'package:c_editor/screens/level_overview/wave_generator_overview_card.dart';
 import 'package:c_editor/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -110,18 +109,28 @@ Future<void> _pumpCard(
   await tester.pumpAndSettle();
 }
 
-Finder _chip(String label) => find.byWidgetPredicate(
-  (widget) => widget is OverviewInfoChip && widget.label == label,
+Finder _row(String label) => find.byWidgetPredicate(
+  (widget) => widget is OverviewInfoRow && widget.label == label,
 );
 
-void _expectChipFits(WidgetTester tester, String label) {
+void _expectRowFits(WidgetTester tester, String label) {
   final card = tester.getRect(find.byKey(_cardKey));
-  final chip = tester.getRect(_chip(label));
-  expect(chip.left, greaterThanOrEqualTo(card.left - 0.5));
-  expect(chip.right, lessThanOrEqualTo(card.right + 0.5));
-  expect(chip.top, greaterThanOrEqualTo(card.top - 0.5));
-  expect(chip.bottom, lessThanOrEqualTo(card.bottom + 0.5));
-  final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+  final row = tester.getRect(_row(label));
+  expect(row.left, greaterThanOrEqualTo(card.left - 0.5));
+  expect(row.right, lessThanOrEqualTo(card.right + 0.5));
+  expect(row.top, greaterThanOrEqualTo(card.top - 0.5));
+  expect(row.bottom, lessThanOrEqualTo(card.bottom + 0.5));
+  final textFinder = find.text(label);
+  final text = tester.widget<Text>(textFinder);
+  final context = tester.element(textFinder);
+  final style = DefaultTextStyle.of(context).style.merge(text.style);
+  expect(style.fontSize, 14);
+  expect(style.fontWeight ?? FontWeight.normal, FontWeight.normal);
+  expect(
+    style.color,
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+  );
+  final paragraph = tester.renderObject<RenderParagraph>(textFinder);
   expect(paragraph.didExceedMaxLines, isFalse);
   // Selecting a whole paragraph also selects invisible spaces at soft line
   // breaks, whose advance can extend past the painted line. Select every
@@ -184,41 +193,34 @@ void main() {
           ]) {
             expect(find.text(heading), findsOneWidget);
           }
-          final facts = {
-            l10n.waveGeneratorWaveCountSummary(2): OverviewInfoTone.quantity,
-            '${l10n.flagWaveInterval}: 7': OverviewInfoTone.reward,
-            '${l10n.waveGeneratorRiseFromGround}: ${l10n.pluginEnabled}':
-                OverviewInfoTone.position,
-            '${l10n.waveGeneratorIgnoreFlagCarriers}: ${l10n.pluginEnabled}':
-                OverviewInfoTone.slowdown,
-            '${l10n.waveGeneratorSpawnColStart}: 1': OverviewInfoTone.position,
-            '${l10n.waveGeneratorSpawnColEnd}: 8': OverviewInfoTone.position,
-            '${l10n.waveGeneratorSpendingPoints}: 125': OverviewInfoTone.score,
-            '${l10n.waveGeneratorSpendingPointIncrement}: 175':
-                OverviewInfoTone.speed,
-          };
-          for (final fact in facts.entries) {
-            expect(_chip(fact.key), findsOneWidget);
-            final chip = tester.widget<OverviewInfoChip>(_chip(fact.key));
-            expect(
-              chip.color,
-              overviewInfoColor(tester.element(_chip(fact.key)), fact.value),
-            );
-            _expectChipFits(tester, fact.key);
+          final facts = [
+            l10n.waveGeneratorWaveCountSummary(2),
+            '${l10n.flagWaveInterval}: 7',
+            '${l10n.waveGeneratorRiseFromGround}: ${l10n.pluginEnabled}',
+            '${l10n.waveGeneratorIgnoreFlagCarriers}: ${l10n.pluginEnabled}',
+            '${l10n.waveGeneratorSpawnColStart}: 1',
+            '${l10n.waveGeneratorSpawnColEnd}: 8',
+            '${l10n.waveGeneratorSpendingPoints}: 125',
+            '${l10n.waveGeneratorSpendingPointIncrement}: 175',
+          ];
+          for (final label in facts) {
+            expect(_row(label), findsOneWidget);
+            expect(tester.widget<OverviewInfoRow>(_row(label)).icon, isNotNull);
+            _expectRowFits(tester, label);
           }
           final poolLabels = [
             '$_firstPoolType\n${l10n.zombiePointCost(45)}\n${l10n.weight}: 3',
             '$_secondPoolType\n${l10n.zombiePointCost(0)}\n${l10n.weight}: 0',
           ];
-          for (final (index, label) in poolLabels.indexed) {
-            expect(_chip(label), findsOneWidget);
+          for (final label in poolLabels) {
+            expect(_row(label), findsOneWidget);
             expect(
-              tester.widget<OverviewInfoChip>(_chip(label)).color,
-              overviewConfigurationColor(tester.element(_chip(label)), index),
+              tester.widget<OverviewInfoRow>(_row(label)).leading,
+              isNotNull,
             );
-            _expectChipFits(tester, label);
+            _expectRowFits(tester, label);
           }
-          expect(find.byType(OverviewInfoChip), findsNWidgets(10));
+          expect(find.byType(OverviewInfoRow), findsNWidgets(10));
           expect(
             find.text(l10n.waveGeneratorWaveCountSummary(99)),
             findsNothing,
@@ -242,9 +244,9 @@ void main() {
           ]) {
             expect(find.textContaining(detail), findsNothing, reason: detail);
           }
-          await tester.ensureVisible(_chip(poolLabels.last));
+          await tester.ensureVisible(_row(poolLabels.last));
           await tester.pumpAndSettle();
-          expect(_chip(poolLabels.last).hitTestable(), findsOneWidget);
+          expect(find.text(poolLabels.last).hitTestable(), findsOneWidget);
           expect(jsonEncode(level.toJson()), original);
           expect(tester.takeException(), isNull);
         },
@@ -278,7 +280,8 @@ void main() {
       '${l10n.waveGeneratorIgnoreFlagCarriers}: ${l10n.pluginDisabled}',
       l10n.waveGeneratorEmptyPool,
     ]) {
-      expect(_chip(label), findsOneWidget);
+      expect(_row(label), findsOneWidget);
+      _expectRowFits(tester, label);
     }
     expect(find.textContaining(l10n.waveGeneratorSpawnColStart), findsNothing);
     expect(find.textContaining(l10n.waveGeneratorSpawnColEnd), findsNothing);
@@ -297,7 +300,7 @@ void main() {
         final l10n = lookupAppLocalizations(const Locale('en'));
         await _pumpCard(tester, level);
 
-        expect(find.byType(OverviewInfoChip), findsNothing);
+        expect(find.byType(OverviewInfoRow), findsNothing);
         expect(
           find.text(l10n.moduleTitle_WaveGeneratorProperties),
           findsNothing,

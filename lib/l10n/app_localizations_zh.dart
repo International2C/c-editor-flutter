@@ -6678,10 +6678,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plantType => '植物类型';
 
   @override
-  String get gridX => '列数';
+  String get gridX => '列 (GridX，从0开始计数)';
 
   @override
-  String get gridY => '行数';
+  String get gridY => '行 (GridY，从0开始计数)';
 
   @override
   String get noCardsYetAddPlants => '暂无卡片，请添加植物或工具卡';

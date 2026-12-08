@@ -1,9 +1,8 @@
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/common/level_preview_grid_helpers.dart';
-import 'package:c_editor/screens/level_overview/overview_equal_height_wrap.dart';
-import 'package:c_editor/screens/level_overview/overview_info_chip.dart';
 import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
+import 'package:c_editor/screens/level_overview/overview_info_row.dart';
 import 'package:flutter/material.dart';
 
 /// A read-only summary of the configured wind appearances and affected rows.
@@ -62,17 +61,14 @@ class HeianWindOverviewCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              OverviewEqualHeightWrap(
-                children: [
-                  for (final (index, info) in data.waveWindInfos.indexed)
-                    OverviewInfoChip(
-                      key: ValueKey('overviewHeianWindWave-$index'),
-                      icon: Icons.air,
-                      label: _summary(l10n, info),
-                      color: overviewConfigurationColor(context, index),
-                    ),
-                ],
-              ),
+              for (final (index, info) in data.waveWindInfos.indexed) ...[
+                if (index > 0) const SizedBox(height: 8),
+                OverviewInfoRow(
+                  key: ValueKey('overviewHeianWindWave-$index'),
+                  icon: Icons.air,
+                  label: _summary(l10n, info),
+                ),
+              ],
             ],
           ),
         ),

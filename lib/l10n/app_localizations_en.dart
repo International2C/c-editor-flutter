@@ -7033,10 +7033,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plantType => 'Plant Type';
 
   @override
-  String get gridX => 'Grid X';
+  String get gridX => 'Column (GridX, zero-based)';
 
   @override
-  String get gridY => 'Grid Y';
+  String get gridY => 'Row (GridY, zero-based)';
 
   @override
   String get noCardsYetAddPlants =>

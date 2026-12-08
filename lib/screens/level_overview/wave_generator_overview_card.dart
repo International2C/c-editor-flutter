@@ -4,9 +4,8 @@ import 'package:c_editor/data/wave_generator_level_utils.dart';
 import 'package:c_editor/data/zombie_display_utils.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/level_overview/level_overview_widgets.dart';
-import 'package:c_editor/screens/level_overview/overview_equal_height_wrap.dart';
-import 'package:c_editor/screens/level_overview/overview_info_chip.dart';
 import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
+import 'package:c_editor/screens/level_overview/overview_info_row.dart';
 import 'package:flutter/material.dart';
 
 /// Global settings only; wave contents belong to the level's content preview.
@@ -25,12 +24,8 @@ class WaveGeneratorOverviewCard extends StatelessWidget {
     String status(bool value) =>
         value ? l10n.pluginEnabled : l10n.pluginDisabled;
 
-    Widget fact(String label, IconData icon, OverviewInfoTone tone) =>
-        OverviewInfoChip(
-          label: label,
-          icon: icon,
-          color: overviewInfoColor(context, tone),
-        );
+    Widget fact(String label, IconData icon) =>
+        OverviewInfoRow(label: label, icon: icon);
 
     return Container(
       decoration: BoxDecoration(
@@ -76,36 +71,30 @@ class WaveGeneratorOverviewCard extends StatelessWidget {
                   fact(
                     l10n.waveGeneratorWaveCountSummary(data.waves.length),
                     Icons.waves,
-                    OverviewInfoTone.quantity,
                   ),
                   fact(
                     '${l10n.flagWaveInterval}: ${data.flagWaveInterval}',
                     Icons.flag_outlined,
-                    OverviewInfoTone.reward,
                   ),
                   fact(
                     '${l10n.waveGeneratorRiseFromGround}: '
                     '${status(data.isRiseFromGroundMode)}',
                     Icons.vertical_align_top,
-                    OverviewInfoTone.position,
                   ),
                   fact(
                     '${l10n.waveGeneratorIgnoreFlagCarriers}: '
                     '${status(data.ignoreFlagCarriers)}',
                     Icons.flag_circle_outlined,
-                    OverviewInfoTone.slowdown,
                   ),
                   if (data.spawnColStart != null)
                     fact(
                       '${l10n.waveGeneratorSpawnColStart}: ${data.spawnColStart}',
                       Icons.first_page,
-                      OverviewInfoTone.position,
                     ),
                   if (data.spawnColEnd != null)
                     fact(
                       '${l10n.waveGeneratorSpawnColEnd}: ${data.spawnColEnd}',
                       Icons.last_page,
-                      OverviewInfoTone.position,
                     ),
                 ],
               ),
@@ -117,13 +106,11 @@ class WaveGeneratorOverviewCard extends StatelessWidget {
                     '${l10n.waveGeneratorSpendingPoints}: '
                     '${data.waveSpendingPoints}',
                     Icons.toll_outlined,
-                    OverviewInfoTone.score,
                   ),
                   fact(
                     '${l10n.waveGeneratorSpendingPointIncrement}: '
                     '${data.waveSpendingPointIncrement}',
                     Icons.trending_up,
-                    OverviewInfoTone.speed,
                   ),
                 ],
               ),
@@ -132,13 +119,9 @@ class WaveGeneratorOverviewCard extends StatelessWidget {
                 title: l10n.waveGeneratorInitialPool,
                 children: [
                   if (data.addToZombiePool.isEmpty)
-                    fact(
-                      l10n.waveGeneratorEmptyPool,
-                      Icons.people_outline,
-                      OverviewInfoTone.quantity,
-                    ),
-                  for (final (index, entry) in data.addToZombiePool.indexed)
-                    OverviewInfoChip(
+                    fact(l10n.waveGeneratorEmptyPool, Icons.people_outline),
+                  for (final entry in data.addToZombiePool)
+                    OverviewInfoRow(
                       leading: ZombieIcon(
                         id: entry.type,
                         size: 28,
@@ -154,7 +137,6 @@ class WaveGeneratorOverviewCard extends StatelessWidget {
                         if (entry.weight != -1)
                           '${l10n.weight}: ${entry.weight}',
                       ].join('\n'),
-                      color: overviewConfigurationColor(context, index),
                     ),
                 ],
               ),
@@ -183,7 +165,10 @@ class _Section extends StatelessWidget {
         ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
       ),
       const SizedBox(height: 10),
-      OverviewEqualHeightWrap(children: children),
+      for (final (index, child) in children.indexed) ...[
+        if (index > 0) const SizedBox(height: 8),
+        child,
+      ],
     ],
   );
 }

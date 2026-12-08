@@ -7015,10 +7015,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plantType => 'Тип растения';
 
   @override
-  String get gridX => 'Сетка X';
+  String get gridX => 'Столбец (GridX, начиная с 0)';
 
   @override
-  String get gridY => 'Сетка Y';
+  String get gridY => 'Ряд (GridY, начиная с 0)';
 
   @override
   String get noCardsYetAddPlants =>

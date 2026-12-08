@@ -12297,13 +12297,13 @@ abstract class AppLocalizations {
   /// No description provided for @gridX.
   ///
   /// In en, this message translates to:
-  /// **'Grid X'**
+  /// **'Column (GridX, zero-based)'**
   String get gridX;
 
   /// No description provided for @gridY.
   ///
   /// In en, this message translates to:
-  /// **'Grid Y'**
+  /// **'Row (GridY, zero-based)'**
   String get gridY;
 
   /// No description provided for @noCardsYetAddPlants.
