@@ -241,7 +241,10 @@ class _CpluginInstallDialogState extends State<_CpluginInstallDialog> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  l10n.pluginInstallSuccess(installed.localizedName(language)),
+                  l10n.pluginInstallSuccess(
+                    installed.localizedName(language),
+                    installed.manifest.version,
+                  ),
                 ),
               ] else ...[
                 if (preview != null) _previewContent(preview, language),

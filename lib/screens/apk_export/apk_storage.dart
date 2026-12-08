@@ -1,3 +1,5 @@
+import 'apk_diagnostics.dart';
+
 const apkStorageHeadroomBytes = 64 * 1024 * 1024;
 
 /// Space available to this user on the volume containing a chosen directory.
@@ -26,10 +28,12 @@ class ApkStorageException implements Exception {
     required this.location,
     required this.requiredBytes,
     required this.availableBytes,
+    this.diagnostics,
   });
   final String location;
   final int requiredBytes;
   final int? availableBytes;
+  final ApkFailureDiagnostics? diagnostics;
   @override
   String toString() =>
       'ApkStorageException(location: $location, required: $requiredBytes, available: $availableBytes)';
@@ -43,11 +47,13 @@ class ApkStorageAccessException implements Exception {
     required this.operation,
     this.osErrorCode,
     this.reason,
+    this.diagnostics,
   });
   final String location;
   final String operation;
   final int? osErrorCode;
   final String? reason;
+  final ApkFailureDiagnostics? diagnostics;
   @override
   String toString() =>
       'ApkStorageAccessException($operation, $location, OS $osErrorCode)';

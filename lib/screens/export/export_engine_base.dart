@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
+import '../apk_export/apk_diagnostics.dart';
 import '../apk_export/apk_storage.dart';
+export '../apk_export/apk_diagnostics.dart';
 export '../apk_export/apk_storage.dart';
 
 /// A filesystem entry surfaced by an [ExportEngine], independent of the
@@ -146,11 +148,95 @@ abstract class ExportEngine {
 
 /// User-facing failure categories; private key data never appears in details.
 class ApkExportException implements Exception {
-  const ApkExportException(this.code, [this.detail]);
+  const ApkExportException(this.code, [this.detail, this.diagnostics]);
   final String code;
   final String? detail;
+  final ApkFailureDiagnostics? diagnostics;
 
   @override
   String toString() =>
       'ApkExportException($code${detail == null ? '' : ': $detail'})';
+}
+
+ApkFailureDiagnostics? apkDiagnosticsOf(Object error) => switch (error) {
+  ApkExportException() => error.diagnostics,
+  ApkStorageException() => error.diagnostics,
+  ApkStorageAccessException() => error.diagnostics,
+  _ => null,
+};
+
+/// Preserve the failure category while adding context from outer layers.
+Object withApkDiagnostics(Object error, ApkFailureDiagnostics fallback) {
+  final diagnostics = apkDiagnosticsOf(error)?.merge(fallback) ?? fallback;
+  return switch (error) {
+    ApkExportException() => ApkExportException(
+      error.code,
+      error.detail,
+      diagnostics,
+    ),
+    ApkStorageException() => ApkStorageException(
+      location: error.location,
+      requiredBytes: error.requiredBytes,
+      availableBytes: error.availableBytes,
+      diagnostics: diagnostics,
+    ),
+    ApkStorageAccessException() => ApkStorageAccessException(
+      location: error.location,
+      operation: error.operation,
+      osErrorCode: error.osErrorCode,
+      reason: error.reason,
+      diagnostics: diagnostics,
+    ),
+    _ => ApkExportException('operationFailed', null, diagnostics),
+  };
+}
+
+/// Read selected exception fields, never arbitrary toString()/source/stack.
+/// Signing parser errors deliberately omit messages because they can include
+/// private JSON values. Filesystem/DOM adapters may add their safe OS reason.
+ApkFailureDiagnostics apkDiagnosticForError(
+  Object error, {
+  String? stage,
+  String? operation,
+  String? location,
+  int? bytesWritten,
+}) {
+  final signing = RegExp(
+    'sign|identity|backup|restore',
+    caseSensitive: false,
+  ).hasMatch('${stage ?? ''} ${operation ?? ''}');
+  final message = switch (error) {
+    ApkExportException()
+        when error.code != 'signing' && error.code != 'invalidSigningBackup' =>
+      error.detail,
+    ApkStorageAccessException() => [
+      if (error.reason != null) error.reason!,
+      if (error.osErrorCode != null) 'OS ${error.osErrorCode}',
+    ].join(' · '),
+    FormatException() when !signing => error.message,
+    StateError() when !signing => error.message,
+    _ => null,
+  };
+  final fallback = ApkFailureDiagnostics(
+    stage: stage,
+    operation: operation,
+    location: location,
+    bytesWritten: bytesWritten,
+    // dart2js -O2 minifies runtimeType names. Keep diagnostic categories stable
+    // in the deployed worker rather than reporting e.g. `minified:h`.
+    errorType: switch (error) {
+      ApkExportException() => 'ApkExportException',
+      ApkStorageException() => 'ApkStorageException',
+      ApkStorageAccessException() => 'ApkStorageAccessException',
+      FormatException() => 'FormatException',
+      StateError() => 'StateError',
+      RangeError() => 'RangeError',
+      ArgumentError() => 'ArgumentError',
+      UnsupportedError() => 'UnsupportedError',
+      TypeError() => 'TypeError',
+      _ => error.runtimeType.toString(),
+    },
+    message: safeApkDiagnosticText(message),
+  );
+  return apkDiagnosticsOf(error)?.merge(fallback) ?? fallback;
 }

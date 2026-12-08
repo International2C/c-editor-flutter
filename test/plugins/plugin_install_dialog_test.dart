@@ -28,13 +28,16 @@ Future<void> savePreview(WidgetTester tester, String name) async {
   });
 }
 
-CPluginPackage fixturePackage({String description = 'Plugin description'}) {
+CPluginPackage fixturePackage({
+  String description = 'Plugin description',
+  String version = '1.0.0',
+}) {
   return CPluginPackage(
     manifest: CPluginManifest(
       format: 'cplugin',
       formatVersion: 1,
       id: 'test.install_dialog',
-      version: '1.0.0',
+      version: version,
       name: 'Installation probe',
       description: description,
       entryLibrary: 'package:probe/main.dart',
@@ -243,6 +246,7 @@ void main() {
         results: results,
       );
       await tester.pumpAndSettle();
+      expect(find.text(l10n.pluginVersionLabel('1.0.0')), findsOneWidget);
       await tester.tap(install);
       await tester.tap(install);
       expect(calls, 0, reason: 'Native work starts after the progress frame');
@@ -265,13 +269,17 @@ void main() {
       expect(results, isEmpty);
       expect(calls, 1);
       await savePreview(tester, 'plugin-install-busy-360');
-      pending.complete(installedRecord(package));
+      pending.complete(installedRecord(fixturePackage(version: '1.1.0')));
       await tester.pumpAndSettle();
       expect(dialog, findsOneWidget);
       expect(progress, findsNothing);
       expect(
-        find.text(l10n.pluginInstallSuccess('Installation probe')),
+        find.text(l10n.pluginInstallSuccess('Installation probe', '1.1.0')),
         findsOneWidget,
+      );
+      expect(
+        find.text(l10n.pluginInstallSuccess('Installation probe', '1.0.0')),
+        findsNothing,
       );
       expect(find.byType(SnackBar), findsNothing);
       expect(install, findsNothing);
@@ -300,7 +308,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(dialog, findsOneWidget);
     expect(
-      find.text(l10n.pluginInstallSuccess('Installation probe')),
+      find.text(l10n.pluginInstallSuccess('Installation probe', '1.0.0')),
       findsOneWidget,
     );
     await tester.binding.handlePopRoute();

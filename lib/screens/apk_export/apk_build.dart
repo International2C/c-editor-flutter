@@ -108,7 +108,10 @@ Future<ApkBuildReport> buildLevelTestApk(
   final archive = await ApkZipArchive.open(source);
   if (!archive.contains('AndroidManifest.xml') ||
       !archive.contains('assets/dynamic.rsb.smf')) {
-    throw const ApkExportException('unsupportedApk');
+    throw const ApkExportException(
+      'unsupportedApk',
+      'Missing AndroidManifest.xml or assets/dynamic.rsb.smf',
+    );
   }
   final manifestBytes = await archive.readEntry(
     'AndroidManifest.xml',
@@ -118,7 +121,12 @@ Future<ApkBuildReport> buildLevelTestApk(
   if (!manifest.packageName.startsWith('com.popcap.pvz2cthd') ||
       manifest.minSdk < 24 ||
       manifest.extractNativeLibs == false) {
-    throw const ApkExportException('unsupportedApk');
+    throw ApkExportException(
+      'unsupportedApk',
+      'Unsupported manifest: package=${manifest.packageName}, '
+          'minSdk=${manifest.minSdk}, '
+          'extractNativeLibs=${manifest.extractNativeLibs}',
+    );
   }
   // Confirm that the supplied original certificate is present in the original
   // signing material before installing a certificate-specific query adapter.
@@ -129,7 +137,10 @@ Future<ApkBuildReport> buildLevelTestApk(
         source,
         payload.originalCertificate,
       )) {
-    throw const ApkExportException('unsupportedApk');
+    throw const ApkExportException(
+      'unsupportedApk',
+      'Original game certificate not found in APK signing material',
+    );
   }
   final originalApplication = await _verifyApplicationEntry(
     archive,
@@ -143,7 +154,12 @@ Future<ApkBuildReport> buildLevelTestApk(
     if (archive.contains('lib/arm64-v8a/libSrc.so'))
       'lib/arm64-v8a/libSignatureHook.so': payload.arm64,
   };
-  if (supportedAbis.isEmpty) throw const ApkExportException('unsupportedApk');
+  if (supportedAbis.isEmpty) {
+    throw const ApkExportException(
+      'unsupportedApk',
+      'Missing lib/armeabi-v7a/libSrc.so and lib/arm64-v8a/libSrc.so',
+    );
+  }
   final gameCode = await (gameCodePatcherForTesting ?? _patchSelectedGameCode)(
     archive,
     isCancelled,
@@ -326,7 +342,12 @@ Future<Map<String, Uint8List>> _patchSelectedGameCode(
     version = result.version;
     replacements[entry.name] = result.bytes;
   }
-  if (version == null) throw const ApkExportException('unsupportedApk');
+  if (version == null) {
+    throw const ApkExportException(
+      'unsupportedApk',
+      'Missing game native library',
+    );
+  }
   var loaderCount = 0;
   for (final entry in archive.entries) {
     if (!RegExp(r'^classes(\d*)\.dex$').hasMatch(entry.name)) continue;

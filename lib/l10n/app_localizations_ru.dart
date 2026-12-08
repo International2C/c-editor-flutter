@@ -484,8 +484,8 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String pluginInstallSuccess(String name) {
-    return 'Установлен $name';
+  String pluginInstallSuccess(String name, String version) {
+    return 'Установлен $name v$version';
   }
 
   @override

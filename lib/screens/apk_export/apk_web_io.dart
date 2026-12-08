@@ -58,14 +58,16 @@ Future<void> removeApkWebJob(web.StorageManager storage, String jobId) async {
 /// Blob slices provide bounded random-access reads even for multi-gigabyte
 /// APKs. The only full buffers are individual ZIP entries bounded by the core.
 class ApkBlobReader implements ApkReader {
-  ApkBlobReader(this.blob);
+  ApkBlobReader(this.blob, {this.onOperation});
   final web.Blob blob;
+  final void Function(String operation)? onOperation;
 
   @override
   Future<int> length() async => blob.size;
 
   @override
   Future<Uint8List> read(int offset, int count) async {
+    onOperation?.call('readSource');
     if (offset < 0 || count < 0 || offset > blob.size) {
       throw const FormatException('Invalid APK read range');
     }
@@ -92,15 +94,23 @@ class ApkBlobReader implements ApkReader {
 /// Available only in dedicated workers. Each write/read uses a typed-array
 /// view, and the persistent file is never materialized as a single APK buffer.
 class ApkOpfsFile implements ApkFile {
-  ApkOpfsFile(this.handle);
+  ApkOpfsFile(this.handle, {this.onOperation});
   final web.FileSystemSyncAccessHandle handle;
+  final void Function(String operation)? onOperation;
+
+  /// Counts successful write calls, including partial chunks and rewrites.
+  int bytesWritten = 0;
   bool _closed = false;
 
   @override
-  Future<int> length() async => handle.getSize();
+  Future<int> length() async {
+    onOperation?.call('readOutputSize');
+    return handle.getSize();
+  }
 
   @override
   Future<Uint8List> read(int offset, int count) async {
+    onOperation?.call('readOutput');
     if (offset < 0 || count < 0) {
       throw const FormatException('Invalid APK read range');
     }
@@ -122,6 +132,7 @@ class ApkOpfsFile implements ApkFile {
 
   @override
   Future<void> write(int offset, Uint8List bytes) async {
+    onOperation?.call('writeOutput');
     if (offset < 0) throw const FormatException('Invalid APK write range');
     var done = 0;
     while (done < bytes.length) {
@@ -131,21 +142,31 @@ class ApkOpfsFile implements ApkFile {
         view.toJS,
         web.FileSystemReadWriteOptions(at: offset + done),
       );
-      if (n <= 0) throw StateError('OPFS write made no progress');
+      if (n <= 0 || n > view.length) {
+        throw StateError('OPFS write made no progress');
+      }
+      bytesWritten += n;
       done += n;
     }
   }
 
   @override
-  Future<void> truncate(int length) async => handle.truncate(length);
+  Future<void> truncate(int length) async {
+    onOperation?.call('truncateOutput');
+    handle.truncate(length);
+  }
 
   @override
-  Future<void> flush() async => handle.flush();
+  Future<void> flush() async {
+    onOperation?.call('flushOutput');
+    handle.flush();
+  }
 
   @override
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
+    onOperation?.call('closeOutput');
     handle.close();
   }
 }

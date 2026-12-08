@@ -1,6 +1,7 @@
 // Pure Dart browser checks; intentionally independent of Flutter's web engine.
 // dart compile js tool/apk_web_io_smoke.dart -o web/apk_web_io_smoke.dart.js -O2
 import 'dart:async';
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
@@ -21,6 +22,15 @@ extension type _LargeBlob._(JSObject _) implements JSObject {
 
 extension type _StorageStub._(JSObject _) implements JSObject {
   external factory _StorageStub({required JSFunction estimate});
+}
+
+extension type _SyncFileStub._(JSObject _) implements JSObject {
+  external factory _SyncFileStub({
+    required JSFunction write,
+    required JSFunction truncate,
+    required JSFunction flush,
+    required JSFunction close,
+  });
 }
 
 Future<void> _quotaPreflight() async {
@@ -219,10 +229,260 @@ Future<void> _cloneFile() async {
   }
 }
 
+Future<void> _failureDiagnostics() async {
+  final quota = web.DOMException('Disk quota exceeded', 'QuotaExceededError');
+  final diagnostics = apkWebErrorDiagnostics(quota);
+  _check(
+    diagnostics.errorType == 'QuotaExceededError',
+    'original DOM type retained',
+  );
+  _check(
+    diagnostics.message == 'Disk quota exceeded',
+    'safe DOM reason retained',
+  );
+  _check(isApkWebStorageError(quota), 'DOM storage error recognized');
+  _check(
+    !isApkWebStorageError(const FormatException('bad ZIP')),
+    'non-storage errors remain distinct',
+  );
+  final secret = web.DOMException(
+    '{"privateKey":"never copy this"}',
+    'OperationError',
+  );
+  _check(
+    apkWebErrorDiagnostics(secret).message == '[redacted sensitive data]',
+    'sensitive DOM message redacted',
+  );
+  final opaque =
+      {'name': 'CustomSecret', 'message': 'key contents'}.jsify() as JSObject;
+  _check(
+    apkWebErrorDiagnostics(opaque).toJson().isEmpty,
+    'arbitrary JS exceptions remain opaque',
+  );
+  final partial =
+      _StorageStub(
+            estimate: (() => Future<JSObject>.value(
+              {'quota': 20_000_000}.jsify() as JSObject,
+            ).toJS).toJS,
+          )
+          as web.StorageManager;
+  final snapshot = await queryApkWebStorage(partial);
+  _check(
+    snapshot.quotaBytes == 20_000_000 &&
+        snapshot.usageBytes == null &&
+        snapshot.availableBytes == null,
+    'quota retained independently while incomplete available space is unknown',
+  );
+  _check(
+    decodeApkWorkerDiagnostics('{broken') == null &&
+        decodeApkWorkerDiagnostics('[]') == null &&
+        decodeApkWorkerDiagnostics(' ' * (16 * 1024 + 1)) == null,
+    'invalid diagnostics do not hide the worker error',
+  );
+}
+
+Future<void> _partialWrites() async {
+  var calls = 0;
+  final operations = <String>[];
+  final handle =
+      _SyncFileStub(
+            write: ((JSUint8Array bytes, JSObject _) {
+              calls++;
+              return switch (calls) {
+                1 => bytes.toDart.length,
+                2 => 19,
+                _ => 0,
+              };
+            }).toJS,
+            truncate: ((int _) {}).toJS,
+            flush: (() {}).toJS,
+            close: (() {}).toJS,
+          )
+          as web.FileSystemSyncAccessHandle;
+  final output = ApkOpfsFile(handle, onOperation: operations.add);
+  var failed = false;
+  try {
+    await output.write(0, Uint8List(1024 * 1024 + 40));
+  } on StateError {
+    failed = true;
+  }
+  _check(
+    failed && calls == 3,
+    'short write retried and zero-progress write rejected',
+  );
+  _check(
+    output.bytesWritten == 1024 * 1024 + 19,
+    'only successful complete and partial chunks count as written',
+  );
+  await output.truncate(123);
+  await output.flush();
+  await output.close();
+  _check(
+    output.bytesWritten == 1024 * 1024 + 19,
+    'cleanup preserves successful byte count',
+  );
+  _check(
+    operations.join(',') ==
+        'writeOutput,truncateOutput,flushOutput,closeOutput',
+    'actual I/O operations recorded',
+  );
+}
+
+Future<void> _cloneDiagnostics() async {
+  final channel = web.MessageChannel();
+  try {
+    final received = Completer<ApkWorkerMessage>();
+    channel.port1.onmessage = ((web.MessageEvent event) {
+      received.complete(event.data as ApkWorkerMessage);
+    }).toJS;
+    channel.port2.postMessage(
+      ApkWorkerMessage(
+        kind: 'error',
+        errorCode: 'storage',
+        diagnosticJson: jsonEncode({
+          'stage': 'writingApk',
+          'operation': 'writeOutput',
+          'errorType': 'QuotaExceededError',
+          'bytesWritten': 123456789,
+          'previousAvailableBytes': 10000000000,
+          'storageQuotaBytes': 12000000000,
+          'storageUsageBytes': 2000000000,
+          'storageSample': 'after_cleanup',
+          'signingBackup': 'untrusted field must be ignored',
+        }),
+      ),
+    );
+    final cloned = await received.future.timeout(const Duration(seconds: 5));
+    final diagnostics = decodeApkWorkerDiagnostics(cloned.diagnosticJson)!;
+    _check(
+      cloned.errorCode == 'storage' && cloned.signingBackup == null,
+      'diagnostics travel independently of signing backup',
+    );
+    _check(
+      diagnostics.stage == 'writingApk' &&
+          diagnostics.operation == 'writeOutput' &&
+          diagnostics.errorType == 'QuotaExceededError' &&
+          diagnostics.bytesWritten == 123456789,
+      'actual worker failure context survives structured clone',
+    );
+    _check(
+      diagnostics.availableBytes == null &&
+          diagnostics.previousAvailableBytes == 10000000000 &&
+          diagnostics.storageQuotaBytes == 12000000000 &&
+          diagnostics.storageUsageBytes == 2000000000 &&
+          diagnostics.storageSample == 'after_cleanup',
+      'unknown current capacity stays distinct from previous estimate and quota',
+    );
+    _check(
+      !diagnostics.toJson().containsKey('signingBackup'),
+      'non-allowlisted key data never enters copied diagnostics',
+    );
+  } finally {
+    channel.port1.close();
+    channel.port2.close();
+  }
+}
+
+/// Opt in with ?worker=1. The only persisted data belongs to the caller's
+/// temporary browser profile; the tiny malformed APK cannot produce output.
+Future<void> _realWorkerFailure() async {
+  final before = await queryApkWebStorage(web.window.navigator.storage);
+  final url = Uri.parse(
+    web.document.baseURI,
+  ).resolve('../web/apk_worker.dart.js');
+  final worker = web.Worker(url.toString().toJS);
+  final received = Completer<ApkWorkerMessage>();
+  final source = web.File(
+    [
+      Uint8List.fromList([0, 1, 2]).toJS,
+    ].toJS,
+    'malformed.apk',
+  );
+  final progress = <String>[];
+  try {
+    worker.onerror = ((web.Event _) {
+      if (!received.isCompleted) {
+        received.completeError(StateError('real APK worker crashed'));
+      }
+    }).toJS;
+    worker.onmessageerror = ((web.MessageEvent _) {
+      if (!received.isCompleted) {
+        received.completeError(StateError('real APK worker message failed'));
+      }
+    }).toJS;
+    worker.onmessage = ((web.MessageEvent event) {
+      if (received.isCompleted) return;
+      final message = event.data as ApkWorkerMessage;
+      if (message.kind == 'ready') {
+        final dummy = Uint8List.fromList([1]).toJS;
+        worker.postMessage(
+          ApkWorkerRequest(
+            operation: 'build',
+            jobId:
+                'job_diagnostics_smoke_${DateTime.now().microsecondsSinceEpoch}',
+            source: source,
+            levelPaths: ['egypt1.rton'.toJS].toJS,
+            levelBuffers: [dummy].toJS,
+            dex: dummy,
+            arm32: dummy,
+            arm64: dummy,
+            originalCertificate: dummy,
+          ),
+        );
+      } else if (message.kind == 'progress') {
+        if (message.phase != null) progress.add(message.phase!);
+      } else if (message.kind == 'error' || message.kind == 'done') {
+        received.complete(message);
+      }
+    }).toJS;
+    final message = await received.future.timeout(const Duration(seconds: 20));
+    _check(
+      message.kind == 'error' && message.errorCode == 'invalidApk',
+      'real malformed APK reports its original failure category',
+    );
+    final diagnostics = decodeApkWorkerDiagnostics(message.diagnosticJson)!;
+    _check(
+      progress.contains('inspectingApk') &&
+          diagnostics.stage == 'inspectingApk' &&
+          diagnostics.errorType == 'FormatException' &&
+          diagnostics.message != null &&
+          diagnostics.bytesWritten == 0,
+      'real worker reports actual parser phase, type and zero written bytes: '
+      '${diagnostics.toJson()} (progress: $progress)',
+    );
+    _check(
+      diagnostics.requiredBytes != null &&
+          diagnostics.requiredBytes! > source.size,
+      'real worker retains calculated output requirement',
+    );
+    if (before.availableBytes != null) {
+      _check(
+        diagnostics.previousAvailableBytes != null,
+        'real worker retains measurable preflight availability',
+      );
+    }
+    _check(
+      diagnostics.storageSample == 'after_cleanup',
+      'real worker identifies when current capacity was sampled',
+    );
+    _check(
+      message.signingBackup == null &&
+          message.output == null &&
+          !diagnostics.toJson().containsKey('signingBackup'),
+      'real build failure contains no signing backup or output',
+    );
+  } finally {
+    worker.terminate();
+  }
+}
+
 Future<void> main() async {
   final lines = <String>[];
   void publish(int failed) {
     web.document.getElementById('results')!.textContent = lines.join('\n');
+    web.document.title = failed == 0
+        ? 'APK smoke PASS: ${lines.where((s) => s.startsWith('PASS ')).length}'
+        : 'APK smoke FAIL: ${lines.last}';
     globalContext.setProperty(
       '__apkSmokeResults'.toJS,
       {
@@ -253,6 +513,24 @@ Future<void> main() async {
     lines.add(
       'PASS quota errors stay distinct from malformed APKs and typed storage messages survive cloning',
     );
+    await _failureDiagnostics();
+    lines.add(
+      'PASS DOM errors and quota snapshots retain safe diagnostic fields without key data',
+    );
+    await _partialWrites();
+    lines.add(
+      'PASS partial OPFS writes count successful bytes and preserve failure context through cleanup',
+    );
+    await _cloneDiagnostics();
+    lines.add(
+      'PASS allowlisted diagnostics survive structured clone with distinct unknown current capacity',
+    );
+    if (Uri.parse(web.window.location.href).queryParameters['worker'] == '1') {
+      await _realWorkerFailure();
+      lines.add(
+        'PASS real APK worker reports malformed-input stage/type/writes through diagnostic protocol',
+      );
+    }
     lines.add('ALL PASSED');
     publish(0);
   } catch (error) {

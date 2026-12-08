@@ -288,16 +288,16 @@ void main() {
         isNotNull,
       );
       expect(
-        find.byKey(const ValueKey('exportApkStorageErrorDialog')),
+        find.byKey(const ValueKey('exportApkErrorDialog')),
         findsOneWidget,
       );
       expect(find.textContaining(r'D:\Level output'), findsOneWidget);
       expect(
-        find.textContaining('Additional space required: 2.15 GB'),
+        find.text('2.15 GB'),
         findsOneWidget,
       );
       expect(
-        find.textContaining('Currently available: 536.87 MB'),
+        find.text('536.87 MB'),
         findsOneWidget,
       );
       await tester.pump(const Duration(seconds: 10));
@@ -323,7 +323,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('exportPickApkButton')));
       await tester.pumpAndSettle();
-      expect(find.textContaining(l10n.exportApkStorageUnknown), findsOneWidget);
+      expect(find.text(l10n.exportApkFailureUnavailable), findsOneWidget);
       expect(find.textContaining(l10n.exportApkStorageBrowser), findsOneWidget);
       expect(find.textContaining('Currently available: 0'), findsNothing);
       expect(
@@ -356,8 +356,10 @@ void main() {
       expect(find.text(l10n.exportApkStorageAccessTitle), findsOneWidget);
       expect(find.text(l10n.exportApkStorageTitle), findsNothing);
       expect(find.textContaining(r'D:\Read-only output'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('exportApkTechnicalDetails')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Access is denied.'), findsOneWidget);
-      expect(find.textContaining('OS 5'), findsOneWidget);
+      expect(find.textContaining('Operation: write'), findsOneWidget);
       expect(
         find.byType(CircularProgressIndicator, skipOffstage: false),
         findsNothing,
@@ -373,6 +375,28 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('unsupported APK failures retain their technical reason', (
+    tester,
+  ) async {
+    const reason = 'Application wrapper has unsupported initialization';
+    await pumpScreen(tester, _StorageEngine(
+      failure: const ApkExportException('unsupportedApk', reason,
+        ApkFailureDiagnostics(stage: 'inspectingApk', operation: 'application'),
+      ),
+    ));
+    await tester.tap(find.byKey(const ValueKey('exportPickApkButton')));
+    await tester.pumpAndSettle();
+    final text = levelTestL10n();
+    expect(find.text(text.exportApkActionFailureTitle), findsOneWidget);
+    expect(find.text(text.exportApkFailureTitle), findsNothing);
+    expect(find.text(text.exportApkErrorUnsupported), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('exportApkTechnicalDetails')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(reason), findsOneWidget);
+    expect(find.textContaining('Stage: inspectingApk'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('final check estimates storage once without a refresh action', (
     tester,
@@ -451,7 +475,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('exportApkStorageErrorDialog')),
+        find.byKey(const ValueKey('exportApkErrorDialog')),
         findsOneWidget,
       );
       expect(
@@ -468,7 +492,7 @@ void main() {
       );
       await tester.tap(
         find.descendant(
-          of: find.byKey(const ValueKey('exportApkStorageErrorDialog')),
+          of: find.byKey(const ValueKey('exportApkErrorDialog')),
           matching: find.text(appL10n.close),
         ),
       );

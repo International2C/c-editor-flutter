@@ -185,12 +185,16 @@ class ExportEngineWeb extends ExportEngine {
     _startOperation();
     final job = _newJob();
     _activeJob = job;
+    var stage = 'inspectingApk';
+    var operation = 'validateSource';
+    ApkStorageRequirement? lastStorage;
     try {
       if (_cancelled) throw const ExportCancelledException();
       final source = _source;
       if (source == null || archivePath != _sourceToken) {
         throw const ApkExportException('invalidApk');
       }
+      operation = 'checkOutputSpace';
       final storage = await estimateApkWebStorage(
         web.window.navigator.storage,
         sourceBytes: source.size,
@@ -199,7 +203,9 @@ class ExportEngineWeb extends ExportEngine {
           (sum, bytes) => sum + bytes.length,
         ),
       );
+      lastStorage = storage;
       requireApkWebSpace(storage);
+      operation = 'loadPayload';
       final payload = await loadApkHookPayload();
       if (_cancelled || _disposed) throw const ExportCancelledException();
       final paths = <JSString>[];
@@ -220,9 +226,15 @@ class ExportEngineWeb extends ExportEngine {
           arm64: payload.arm64.toJS,
           originalCertificate: payload.originalCertificate.toJS,
         ),
-        onProgress: onProgress,
+        onProgress: (value, phase) {
+          stage = phase.name;
+          operation = phase.name;
+          onProgress(value, phase);
+        },
       );
       if (_cancelled || _disposed) throw const ExportCancelledException();
+      stage = 'finalizing';
+      operation = 'receiveOutput';
       final result = message.output;
       final outputName = message.outputName;
       if (result == null ||
@@ -232,6 +244,7 @@ class ExportEngineWeb extends ExportEngine {
           outputName.isEmpty) {
         throw const ApkExportException('operationFailed');
       }
+      operation = 'discardPreviousOutput';
       await _discardOutput();
       if (_cancelled || _disposed) throw const ExportCancelledException();
       _output = result;
@@ -241,18 +254,22 @@ class ExportEngineWeb extends ExportEngine {
     } on ExportCancelledException {
       await removeApkWebJob(web.window.navigator.storage, job);
       rethrow;
-    } on ApkExportException {
+    } catch (error) {
       await removeApkWebJob(web.window.navigator.storage, job);
-      rethrow;
-    } on ApkStorageException {
-      await removeApkWebJob(web.window.navigator.storage, job);
-      rethrow;
-    } on ApkStorageAccessException {
-      await removeApkWebJob(web.window.navigator.storage, job);
-      rethrow;
-    } catch (_) {
-      await removeApkWebJob(web.window.navigator.storage, job);
-      throw const ApkExportException('operationFailed');
+      final diagnostic =
+          apkDiagnosticForError(
+            error,
+            stage: stage,
+            operation: operation,
+            location: apkWebStorageLocation,
+          ).merge(
+            ApkFailureDiagnostics(
+              requiredBytes: lastStorage?.requiredBytes,
+              previousAvailableBytes: lastStorage?.availableBytes,
+              // A preflight snapshot is not a measurement at the time of failure.
+            ),
+          );
+      throw withApkDiagnostics(error, diagnostic);
     } finally {
       _activeJob = null;
       _busy = false;
@@ -267,9 +284,27 @@ class ExportEngineWeb extends ExportEngine {
     _workerCompleter = completer;
     web.Worker? worker;
     Timer? startup;
-    void fail(String code) {
+    var stage = 'workerStartup';
+    void fail(
+      String code, {
+      String operation = 'workerProtocol',
+      String? errorType,
+      String? message,
+    }) {
       if (!completer.isCompleted) {
-        completer.completeError(ApkExportException(code));
+        completer.completeError(
+          ApkExportException(
+            code,
+            null,
+            ApkFailureDiagnostics(
+              stage: stage,
+              operation: operation,
+              errorType: errorType,
+              message: safeApkDiagnosticText(message),
+              location: apkWebStorageLocation,
+            ),
+          ),
+        );
       }
     }
 
@@ -280,11 +315,30 @@ class ExportEngineWeb extends ExportEngine {
       final runningWorker = worker;
       startup = Timer(
         const Duration(seconds: 30),
-        () => fail('operationFailed'),
+        () => fail(
+          'operationFailed',
+          operation: 'workerStartup',
+          errorType: 'WorkerTimeout',
+          message: 'APK worker did not become ready within 30 seconds',
+        ),
       );
-      worker.onerror = ((web.Event _) => fail('operationFailed')).toJS;
+      worker.onerror = ((web.Event event) {
+        String? message;
+        try {
+          message = (event as web.ErrorEvent).message;
+        } catch (_) {}
+        fail(
+          'operationFailed',
+          operation: 'workerExecution',
+          errorType: 'WorkerError',
+          message: message,
+        );
+      }).toJS;
       worker.onmessageerror = ((web.MessageEvent _) => fail(
         'operationFailed',
+        operation: 'workerMessage',
+        errorType: 'DataCloneError',
+        message: 'Unable to decode the APK worker message',
       )).toJS;
       worker.onmessage = ((web.MessageEvent event) {
         if (completer.isCompleted) return;
@@ -302,10 +356,16 @@ class ExportEngineWeb extends ExportEngine {
               final phase = ExportPhase.values
                   .where((p) => p.name == message.phase)
                   .firstOrNull;
-              if (phase != null) onProgress?.call(message.value ?? 0, phase);
+              if (phase != null) {
+                stage = phase.name;
+                onProgress?.call(message.value ?? 0, phase);
+              }
             case 'done':
               completer.complete(message);
             case 'error':
+              final diagnostics = decodeApkWorkerDiagnostics(
+                message.diagnosticJson,
+              );
               if (message.errorCode == 'cancelled') {
                 completer.completeError(const ExportCancelledException());
               } else if (message.errorCode == 'storageSpace' &&
@@ -315,6 +375,7 @@ class ExportEngineWeb extends ExportEngine {
                     location: message.storageLocation ?? apkWebStorageLocation,
                     requiredBytes: message.requiredBytes!,
                     availableBytes: message.availableBytes,
+                    diagnostics: diagnostics,
                   ),
                 );
               } else if (message.errorCode == 'storageAccess') {
@@ -322,6 +383,7 @@ class ExportEngineWeb extends ExportEngine {
                   ApkStorageAccessException(
                     location: message.storageLocation ?? apkWebStorageLocation,
                     operation: message.storageOperation ?? 'write',
+                    diagnostics: diagnostics,
                   ),
                 );
               } else {
@@ -331,6 +393,7 @@ class ExportEngineWeb extends ExportEngine {
                     message.errorCode == 'missingLevelSlot'
                         ? message.detail
                         : null,
+                    diagnostics,
                   ),
                 );
               }
@@ -350,8 +413,18 @@ class ExportEngineWeb extends ExportEngine {
       rethrow;
     } on ApkStorageAccessException {
       rethrow;
-    } catch (_) {
-      throw const ApkExportException('operationFailed');
+    } catch (error) {
+      throw withApkDiagnostics(
+        error,
+        apkWebErrorDiagnostics(error).merge(
+          apkDiagnosticForError(
+            error,
+            stage: stage,
+            operation: 'workerStartup',
+            location: apkWebStorageLocation,
+          ),
+        ),
+      );
     } finally {
       startup?.cancel();
       worker?.terminate();
@@ -393,16 +466,21 @@ class ExportEngineWeb extends ExportEngine {
           await file.stream().pipeTo(target).toDart;
         } catch (error) {
           if (_isAbortError(error)) return;
-          if (isApkWebQuotaError(error)) {
-            throw ApkStorageException(
+          final diagnostics = apkWebErrorDiagnostics(error).merge(
+            ApkFailureDiagnostics(
+              stage: 'finalizing',
+              operation: 'save',
               location: destination,
               requiredBytes: file.size,
-              availableBytes: null,
-            );
+            ),
+          );
+          if (isApkWebQuotaError(error)) {
+            throw ApkExportException('storage', null, diagnostics);
           }
           throw ApkStorageAccessException(
             location: destination,
             operation: 'save',
+            diagnostics: diagnostics,
           );
         }
       } else {

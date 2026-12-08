@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:web/web.dart' as web;
 
+import 'apk_diagnostics.dart';
 import 'apk_storage.dart';
 
 const apkWebStorageLocation = 'browser-opfs';
@@ -13,20 +14,87 @@ extension type _StorageEstimate._(JSObject _) implements JSObject {
   external int? get usage;
 }
 
-/// Browser quota is an estimate of origin storage, not a claim about the
-/// destination download drive. Missing/denied estimates remain unknown.
-Future<int?> availableApkWebBytes(web.StorageManager storage) async {
-  if (!storage.hasProperty('estimate'.toJS).toDart) return null;
+/// A single estimate keeps quota/usage and availability from the same sample.
+class ApkWebStorageSnapshot {
+  const ApkWebStorageSnapshot({this.quotaBytes, this.usageBytes});
+  final int? quotaBytes;
+  final int? usageBytes;
+  int? get availableBytes => quotaBytes == null || usageBytes == null
+      ? null
+      : math.max(0, quotaBytes! - usageBytes!);
+}
+
+/// Browser quota is an origin estimate, not physical free disk space.
+/// Missing/denied estimates remain unknown, including quota/usage individually.
+Future<ApkWebStorageSnapshot> queryApkWebStorage(
+  web.StorageManager storage,
+) async {
+  if (!storage.hasProperty('estimate'.toJS).toDart) {
+    return const ApkWebStorageSnapshot();
+  }
   try {
     final value = (await storage.estimate().toDart) as _StorageEstimate;
     final quota = value.quota;
     final usage = value.usage;
-    if (quota == null || usage == null || quota < 0 || usage < 0) return null;
-    return math.max(0, quota - usage);
+    return ApkWebStorageSnapshot(
+      quotaBytes: quota != null && quota >= 0 ? quota : null,
+      usageBytes: usage != null && usage >= 0 ? usage : null,
+    );
   } catch (_) {
-    return null;
+    return const ApkWebStorageSnapshot();
   }
 }
+
+Future<int?> availableApkWebBytes(web.StorageManager storage) async =>
+    (await queryApkWebStorage(storage)).availableBytes;
+
+/// Read only standard DOM exception fields. Arbitrary Dart/JS errors, input
+/// contents, JSON, stacks and key material are never serialized.
+ApkFailureDiagnostics apkWebErrorDiagnostics(Object error) {
+  try {
+    final object = error as JSObject;
+    final name = object.getProperty<JSString>('name'.toJS).toDart;
+    if (!const {
+      'QuotaExceededError',
+      'NS_ERROR_DOM_QUOTA_REACHED',
+      'NotAllowedError',
+      'SecurityError',
+      'NotFoundError',
+      'NotReadableError',
+      'InvalidStateError',
+      'NoModificationAllowedError',
+      'UnknownError',
+      'AbortError',
+      'NotSupportedError',
+      'DataError',
+      'OperationError',
+    }.contains(name)) {
+      return const ApkFailureDiagnostics();
+    }
+    String? message;
+    try {
+      message = object.getProperty<JSString>('message'.toJS).toDart;
+    } catch (_) {}
+    return ApkFailureDiagnostics(
+      errorType: name,
+      message: safeApkDiagnosticText(message),
+    );
+  } catch (_) {
+    return const ApkFailureDiagnostics();
+  }
+}
+
+bool isApkWebStorageError(Object error) => const {
+  'QuotaExceededError',
+  'NS_ERROR_DOM_QUOTA_REACHED',
+  'NotAllowedError',
+  'SecurityError',
+  'NotFoundError',
+  'NotReadableError',
+  'InvalidStateError',
+  'NoModificationAllowedError',
+  'UnknownError',
+}.contains(apkWebErrorDiagnostics(error).errorType);
 
 Future<ApkStorageRequirement> estimateApkWebStorage(
   web.StorageManager storage, {

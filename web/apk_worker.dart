@@ -76,8 +76,8 @@ Future<ApkSigningIdentity> _generateIdentity(web.Crypto crypto) async {
       p: _jwkNumber(key.p),
       q: _jwkNumber(key.q),
     );
-  } catch (_) {
-    throw const ApkExportException('signing');
+  } catch (error) {
+    throw ApkExportException('signing', null, apkWebErrorDiagnostics(error));
   }
 }
 
@@ -101,6 +101,7 @@ Future<ApkSigningIdentity> _identity(
   required web.Crypto crypto,
   String? restore,
   void Function(double)? onProgress,
+  void Function(String)? onOperation,
 }) async {
   ApkSigningIdentity? replacement;
   if (restore != null) {
@@ -115,8 +116,10 @@ Future<ApkSigningIdentity> _identity(
       throw const ApkExportException('invalidSigningBackup');
     }
   }
+  onOperation?.call('openSigningDirectory');
   final root = await apkPrivateRoot(storage);
   onProgress?.call(0.001);
+  onOperation?.call('openSigningLock');
   final lockFile = await root
       .getFileHandle(
         'identity.lock',
@@ -128,9 +131,12 @@ Future<ApkSigningIdentity> _identity(
   }
   // A separate exclusive lock serializes tabs. The identity itself uses an
   // atomic writable stream: terminating a restore never truncates the old key.
+  onOperation?.call('acquireSigningLock');
   final lock = await acquireApkMetadataLock(lockFile);
   onProgress?.call(0.002);
+  var identityComplete = false;
   try {
+    onOperation?.call('openSigningIdentity');
     final file = await root
         .getFileHandle(
           apkIdentityFile,
@@ -140,6 +146,7 @@ Future<ApkSigningIdentity> _identity(
     if (!file.hasProperty('createWritable'.toJS).toDart) {
       throw const ApkExportException('unsupportedBrowser');
     }
+    onOperation?.call('readSigningIdentity');
     final snapshot = await file.getFile().toDart;
     final length = snapshot.size;
     ApkSigningIdentity identity;
@@ -147,6 +154,7 @@ Future<ApkSigningIdentity> _identity(
       identity = replacement;
     } else if (length == 0) {
       onProgress?.call(0.003);
+      onOperation?.call('generateSigningIdentity');
       identity = await _generateIdentity(crypto);
       onProgress?.call(0.004);
     } else {
@@ -158,10 +166,11 @@ Future<ApkSigningIdentity> _identity(
         // The private identity is bounded to 64 KB; APK data never takes this
         // whole-file path.
         bytes = (await snapshot.arrayBuffer().toDart).toDart.asUint8List();
-      } catch (_) {
-        throw const ApkStorageAccessException(
+      } catch (error) {
+        throw ApkStorageAccessException(
           location: apkWebStorageLocation,
-          operation: 'read',
+          operation: 'readSigningIdentity',
+          diagnostics: apkWebErrorDiagnostics(error),
         );
       }
       try {
@@ -177,6 +186,7 @@ Future<ApkSigningIdentity> _identity(
       final bytes = Uint8List.fromList(
         utf8.encode(jsonEncode(identity.toJson())),
       );
+      onOperation?.call('writeSigningIdentity');
       final writable = await file.createWritable().toDart;
       try {
         await writable.write(bytes.toJS).toDart;
@@ -188,9 +198,17 @@ Future<ApkSigningIdentity> _identity(
         rethrow;
       }
     }
+    identityComplete = true;
     return identity;
   } finally {
-    lock.close();
+    // A cleanup call must not replace the original failure's operation or
+    // exception. On a successful path a close failure is the actual failure.
+    if (identityComplete) onOperation?.call('closeSigningLock');
+    try {
+      lock.close();
+    } catch (_) {
+      if (identityComplete) rethrow;
+    }
   }
 }
 
@@ -201,7 +219,14 @@ Future<void> _run(
   ApkOpfsFile? output;
   var keepOutput = false;
   final storage = scope.navigator.storage;
-  var requiredOutputBytes = maxApkSigningBackupBytes;
+  var requiredOutputBytes = request.operation == 'build'
+      ? 0
+      : maxApkSigningBackupBytes;
+  int? lastAvailableBytes;
+  var bytesWritten = 0;
+  var stage = 'preparingSigning';
+  var operation = 'checkBrowser';
+  void onOperation(String value) => operation = value;
   try {
     if (!scope.isSecureContext ||
         !scope.navigator.hasProperty('storage'.toJS).toDart ||
@@ -226,12 +251,14 @@ Future<void> _run(
             (sum, bytes) => sum + bytes.toDart.length,
           ) ??
           0;
+      operation = 'checkOutputSpace';
       final estimate = await estimateApkWebStorage(
         storage,
         sourceBytes: source.size,
         totalLevelBytes: totalLevels,
       );
       requiredOutputBytes = estimate.requiredBytes;
+      lastAvailableBytes = estimate.availableBytes;
       requireApkWebSpace(estimate);
     }
     scope.postMessage(
@@ -240,6 +267,7 @@ Future<void> _run(
     final identity = await _identity(
       storage,
       crypto: scope.crypto,
+      onOperation: onOperation,
       restore: request.operation == 'restore' ? request.signingBackup : null,
       onProgress: (value) => scope.postMessage(
         ApkWorkerMessage(
@@ -282,6 +310,7 @@ Future<void> _run(
     final levels = <String, Uint8List>{
       for (var i = 0; i < paths.length; i++) paths[i].toDart: buffers[i].toDart,
     };
+    operation = 'openOutputDirectory';
     final jobs = await apkJobsRoot(storage);
     final job = await jobs
         .getDirectoryHandle(
@@ -289,13 +318,17 @@ Future<void> _run(
           web.FileSystemGetDirectoryOptions(create: true),
         )
         .toDart;
+    operation = 'createOutput';
     final file = await job
         .getFileHandle('test.apk', web.FileSystemGetFileOptions(create: true))
         .toDart;
-    output = ApkOpfsFile(await file.createSyncAccessHandle().toDart);
+    output = ApkOpfsFile(
+      await file.createSyncAccessHandle().toDart,
+      onOperation: onOperation,
+    );
     await output.truncate(0);
     final report = await buildLevelTestApk(
-      ApkBlobReader(source),
+      ApkBlobReader(source, onOperation: onOperation),
       output,
       levels: levels,
       payload: ApkHookPayload(
@@ -306,23 +339,34 @@ Future<void> _run(
       ),
       identity: identity,
       checkOutputSpace: (bytes) async {
+        operation = 'checkOutputSpace';
         requiredOutputBytes = bytes;
+        final snapshot = await queryApkWebStorage(storage);
+        lastAvailableBytes = snapshot.availableBytes ?? lastAvailableBytes;
         requireApkWebSpace(
           ApkStorageRequirement(
             location: apkWebStorageLocation,
             requiredBytes: bytes,
-            availableBytes: await availableApkWebBytes(storage),
+            availableBytes: snapshot.availableBytes,
           ),
         );
       },
-      onProgress: (value, phase) => scope.postMessage(
-        ApkWorkerMessage(kind: 'progress', value: value, phase: phase),
-      ),
+      onProgress: (value, phase) {
+        stage = phase;
+        operation = phase;
+        scope.postMessage(
+          ApkWorkerMessage(kind: 'progress', value: value, phase: phase),
+        );
+      },
     );
+    stage = 'finalizing';
     await output.flush();
     await output.close();
+    bytesWritten = output.bytesWritten;
     output = null;
+    operation = 'readCompletedOutput';
     final result = await file.getFile().toDart;
+    operation = 'allocateOutputName';
     final outputName = await allocateApkTestOutputName(storage, source.name);
     scope.postMessage(
       ApkWorkerMessage(
@@ -335,9 +379,20 @@ Future<void> _run(
     );
     keepOutput = true;
   } catch (error) {
-    // A quota failure after writing must still report space, never malformed
-    // input. Release/delete the partial output before measuring capacity again.
+    // Preserve failure context before cleanup callbacks change the operation.
+    final failedStage = stage;
+    final failedOperation = operation;
+    bytesWritten = output?.bytesWritten ?? bytesWritten;
     final quotaError = isApkWebQuotaError(error);
+    final errorDiagnostics = apkWebErrorDiagnostics(error).merge(
+      apkDiagnosticForError(
+        error,
+        stage: failedStage,
+        operation: failedOperation,
+        location: apkWebStorageLocation,
+        bytesWritten: bytesWritten,
+      ),
+    );
     if (output != null) {
       try {
         await output.close();
@@ -347,28 +402,49 @@ Future<void> _run(
     if (request.operation == 'build') {
       await removeApkWebJob(storage, request.jobId);
     }
-    final measuredAvailable = quotaError
-        ? await availableApkWebBytes(storage)
-        : null;
-    // Quota estimates may exceed physical free disk space. If a real write
-    // already failed despite a nominally sufficient quota, do not claim that
-    // contradictory estimate is currently usable capacity.
-    final quotaAvailable =
-        measuredAvailable != null && measuredAvailable < requiredOutputBytes
-        ? measuredAvailable
-        : null;
+    // Capacity is sampled after the task's partial output has been removed,
+    // so it describes a fresh attempt. Raw quota/usage remain estimates.
+    final snapshot = await queryApkWebStorage(storage);
+    final measuredAvailable = snapshot.availableBytes;
+    final currentAvailable =
+        quotaError &&
+            (measuredAvailable == null ||
+                measuredAvailable >= requiredOutputBytes)
+        ? null
+        : measuredAvailable;
+    final diagnostics = ApkFailureDiagnostics(
+      stage: errorDiagnostics.stage,
+      operation: errorDiagnostics.operation,
+      errorType: errorDiagnostics.errorType,
+      message: errorDiagnostics.message,
+      location: errorDiagnostics.location,
+      bytesWritten: bytesWritten,
+      requiredBytes: requiredOutputBytes > 0 ? requiredOutputBytes : null,
+      previousAvailableBytes: lastAvailableBytes,
+      availableBytes: currentAvailable,
+      storageQuotaBytes: snapshot.quotaBytes,
+      storageUsageBytes: snapshot.usageBytes,
+      storageSample: 'after_cleanup',
+    );
+    // Only a measured shortage is called insufficient space. A real quota
+    // failure can also mean a browser/physical-disk restriction not reflected
+    // in navigator.storage.estimate().
     final space = error is ApkStorageException
         ? error
-        : quotaError
+        : quotaError && currentAvailable != null
         ? ApkStorageException(
             location: apkWebStorageLocation,
             requiredBytes: requiredOutputBytes,
-            availableBytes: quotaAvailable,
+            availableBytes: currentAvailable,
           )
         : null;
     final code = space != null
         ? 'storageSpace'
-        : error is ApkStorageAccessException
+        : quotaError ||
+              (error is StateError &&
+                  error.message == 'OPFS write made no progress')
+        ? 'storage'
+        : error is ApkStorageAccessException || isApkWebStorageError(error)
         ? 'storageAccess'
         : error is ApkExportException
         ? error.code
@@ -376,9 +452,7 @@ Future<void> _run(
         ? 'invalidApk'
         : error is ApkBuildCancelled
         ? 'cancelled'
-        : 'storageAccess';
-    // Do not serialize arbitrary exceptions, JSON or stacks: they may contain
-    // key material. Only the selected missing-slot name is public detail.
+        : 'operationFailed';
     scope.postMessage(
       ApkWorkerMessage(
         kind: 'error',
@@ -386,6 +460,7 @@ Future<void> _run(
         detail: error is ApkExportException && error.code == 'missingLevelSlot'
             ? error.detail
             : null,
+        diagnosticJson: jsonEncode(diagnostics.toJson()),
         storageLocation:
             space?.location ??
             (error is ApkStorageAccessException
@@ -393,7 +468,7 @@ Future<void> _run(
                 : apkWebStorageLocation),
         storageOperation: error is ApkStorageAccessException
             ? error.operation
-            : 'write',
+            : failedOperation,
         requiredBytes: space?.requiredBytes,
         availableBytes: space?.availableBytes,
       ),

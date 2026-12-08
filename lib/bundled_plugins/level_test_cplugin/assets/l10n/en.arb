@@ -119,5 +119,20 @@
   "@exportApkStorageAccess": {"placeholders":{"location":{"type":"String"}}},
   "exportApkStorageBrowserQuotaNotice": "The browser’s available storage figure is an estimate. The device’s actual free disk space may differ.",
   "exportApkStorageSystemInfo": "System information: {detail}",
-  "@exportApkStorageSystemInfo": {"placeholders":{"detail":{"type":"String"}}}
+  "@exportApkStorageSystemInfo": {"placeholders":{"detail":{"type":"String"}}},
+  "exportApkFailureTitle": "Test APK generation failed",
+  "exportApkActionFailureTitle": "Operation failed",
+  "exportApkStorageFailureBody": "A storage error occurred while generating the APK. It may be related to browser storage limits, file access, or the device’s free space.",
+  "exportApkStorageShortageBody": "The last storage check found insufficient space. Free enough space at the location shown, then try again.",
+  "exportApkFilesPreserved": "The original APK and level files have been kept.",
+  "exportApkFailureLocation": "Location: {location}",
+  "exportApkFailureRequired": "Estimated additional space required",
+  "exportApkFailurePreviousAvailable": "Last detected available space",
+  "exportApkFailureCurrentAvailable": "Currently available space",
+  "exportApkFailureUnavailable": "Unavailable",
+  "exportApkTechnicalDetails": "Technical details",
+  "exportApkCopyDiagnostics": "Copy details",
+  "exportApkDiagnosticsCopied": "Copied",
+  "exportApkDiagnosticsCopyFailed": "Copy failed. Select the details to copy manually.",
+  "@exportApkFailureLocation": {"placeholders":{"location":{"type":"String"}}}
 }

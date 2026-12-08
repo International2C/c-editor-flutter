@@ -159,6 +159,7 @@ void main() {
       orderedEquals(bytes.sublist(bytes.length - 3)),
     );
     await expectLater(source.write(0, Uint8List(1)), throwsStateError);
+    expect(source.bytesWritten, 0);
     await expectLater(source.truncate(1), throwsStateError);
     await expectLater(
       source.read(0, 256 * 1024 * 1024 + 1),
@@ -170,7 +171,12 @@ void main() {
     final target = await ApkNativeFile.create(p.join(root.path, 'output.apk'));
     await target.write(0, bytes);
     await target.write(10, Uint8List.fromList([1, 2, 3]));
+    expect(target.bytesWritten, bytes.length + 3);
+    await expectLater(target.write(-1, Uint8List(10)), throwsFormatException);
+    expect(target.bytesWritten, bytes.length + 3);
+    expect(target.failureOperation, 'write');
     await target.truncate(1024 * 1024 + 19);
+    expect(target.bytesWritten, bytes.length + 3);
     await target.flush();
     expect(await target.length(), 1024 * 1024 + 19);
     expect(await target.read(10, 3), [1, 2, 3]);
@@ -348,7 +354,28 @@ void main() {
           onProgress: (_, _) {},
         ),
         throwsA(
-          isA<ApkExportException>().having((e) => e.code, 'code', 'invalidApk'),
+          isA<ApkExportException>()
+              .having((e) => e.code, 'code', 'invalidApk')
+              .having(
+                (e) => e.diagnostics?.stage,
+                'worker failure stage',
+                'inspectingApk',
+              )
+              .having(
+                (e) => e.diagnostics?.errorType,
+                'worker original type',
+                'ApkExportException',
+              )
+              .having(
+                (e) => e.diagnostics?.message,
+                'worker safe message',
+                contains('Invalid ELF: arm64-v8a'),
+              )
+              .having(
+                (e) => e.diagnostics?.bytesWritten,
+                'no output writes before rejection',
+                0,
+              ),
         ),
       );
       expect(strictEngine.outputPath, isNull);
@@ -453,7 +480,18 @@ void main() {
         await source.writeAsBytes([1, 2, 3]);
         final previous = File(p.join(library.path, 'already_level_test.apk'));
         await previous.writeAsString('previous completed APK');
-        final engine = ExportEngineNative();
+        var spaceQueries = 0;
+        final engine = ExportEngineNative(
+          spaceQuery: (location) async {
+            spaceQueries++;
+            return spaceQueries == 1
+                ? ApkStorageSpace(
+                    location: location,
+                    availableBytes: 1000000000,
+                  )
+                : null;
+          },
+        );
         addTearDown(engine.dispose);
         await expectLater(
           IOOverrides.runWithIOOverrides(
@@ -481,12 +519,57 @@ void main() {
                         Platform.isWindows ? 5 : 13,
                       )
                       .having((e) => e.reason, 'reason', 'Permission denied')
+                      .having(
+                        (e) => e.diagnostics?.errorType,
+                        'original error type',
+                        'FileSystemException',
+                      )
+                      .having(
+                        (e) => e.diagnostics?.operation,
+                        'failed operation',
+                        'reserveOutput',
+                      )
+                      .having(
+                        (e) => e.diagnostics?.previousAvailableBytes,
+                        'last successful measurement',
+                        1000000000,
+                      )
+                      .having(
+                        (e) => e.diagnostics?.availableBytes,
+                        'a failed recheck must remain unknown',
+                        isNull,
+                      )
                 : isA<ApkStorageException>()
                       .having((e) => e.location, 'destination', library.path)
                       .having(
                         (e) => e.requiredBytes,
                         'full requirement',
                         3 + 3 + apkStorageHeadroomBytes,
+                      )
+                      .having(
+                        (e) => e.diagnostics?.errorType,
+                        'original error type',
+                        'FileSystemException',
+                      )
+                      .having(
+                        (e) => e.diagnostics?.message,
+                        'original OS message',
+                        contains('Not enough space'),
+                      )
+                      .having(
+                        (e) => e.diagnostics?.storageSample,
+                        'current sample',
+                        'after_cleanup',
+                      )
+                      .having(
+                        (e) => e.diagnostics?.previousAvailableBytes,
+                        'last successful measurement',
+                        1000000000,
+                      )
+                      .having(
+                        (e) => e.diagnostics?.availableBytes,
+                        'a failed recheck must remain unknown',
+                        isNull,
                       ),
           ),
         );

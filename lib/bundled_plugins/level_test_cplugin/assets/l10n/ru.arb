@@ -119,5 +119,20 @@
   "@exportApkStorageAccess": {"placeholders":{"location":{"type":"String"}}},
   "exportApkStorageBrowserQuotaNotice": "Браузер сообщает приблизительный объём доступного хранилища; фактическое свободное место на диске устройства может отличаться.",
   "exportApkStorageSystemInfo": "Системная информация: {detail}",
-  "@exportApkStorageSystemInfo": {"placeholders":{"detail":{"type":"String"}}}
+  "@exportApkStorageSystemInfo": {"placeholders":{"detail":{"type":"String"}}},
+  "exportApkFailureTitle": "Не удалось создать тестовый APK",
+  "exportApkActionFailureTitle": "Не удалось выполнить операцию",
+  "exportApkStorageFailureBody": "При создании APK произошла ошибка хранилища. Она может быть связана с ограничениями хранилища браузера, доступом к файлам или свободным местом на устройстве.",
+  "exportApkStorageShortageBody": "Последняя проверка выявила нехватку свободного места. Освободите место в указанном расположении и повторите попытку.",
+  "exportApkFilesPreserved": "Исходный APK и файлы уровней сохранены.",
+  "exportApkFailureLocation": "Расположение: {location}",
+  "exportApkFailureRequired": "Дополнительно требуется (оценка)",
+  "exportApkFailurePreviousAvailable": "Свободное место при последней проверке",
+  "exportApkFailureCurrentAvailable": "Свободное место сейчас",
+  "exportApkFailureUnavailable": "Не удалось определить",
+  "exportApkTechnicalDetails": "Технические сведения",
+  "exportApkCopyDiagnostics": "Копировать сведения",
+  "exportApkDiagnosticsCopied": "Скопировано",
+  "exportApkDiagnosticsCopyFailed": "Не удалось скопировать. Выделите сведения и скопируйте вручную.",
+  "@exportApkFailureLocation": {"placeholders":{"location":{"type":"String"}}}
 }

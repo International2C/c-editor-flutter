@@ -462,8 +462,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String pluginInstallSuccess(String name) {
-    return '已安装 $name';
+  String pluginInstallSuccess(String name, String version) {
+    return '已安装 $name v$version';
   }
 
   @override

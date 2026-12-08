@@ -84,38 +84,71 @@ Object _publicError(
   String operation = 'filesystem',
   String? location,
 }) {
+  final context = apkDiagnosticForError(
+    error,
+    operation: operation,
+    location: location,
+  );
   if (error is ApkExportException ||
       error is ApkStorageException ||
       error is ApkStorageAccessException) {
-    return error;
+    return withApkDiagnostics(error, context);
   }
   if (error is FileSystemException) {
     return ApkStorageAccessException(
       location: error.path ?? location ?? '',
       operation: operation,
       osErrorCode: error.osError?.errorCode,
-      reason: error.osError?.message ?? error.message,
+      reason: safeApkDiagnosticText(error.osError?.message ?? error.message),
+      diagnostics: context.merge(
+        ApkFailureDiagnostics(
+          message: safeApkDiagnosticText(
+            '${error.osError?.message ?? error.message}'
+            '${error.osError == null ? '' : ' (OS ${error.osError!.errorCode})'}',
+          ),
+        ),
+      ),
     );
   }
   if (error is PlatformException) {
     return ApkStorageAccessException(
       location: location ?? '',
       operation: operation,
-      reason: error.message ?? error.code,
+      reason: safeApkDiagnosticText(error.message ?? error.code),
+      diagnostics: context.merge(
+        ApkFailureDiagnostics(
+          message: safeApkDiagnosticText(error.message ?? error.code),
+        ),
+      ),
     );
   }
-  if (error is FormatException) return const ApkExportException('invalidApk');
-  return const ApkExportException('operationFailed');
+  if (error is FormatException) {
+    return ApkExportException('invalidApk', null, context);
+  }
+  return ApkExportException('operationFailed', null, context);
 }
 
 Map<String, Object?> _errorFields(
   Object error, {
   String operation = 'filesystem',
   String? location,
+  String? stage,
+  int? bytesWritten,
 }) {
-  final failure = _publicError(error, operation: operation, location: location);
+  final failure = withApkDiagnostics(
+    _publicError(error, operation: operation, location: location),
+    apkDiagnosticForError(
+      error,
+      stage: stage,
+      operation: operation,
+      location: location,
+      bytesWritten: bytesWritten,
+    ),
+  );
+  final diagnosticFields = {'diagnostics': apkDiagnosticsOf(failure)?.toJson()};
   if (failure is ApkStorageException) {
     return {
+      ...diagnosticFields,
       'kind': 'space',
       'location': failure.location,
       'requiredBytes': failure.requiredBytes,
@@ -124,34 +157,48 @@ Map<String, Object?> _errorFields(
   }
   if (failure is ApkStorageAccessException) {
     return {
+      ...diagnosticFields,
       'kind': 'access',
       'location': failure.location,
       'operation': failure.operation,
       'osErrorCode': failure.osErrorCode,
-      'reason': failure.reason,
+      'reason': safeApkDiagnosticText(failure.reason),
     };
   }
   final exported = failure as ApkExportException;
-  return {'kind': 'export', 'code': exported.code, 'detail': exported.detail};
+  return {
+    ...diagnosticFields,
+    'kind': 'export',
+    'code': exported.code,
+    'detail': safeApkDiagnosticText(exported.detail),
+  };
 }
 
-Object _errorFromFields(Map fields) => switch (fields['kind']) {
-  'space' => ApkStorageException(
-    location: fields['location'] as String,
-    requiredBytes: fields['requiredBytes'] as int,
-    availableBytes: fields['availableBytes'] as int?,
-  ),
-  'access' => ApkStorageAccessException(
-    location: fields['location'] as String,
-    operation: fields['operation'] as String,
-    osErrorCode: fields['osErrorCode'] as int?,
-    reason: fields['reason'] as String?,
-  ),
-  _ => ApkExportException(
-    fields['code'] as String? ?? 'operationFailed',
-    fields['detail'] as String?,
-  ),
-};
+Object _errorFromFields(Map fields) {
+  final diagnostics = fields['diagnostics'] is Map
+      ? ApkFailureDiagnostics.fromJson(fields['diagnostics'] as Map)
+      : null;
+  return switch (fields['kind']) {
+    'space' => ApkStorageException(
+      location: fields['location'] as String,
+      requiredBytes: fields['requiredBytes'] as int,
+      availableBytes: fields['availableBytes'] as int?,
+      diagnostics: diagnostics,
+    ),
+    'access' => ApkStorageAccessException(
+      location: fields['location'] as String,
+      operation: fields['operation'] as String,
+      osErrorCode: fields['osErrorCode'] as int?,
+      reason: fields['reason'] as String?,
+      diagnostics: diagnostics,
+    ),
+    _ => ApkExportException(
+      fields['code'] as String? ?? 'operationFailed',
+      fields['detail'] as String?,
+      diagnostics,
+    ),
+  };
+}
 
 Future<Uint8List> _readIdentityBytes(String path) async {
   final file = await File(path).open();
@@ -255,6 +302,7 @@ void nativeApkExportWorker(Map<String, Object?> request) async {
   ApkNativeFile? target;
   Map<String, Object?>? response;
   var operation = 'signingIdentity';
+  var stage = 'preparingSigning';
   var location = request['identityPath'] as String;
   try {
     reply.send({'type': 'progress', 'value': 0.0, 'phase': 'preparingSigning'});
@@ -268,6 +316,7 @@ void nativeApkExportWorker(Map<String, Object?> request) async {
     reply.send({'type': 'identity', 'fingerprint': identity.certificateSha256});
     Map<String, Object> value;
     if (request['operation'] == 'build') {
+      stage = 'inspectingApk';
       operation = 'openSource';
       location = request['source'] as String;
       source = await ApkNativeFile.openRead(request['source'] as String);
@@ -300,11 +349,15 @@ void nativeApkExportWorker(Map<String, Object?> request) async {
           if (result['ok'] != true) throw _errorFromFields(result);
         },
         onProgress: (value, phase) {
+          stage = phase;
           operation = phase;
           reply.send({'type': 'progress', 'value': value, 'phase': phase});
         },
       );
-      value = report.toJson();
+      value = {
+        ...report.toJson(),
+        'diagnosticBytesWritten': target.bytesWritten,
+      };
     } else {
       value = {'certificateSha256': identity.certificateSha256};
     }
@@ -313,9 +366,24 @@ void nativeApkExportWorker(Map<String, Object?> request) async {
     response = {'type': 'cancelled'};
   } catch (error) {
     // Expose typed errors and filesystem diagnostics, never source/key bytes.
+    if (target?.failureOperation case final String failed) {
+      operation = '${failed}Output';
+      location = request['target'] as String;
+    } else if (source?.failureOperation case final String failed) {
+      operation = '${failed}Source';
+      location = request['source'] as String;
+    }
     response = {
       'type': 'error',
-      ..._errorFields(error, operation: operation, location: location),
+      ..._errorFields(
+        error,
+        operation: operation,
+        location: location,
+        stage: stage,
+        bytesWritten: request['operation'] == 'build'
+            ? target?.bytesWritten ?? 0
+            : null,
+      ),
     };
   } finally {
     try {
@@ -328,6 +396,8 @@ void nativeApkExportWorker(Map<String, Object?> request) async {
             error,
             operation: 'closeOutput',
             location: request['target'] as String?,
+            stage: stage,
+            bytesWritten: target?.bytesWritten,
           ),
         };
       }
@@ -342,6 +412,8 @@ void nativeApkExportWorker(Map<String, Object?> request) async {
             error,
             operation: 'closeSource',
             location: request['source'] as String?,
+            stage: stage,
+            bytesWritten: target?.bytesWritten,
           ),
         };
       }
@@ -605,15 +677,26 @@ class ExportEngineNative extends ExportEngine {
     }
   }
 
-  Future<void> _requireSpace(String location, int requiredBytes) async {
+  Future<ApkStorageSpace?> _requireSpace(
+    String location,
+    int requiredBytes,
+  ) async {
     final space = await _querySpace(location);
     if (space != null && space.availableBytes < requiredBytes) {
       throw ApkStorageException(
         location: location,
         requiredBytes: requiredBytes,
         availableBytes: space.availableBytes,
+        diagnostics: ApkFailureDiagnostics(
+          location: location,
+          requiredBytes: requiredBytes,
+          previousAvailableBytes: space.availableBytes,
+          availableBytes: space.availableBytes,
+          storageSample: 'preflight',
+        ),
       );
     }
+    return space;
   }
 
   Future<Object> _storageFailure(
@@ -621,30 +704,86 @@ class ExportEngineNative extends ExportEngine {
     required String location,
     required String operation,
     required int requiredBytes,
+    String? stage,
+    int? previousAvailableBytes,
+    int? bytesWritten,
   }) async {
     final failure = _publicError(
       error,
       operation: operation,
       location: location,
     );
+    final existing = apkDiagnosticsOf(failure);
+    // Signing storage can be on a different volume from the chosen library.
+    // _runWorker sampled it after releasing its own temporary files already.
+    if (existing?.storageSample == 'after_cleanup' &&
+        failure is ApkStorageAccessException &&
+        failure.operation == 'signingIdentity') {
+      return failure;
+    }
+    final diagnosticLocation = failure is ApkStorageException
+        ? failure.location
+        : location;
+    final space = await _querySpace(diagnosticLocation);
+    // Capacity here belongs to a fresh attempt, after task-owned partial files
+    // have been removed. Never fall back to the old reading as if it were new.
+    final fields = <String, Object?>{
+      ...apkDiagnosticForError(
+        error,
+        stage: stage,
+        operation: operation,
+        location: diagnosticLocation,
+        bytesWritten: bytesWritten,
+      ).toJson(),
+      ...?existing?.toJson(),
+      'location': diagnosticLocation,
+      'requiredBytes': failure is ApkStorageException
+          ? failure.requiredBytes
+          : requiredBytes > 0
+          ? requiredBytes
+          : null,
+      if (existing?.previousAvailableBytes == null &&
+          previousAvailableBytes != null &&
+          diagnosticLocation == location)
+        'previousAvailableBytes': previousAvailableBytes,
+      'availableBytes': space?.availableBytes,
+      'storageSample': 'after_cleanup',
+    };
+    final diagnostics = ApkFailureDiagnostics.fromJson(fields);
+    Object result = failure;
     if (failure is ApkStorageException) {
-      final space = await _querySpace(failure.location);
-      return ApkStorageException(
+      result = ApkStorageException(
         location: failure.location,
         requiredBytes: failure.requiredBytes,
-        availableBytes: space?.availableBytes ?? failure.availableBytes,
+        availableBytes: space?.availableBytes,
+        diagnostics: diagnostics,
       );
-    }
-    if (failure is ApkStorageAccessException &&
+    } else if (failure is ApkStorageAccessException &&
         isApkNoSpaceError(failure.osErrorCode, isWindows: Platform.isWindows)) {
-      final space = await _querySpace(location);
-      return ApkStorageException(
+      result = ApkStorageException(
         location: location,
         requiredBytes: requiredBytes,
         availableBytes: space?.availableBytes,
+        diagnostics: diagnostics,
       );
     }
-    return failure;
+    // The fresh sample must replace stale capacity even when the public error
+    // is an access/compatibility failure. Keep the worker's specific context.
+    return switch (result) {
+      ApkExportException() => ApkExportException(
+        result.code,
+        result.detail,
+        diagnostics,
+      ),
+      ApkStorageAccessException() => ApkStorageAccessException(
+        location: result.location,
+        operation: result.operation,
+        osErrorCode: result.osErrorCode,
+        reason: result.reason,
+        diagnostics: diagnostics,
+      ),
+      _ => result,
+    };
   }
 
   @override
@@ -893,7 +1032,10 @@ class ExportEngineNative extends ExportEngine {
     _outputPath = null;
     var location = archivePath;
     var operation = 'openLibrary';
+    var stage = 'preparingExport';
     var requiredBytes = 0;
+    var bytesWritten = 0;
+    int? previousAvailableBytes;
     try {
       _checkCancelled();
       archivePath = await _refreshInstalledSource(archivePath);
@@ -914,7 +1056,10 @@ class ExportEngineNative extends ExportEngine {
         rtonLevels.values.fold<int>(0, (sum, level) => sum + level.length),
       );
       operation = 'checkOutputSpace';
-      await _requireSpace(libraryPath, requiredBytes);
+      previousAvailableBytes = (await _requireSpace(
+        libraryPath,
+        requiredBytes,
+      ))?.availableBytes;
       _sourcePath = p.normalize(p.absolute(archivePath));
       operation = 'reserveOutput';
       final reservation = await _reserveApkOutput(
@@ -949,16 +1094,23 @@ class ExportEngineNative extends ExportEngine {
           if (_gameCodePatcherForTesting != null)
             'gameCodePatcherForTesting': _gameCodePatcherForTesting,
         },
-        onProgress: onProgress,
+        onProgress: (value, phase) {
+          stage = phase.name;
+          onProgress(value, phase);
+        },
         checkOutputSpace: (required) async {
           requiredBytes = required;
           _checkCancelled();
-          await _requireSpace(libraryPath, required);
+          final space = await _requireSpace(libraryPath, required);
+          previousAvailableBytes =
+              space?.availableBytes ?? previousAvailableBytes;
         },
       );
+      bytesWritten = message['diagnosticBytesWritten'] as int? ?? 0;
       final report = ApkBuildReport.fromJson(message);
       _fingerprint = report.certificateSha256;
       _checkCancelled();
+      stage = 'finalizing';
       onProgress(0.97, ExportPhase.finalizing);
       operation = 'verifyOutput';
       if (await partial.length() != report.bytes || report.bytes <= 0) {
@@ -1001,6 +1153,9 @@ class ExportEngineNative extends ExportEngine {
         location: location,
         operation: operation,
         requiredBytes: requiredBytes,
+        stage: stage,
+        previousAvailableBytes: previousAvailableBytes,
+        bytesWritten: bytesWritten,
       );
     } finally {
       await _cleanupTask();

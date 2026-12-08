@@ -15,6 +15,7 @@ import 'package:c_editor/data/repository/world_repository.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 import 'package:c_editor/screens/export/export_engine.dart';
 import 'package:c_editor/screens/export/apk_storage_summary.dart';
+import 'package:c_editor/screens/export/apk_export_error_dialog.dart';
 import 'package:c_editor/screens/apk_export/apk_level_codec.dart';
 import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/utils/apk_install_service.dart';
@@ -107,6 +108,10 @@ class _ExportScreenState extends State<ExportScreen> {
   bool _isManagingSigning = false;
   Future<ApkStorageRequirement?>? _storageEstimate;
   Object? _storageEstimateError;
+  ApkStorageRequirement? _lastStorageEstimate;
+  String? _lastStorageEstimatePath;
+  int _storageEstimateGeneration = 0;
+  ExportPhase _exportPhase = ExportPhase.creatingRton;
 
   bool get _isResultBusy => _isManagingSigning || _apkInstaller.isBusy;
 
@@ -180,54 +185,95 @@ class _ExportScreenState extends State<ExportScreen> {
     AppLocalizations l10n,
     Object error, {
     String? fallback,
+    bool buildFailure = false,
+    ApkFailureDiagnostics? diagnosticFallback,
   }) async {
     final storageFailure = error is ApkStorageException;
     final accessFailure =
         error is ApkStorageAccessException ||
         (error is ApkExportException && error.code == 'storageAccess');
     final message =
-        error is ApkStorageException ||
-            error is ApkStorageAccessException ||
-            error is ApkExportException
+        error is ApkExportException &&
+            error.code == 'operationFailed' &&
+            fallback != null
+        ? fallback
+        : error is ApkStorageException ||
+              error is ApkStorageAccessException ||
+              error is ApkExportException
         ? _operationError(l10n, error)
         : fallback ?? _operationError(l10n, error);
-    if (storageFailure || accessFailure) {
+    {
+      final diagnostics =
+          apkDiagnosticForError(error, stage: diagnosticFallback?.stage)
+              .merge(switch (error) {
+                ApkStorageException() => ApkFailureDiagnostics(
+                  location: error.location,
+                  requiredBytes: error.requiredBytes,
+                  availableBytes: error.availableBytes,
+                ),
+                ApkStorageAccessException() => ApkFailureDiagnostics(
+                  location: error.location,
+                  operation: error.operation,
+                ),
+                _ => const ApkFailureDiagnostics(),
+              })
+              .merge(diagnosticFallback ?? const ApkFailureDiagnostics());
+      final storage =
+          storageFailure ||
+          accessFailure ||
+          (error is ApkExportException && error.code == 'storage');
+      final knownShortage =
+          storageFailure &&
+          diagnostics.requiredBytes != null &&
+          diagnostics.availableBytes != null &&
+          diagnostics.availableBytes! < diagnostics.requiredBytes!;
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          key: const ValueKey('exportApkStorageErrorDialog'),
-          title: Text(
-            storageFailure
-                ? _text.exportApkStorageTitle
-                : _text.exportApkStorageAccessTitle,
-          ),
-          content: SingleChildScrollView(child: SelectableText(message)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.close),
-            ),
-          ],
+        builder: (_) => ApkExportErrorDialog(
+          host: widget.host,
+          title: buildFailure
+              ? _text.exportApkFailureTitle
+              : storageFailure && knownShortage
+              ? _text.exportApkStorageTitle
+              : accessFailure
+              ? _text.exportApkStorageAccessTitle
+              : _text.exportApkActionFailureTitle,
+          message: storage
+              ? knownShortage
+                    ? _text.exportApkStorageShortageBody
+                    : buildFailure
+                    ? _text.exportApkStorageFailureBody
+                    : fallback ?? _text.exportApkErrorStorage
+              : message,
+          diagnostics: diagnostics,
+          filesPreserved: buildFailure,
         ),
       );
       if (mounted && _currentStep == ExportStep.finalCheck) {
         setState(_refreshStorageEstimate);
       }
-    } else {
-      AppMessage.show(context, message, icon: Icons.error_outline);
     }
   }
 
   void _refreshStorageEstimate() {
     _storageEstimateError = null;
+    final archivePath = _selectedArchivePath ?? '';
+    final generation = ++_storageEstimateGeneration;
     _storageEstimate = () async {
       try {
-        return await _engine.estimateStorage(
-          archivePath: _selectedArchivePath ?? '',
+        final estimate = await _engine.estimateStorage(
+          archivePath: archivePath,
           levelPaths: _selectedLevelPaths.toList(growable: false),
         );
+        if (generation == _storageEstimateGeneration && estimate != null) {
+          _lastStorageEstimate = estimate;
+          _lastStorageEstimatePath = archivePath;
+        }
+        return estimate;
       } catch (error) {
-        _storageEstimateError = error;
+        if (generation == _storageEstimateGeneration) {
+          _storageEstimateError = error;
+        }
         return null;
       }
     }();
@@ -279,7 +325,13 @@ class _ExportScreenState extends State<ExportScreen> {
       debugPrint('APK selection failed: $e');
       if (mounted) {
         setState(() => _isScanning = false);
-        await _showOperationError(l10n, e);
+        await _showOperationError(
+          l10n,
+          e,
+          diagnosticFallback: const ApkFailureDiagnostics(
+            stage: 'selectingApk',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isScanning = false);
@@ -314,6 +366,9 @@ class _ExportScreenState extends State<ExportScreen> {
           l10n,
           error,
           fallback: _text.exportApkInstalledGameUnreadable,
+          diagnosticFallback: const ApkFailureDiagnostics(
+            stage: 'selectingInstalledApk',
+          ),
         );
       }
     } finally {
@@ -384,6 +439,9 @@ class _ExportScreenState extends State<ExportScreen> {
           l10n,
           e,
           fallback: _text.exportApkSigningOperationFailed,
+          diagnosticFallback: ApkFailureDiagnostics(
+            stage: restore ? 'restoringSigning' : 'backingUpSigning',
+          ),
         );
       }
     } finally {
@@ -401,7 +459,12 @@ class _ExportScreenState extends State<ExportScreen> {
       debugPrint('Saving APK failed: $e');
       if (mounted) {
         setState(() => _isManagingSigning = false);
-        await _showOperationError(l10n, e, fallback: _text.exportApkSaveFailed);
+        await _showOperationError(
+          l10n,
+          e,
+          fallback: _text.exportApkSaveFailed,
+          diagnosticFallback: const ApkFailureDiagnostics(stage: 'savingApk'),
+        );
       }
     } finally {
       if (mounted) setState(() => _isManagingSigning = false);
@@ -2003,6 +2066,7 @@ class _ExportScreenState extends State<ExportScreen> {
       _isExporting = true;
       _exportProgress = 0;
       _exportStatus = _text.exportPackageProgressTitle;
+      _exportPhase = ExportPhase.creatingRton;
     });
 
     final String archivePath = _selectedArchivePath!;
@@ -2030,7 +2094,11 @@ class _ExportScreenState extends State<ExportScreen> {
 
         final levelBytes = await LevelRepository.readLibraryFileBytes(srcPath);
         if (levelBytes == null) {
-          throw Exception("Failed to load level: $srcPath");
+          throw ApkStorageAccessException(
+            location: srcPath,
+            operation: 'readLevel',
+            reason: 'Selected level file could not be read',
+          );
         }
 
         final rtonBytes = await compute(encodeApkTestLevel, (
@@ -2059,6 +2127,7 @@ class _ExportScreenState extends State<ExportScreen> {
           setState(() {
             _exportProgress = 0.15 + 0.85 * progress;
             _exportStatus = _phaseStatus(l10n, phase);
+            _exportPhase = phase;
           });
         },
       );
@@ -2089,8 +2158,22 @@ class _ExportScreenState extends State<ExportScreen> {
         setState(() {
           _isExporting = false;
         });
-        _refreshStorageEstimate();
-        await _showOperationError(l10n, e);
+        // Keep the pre-build reading distinct from the engine's current
+        // reading; refreshing here would overwrite the last known capacity.
+        final previous = _lastStorageEstimatePath == archivePath
+            ? _lastStorageEstimate
+            : null;
+        await _showOperationError(
+          l10n,
+          e,
+          buildFailure: true,
+          diagnosticFallback: ApkFailureDiagnostics(
+            stage: _exportPhase.name,
+            location: previous?.location,
+            requiredBytes: previous?.requiredBytes,
+            previousAvailableBytes: previous?.availableBytes,
+          ),
+        );
       }
     }
   }

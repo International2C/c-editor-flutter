@@ -293,4 +293,40 @@ class LevelTestLocalizations {
 
   String exportApkStorageSystemInfo(String detail) =>
       _message('exportApkStorageSystemInfo', {'detail': detail});
+  String get exportApkFailureTitle => _message('exportApkFailureTitle');
+
+  String get exportApkActionFailureTitle =>
+      _message('exportApkActionFailureTitle');
+
+  String get exportApkStorageFailureBody =>
+      _message('exportApkStorageFailureBody');
+
+  String get exportApkStorageShortageBody =>
+      _message('exportApkStorageShortageBody');
+
+  String get exportApkFilesPreserved => _message('exportApkFilesPreserved');
+
+  String get exportApkFailureRequired => _message('exportApkFailureRequired');
+
+  String get exportApkFailurePreviousAvailable =>
+      _message('exportApkFailurePreviousAvailable');
+
+  String get exportApkFailureCurrentAvailable =>
+      _message('exportApkFailureCurrentAvailable');
+
+  String get exportApkFailureUnavailable =>
+      _message('exportApkFailureUnavailable');
+
+  String get exportApkTechnicalDetails => _message('exportApkTechnicalDetails');
+
+  String get exportApkCopyDiagnostics => _message('exportApkCopyDiagnostics');
+
+  String get exportApkDiagnosticsCopied =>
+      _message('exportApkDiagnosticsCopied');
+
+  String get exportApkDiagnosticsCopyFailed =>
+      _message('exportApkDiagnosticsCopyFailed');
+
+  String exportApkFailureLocation(String location) =>
+      _message('exportApkFailureLocation', {'location': location});
 }

@@ -480,8 +480,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String pluginInstallSuccess(String name) {
-    return 'Installed $name';
+  String pluginInstallSuccess(String name, String version) {
+    return 'Installed $name v$version';
   }
 
   @override

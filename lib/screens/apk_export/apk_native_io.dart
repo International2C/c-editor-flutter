@@ -14,6 +14,11 @@ class ApkNativeFile implements ApkFile {
   bool _closed = false;
   bool _closing = false;
 
+  /// Confirmed writes, including rewrites. A failed OS call may have written
+  /// more bytes; only completed bounded calls contribute to this counter.
+  int bytesWritten = 0;
+  String? failureOperation;
+
   ApkNativeFile._(this._handle, this._readOnly);
 
   static Future<ApkNativeFile> openRead(String path) async =>
@@ -25,20 +30,29 @@ class ApkNativeFile implements ApkFile {
 
   // Seeking and reading must be one serialized operation even if callers issue
   // concurrent bounded reads. RandomAccessFile has only one shared position.
-  Future<T> _serial<T>(Future<T> Function() operation) {
+  Future<T> _serial<T>(String name, Future<T> Function() operation) {
     if (_closing || _closed) {
+      failureOperation = name;
       return Future.error(StateError('APK file is closed'));
     }
-    final result = _pending.then((_) => operation());
+    final result = _pending.then((_) async {
+      failureOperation = null;
+      try {
+        return await operation();
+      } catch (_) {
+        failureOperation = name;
+        rethrow;
+      }
+    });
     _pending = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return result;
   }
 
   @override
-  Future<int> length() => _serial(_handle.length);
+  Future<int> length() => _serial('length', _handle.length);
 
   @override
-  Future<Uint8List> read(int offset, int count) => _serial(() async {
+  Future<Uint8List> read(int offset, int count) => _serial('read', () async {
     if (offset < 0 || count < 0 || count > 256 * 1024 * 1024) {
       throw const FormatException('APK read range exceeds the bounded limit');
     }
@@ -64,28 +78,26 @@ class ApkNativeFile implements ApkFile {
   }
 
   @override
-  Future<void> write(int offset, Uint8List bytes) => _serial(() async {
+  Future<void> write(int offset, Uint8List bytes) => _serial('write', () async {
     _checkWritable();
     if (offset < 0) throw const FormatException('Invalid APK write offset');
     await _handle.setPosition(offset);
     for (var at = 0; at < bytes.length; at += 1024 * 1024) {
-      await _handle.writeFrom(
-        bytes,
-        at,
-        math.min(bytes.length, at + 1024 * 1024),
-      );
+      final end = math.min(bytes.length, at + 1024 * 1024);
+      await _handle.writeFrom(bytes, at, end);
+      bytesWritten += end - at;
     }
   });
 
   @override
-  Future<void> truncate(int length) => _serial(() async {
+  Future<void> truncate(int length) => _serial('truncate', () async {
     _checkWritable();
     if (length < 0) throw const FormatException('Invalid APK file length');
     await _handle.truncate(length);
   });
 
   @override
-  Future<void> flush() => _serial(() async {
+  Future<void> flush() => _serial('flush', () async {
     if (!_readOnly) await _handle.flush();
   });
 

@@ -162,10 +162,11 @@
       "received": { "type": "String" }
     }
   },
-  "pluginInstallSuccess": "已安装 {name}",
+  "pluginInstallSuccess": "已安装 {name} v{version}",
   "@pluginInstallSuccess": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": { "type": "String" },
+      "version": { "type": "String" }
     }
   },
   "pluginInstallFailed": "安装失败：{error}",

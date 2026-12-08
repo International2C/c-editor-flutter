@@ -171,6 +171,7 @@ class _PluginsScreenState extends State<PluginsScreen> {
         context,
         l10n.pluginInstallSuccess(
           record.localizedName(Localizations.localeOf(context).languageCode),
+          record.manifest.version,
         ),
         icon: Icons.check_circle,
       );

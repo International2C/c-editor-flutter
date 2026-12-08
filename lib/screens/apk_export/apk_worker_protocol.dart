@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:js_interop';
+
+import 'apk_diagnostics.dart';
 
 import 'package:web/web.dart' as web;
 
@@ -38,6 +41,7 @@ extension type ApkWorkerMessage._(JSObject _) implements JSObject {
     String? phase,
     String? errorCode,
     String? detail,
+    String? diagnosticJson,
     web.File? output,
     String? outputName,
     String? reportJson,
@@ -54,6 +58,7 @@ extension type ApkWorkerMessage._(JSObject _) implements JSObject {
   external String? get phase;
   external String? get errorCode;
   external String? get detail;
+  external String? get diagnosticJson;
   external web.File? get output;
   external String? get outputName;
   external String? get reportJson;
@@ -63,4 +68,15 @@ extension type ApkWorkerMessage._(JSObject _) implements JSObject {
   external String? get storageOperation;
   external int? get requiredBytes;
   external int? get availableBytes;
+}
+
+/// Malformed diagnostics must not hide the original worker error category.
+ApkFailureDiagnostics? decodeApkWorkerDiagnostics(String? value) {
+  if (value == null || value.length > 16 * 1024) return null;
+  try {
+    final fields = jsonDecode(value);
+    return fields is Map ? ApkFailureDiagnostics.fromJson(fields) : null;
+  } catch (_) {
+    return null;
+  }
 }

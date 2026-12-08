@@ -176,10 +176,11 @@
       "received": { "type": "String" }
     }
   },
-  "pluginInstallSuccess": "Установлен {name}",
+  "pluginInstallSuccess": "Установлен {name} v{version}",
   "@pluginInstallSuccess": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": { "type": "String" },
+      "version": { "type": "String" }
     }
   },
   "pluginInstallFailed": "Ошибка установки: {error}",

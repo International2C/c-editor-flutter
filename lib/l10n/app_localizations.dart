@@ -952,8 +952,8 @@ abstract class AppLocalizations {
   /// No description provided for @pluginInstallSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Installed {name}'**
-  String pluginInstallSuccess(String name);
+  /// **'Installed {name} v{version}'**
+  String pluginInstallSuccess(String name, String version);
 
   /// No description provided for @pluginInstallFailed.
   ///
