@@ -289,10 +289,11 @@ Set<String> previewCurrentLevelStickerAssetPaths({
     } else if (value is Map) {
       for (final entry in value.entries) {
         final field = '${entry.key}'.toLowerCase();
+        // Equipped armor is resolved through the wearer's type and property sheet.
+        if (field == 'zombiearmorprops') continue;
         final nextScope = switch (field) {
           _ when field.contains('rifttheme') => 'ui',
           'stagemodule' || 'musicsuffix' => 'round_icons',
-          'zombiearmorprops' => 'armors',
           _ when field.contains('zombie') => 'zombies',
           _ when field.contains('griditem') => 'griditems',
           _ when field.contains('collectable') => 'others',
@@ -399,6 +400,84 @@ Set<String> previewCurrentLevelStickerAssetPaths({
   return assets;
 }
 
+Iterable<String> _equippedArmorIcons(
+  PvzLevelFile levelFile,
+  Iterable<String> zombieReferences,
+  List<ZombieArmorOption> gameOptions,
+) sync* {
+  final levelObjects = <String, PvzObject>{};
+  final levelZombieTypes = <String, PvzObject>{};
+  for (final object in levelFile.objects) {
+    for (final alias in object.aliases ?? const <String>[]) {
+      levelObjects.putIfAbsent(alias, () => object);
+      if (object.objClass == 'ZombieType') {
+        levelZombieTypes.putIfAbsent(alias, () => object);
+      }
+    }
+  }
+  final armorOptions = [
+    ...ZombieArmorOption.levelOptions(levelFile),
+    ...gameOptions,
+  ];
+  for (final reference in zombieReferences) {
+    final rtid = RtidParser.parse(reference);
+    final alias = rtid?.alias ?? reference;
+    final typeName = ZombiePropertiesRepository.getTypeNameByAlias(alias);
+    final typeObject = switch (rtid?.source) {
+      'CurrentLevel' || '.' => levelZombieTypes[alias],
+      'ZombieTypes' => ZombiePropertiesRepository.getOriginalTypeObject(
+        typeName,
+      ),
+      null =>
+        levelZombieTypes[alias] ??
+            ZombiePropertiesRepository.getOriginalTypeObject(typeName),
+      _ => null,
+    };
+    final type = typeObject?.objData;
+    if (type is! Map) continue;
+    final isLevelType = identical(typeObject, levelZombieTypes[alias]);
+    final wearer = type['TypeName'];
+    final animation = type['PopAnim'];
+    if (wearer is String) {
+      final baseName = ZombiePropertiesRepository.getTypeNameByAlias(wearer);
+      final base = ZombiePropertiesRepository.getOriginalTypeObject(
+        baseName,
+      )?.objData;
+      if (base is Map &&
+          type['ZombieClass'] == base['ZombieClass'] &&
+          animation == base['PopAnim']) {
+        yield* ZombieArmorOption.nativeArmorIconsForWearer(baseName);
+      }
+    }
+
+    final propertyReference = type['Properties'];
+    if (propertyReference is! String) continue;
+    final propertyRtid = RtidParser.parse(propertyReference);
+    final propertyObject = switch (propertyRtid?.source) {
+      'CurrentLevel' ||
+      '.' when isLevelType => levelObjects[propertyRtid!.alias],
+      'PropertySheets' || r'$PropertySheets' || 'CurrentLevel' || '.' =>
+        ZombiePropertiesRepository.getPropertySheetByAlias(propertyRtid!.alias),
+      _ => null,
+    };
+    final propertyData = propertyObject?.objData;
+    if (propertyData is! Map) continue;
+    final helmet = ZombieArmorOption.legacyHelmetAppearance(
+      propertyData['Helm'],
+      zombieTypeName: wearer is String ? wearer : null,
+      animation: animation is String ? animation : null,
+    );
+    if (helmet?.icon case final icon?) yield icon;
+    final attachments = propertyData['ZombieArmorProps'];
+    if (attachments is List) {
+      for (final attachment in attachments) {
+        final option = ZombieArmorOption.resolve(attachment, armorOptions);
+        if (option?.icon case final icon?) yield icon;
+      }
+    }
+  }
+}
+
 /// Include the level's boss and mech action resources even when the user has
 /// removed their icon panel from the preview. The document is only an extra
 /// resolved-resource source; editing it must not hide resources on the level.
@@ -407,6 +486,7 @@ Future<Set<String>> loadPreviewCurrentLevelStickerAssetPaths({
   required PvzLevelFile levelFile,
   required ParsedLevelData parsed,
   PreviewDocument? document,
+  List<ZombieArmorOption>? gameArmorOptions,
 }) async {
   final assets = previewCurrentLevelStickerAssetPaths(
     stickers: stickers,
@@ -420,6 +500,21 @@ Future<Set<String>> loadPreviewCurrentLevelStickerAssetPaths({
     for (final item in extras.bossItems) item.assetPath,
     for (final item in extras.spawnItems) item.assetPath,
   ]);
+  final zombieReferences = {
+    ...ZombieDiscovery.discoverZombieReferences(levelFile, parsed),
+    for (final item in extras.spawnItems) item.id,
+  };
+  if (zombieReferences.isNotEmpty) {
+    final options =
+        gameArmorOptions ?? await ZombieArmorOption.loadGameOptions(rootBundle);
+    assets.addAll(
+      _equippedArmorIcons(
+        levelFile,
+        zombieReferences,
+        options,
+      ).map((icon) => 'assets/images/armors/$icon.webp'),
+    );
+  }
   return assets;
 }
 
@@ -500,7 +595,9 @@ List<PreviewSticker> orderPreviewStickers({
   return List.unmodifiable(buckets.values.expand((entries) => entries));
 }
 
-Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
+Future<List<PreviewSticker>> loadPreviewStickerCatalog({
+  ZombieArmorStickerCatalog? armorCatalog,
+}) async {
   final catalogPaths = [
     'Plants',
     'Zombies',
@@ -526,7 +623,8 @@ Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
     ResourceNames.ensureLoaded(),
   ]);
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-  final armorOptions = await ZombieArmorOption.loadGameOptions(rootBundle);
+  final armors =
+      armorCatalog ?? await ZombieArmorOption.loadStickerCatalog(rootBundle);
   final ordered = <PreviewSticker>[];
   for (var catalogIndex = 0; catalogIndex < catalogs.length; catalogIndex++) {
     final folder = catalogIndex == 0
@@ -609,12 +707,12 @@ Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
     );
   }
   final armorAliasesByIcon = <String, Set<String>>{};
-  for (final armor in armorOptions) {
+  for (final armor in armors.gameOptions) {
     if (armor.icon case final icon?) {
       (armorAliasesByIcon[icon] ??= {}).add(armor.alias);
     }
   }
-  for (final entry in ZombieArmorOption.stickerNameKeys(armorOptions).entries) {
+  for (final entry in armors.stickerNameKeys.entries) {
     final nameKeys = entry.value;
     ordered.add(
       PreviewSticker(

@@ -34,6 +34,7 @@ import 'package:c_editor/widgets/autosave_settings_dialog.dart';
 import 'package:c_editor/widgets/editor_components.dart'
     show
         EditorChoiceDialogOption,
+        EditorFieldHint,
         EditorOptionTile,
         EditorPopupMenuTile,
         showEditorChoiceDialog;
@@ -2792,13 +2793,17 @@ class _LevelListScreenState extends State<LevelListScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.newFolder),
-        content: TextField(
-          controller: ctrl,
-          decoration: InputDecoration(
-            labelText: l10n.folderName,
-            helperText: l10n.newFolderNameHint,
-          ),
-          onChanged: (v) => _newFolderNameInput = v,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: ctrl,
+              decoration: InputDecoration(labelText: l10n.folderName),
+              onChanged: (v) => _newFolderNameInput = v,
+            ),
+            EditorFieldHint(l10n.newFolderNameHint),
+          ],
         ),
         actions: [
           TextButton(

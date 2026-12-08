@@ -146,19 +146,26 @@ class _CannonComboEditorState extends State<CannonComboEditor> {
         builder: (context, update) => AlertDialog(
           title: Text(l10n.manualInput),
           scrollable: true,
-          content: TextField(
-            key: const ValueKey('cannonCustomExclamationInput'),
-            controller: controller,
-            onChanged: (_) {
-              if (error != null) update(() => error = null);
-            },
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              helperText:
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('cannonCustomExclamationInput'),
+                controller: controller,
+                onChanged: (_) {
+                  if (error != null) update(() => error = null);
+                },
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  errorText: error,
+                ),
+              ),
+              if (error == null)
+                EditorFieldHint(
                   '${l10n.customInputHint}\n${l10n.cannonNoChineseInput}',
-              helperMaxLines: 5,
-              errorText: error,
-            ),
+                ),
+            ],
           ),
           actions: [
             TextButton(

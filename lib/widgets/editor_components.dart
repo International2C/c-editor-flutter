@@ -540,6 +540,30 @@ _EditorResponsiveLabelHeightGroup? _automaticLabelHeightGroupFor(
       _EditorResponsiveLabelHeightGroup();
 }
 
+/// Supporting text aligned with the field's outer edge.
+class EditorFieldHint extends StatelessWidget {
+  const EditorFieldHint(this.text, {super.key, this.color}) : span = null;
+  const EditorFieldHint.rich(this.span, {super.key, this.color}) : text = null;
+
+  final String? text;
+  final InlineSpan? span;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: color ?? theme.colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: span == null
+          ? Text(text!, style: style)
+          : Text.rich(span!, style: style),
+    );
+  }
+}
+
 /// Keeps an outlined input label readable at large text scales. Short labels
 /// stay in the field; if any label on the same page cannot fit, every field on
 /// that page moves its label above so the form remains visually consistent.
@@ -551,6 +575,7 @@ class EditorResponsiveInputField extends StatefulWidget {
     this.decoration = const InputDecoration(border: OutlineInputBorder()),
     this.labelSpacing = 8,
     this.externalLabelStyle,
+    this.helper,
   });
 
   final String label;
@@ -558,6 +583,7 @@ class EditorResponsiveInputField extends StatefulWidget {
   final InputDecoration decoration;
   final double labelSpacing;
   final TextStyle? externalLabelStyle;
+  final Widget? helper;
 
   @override
   State<EditorResponsiveInputField> createState() =>
@@ -696,6 +722,7 @@ class _EditorResponsiveInputFieldState
             ),
             SizedBox(height: showExternalLabel ? widget.labelSpacing : 0),
             field,
+            ?widget.helper,
           ],
         );
       },

@@ -406,7 +406,8 @@ class NarrativeEntry {
     );
   }
 
-  /// The value written verbatim to FirstIntroNarrative/FirstOutroNarrative.
+  /// The value written verbatim to FirstIntroNarrative, FirstOutroNarrative,
+  /// ReplayIntroNarrative, or ReplayOutroNarrative.
   /// Its String/int type is intentionally preserved.
   final Object value;
   final String id;
@@ -444,6 +445,8 @@ class NarrativeStrings {
   String get helpBody => this['helpBody'];
   String get firstIntro => this['firstIntro'];
   String get firstOutro => this['firstOutro'];
+  String get replayIntro => this['replayIntro'];
+  String get replayOutro => this['replayOutro'];
   String get noDialogue => this['noDialogue'];
   String get selectTitle => this['selectTitle'];
   String get searchHint => this['searchHint'];
@@ -748,6 +751,10 @@ int _compareSectionEntries(
       a,
     ).compareTo(_modeTutorialPriority(b));
     if (tutorialOrder != 0) return tutorialOrder;
+  }
+  if (sectionId == NarrativeSectionId.cardClash) {
+    final cardOrder = _cardClashOrder(a).compareTo(_cardClashOrder(b));
+    if (cardOrder != 0) return cardOrder;
   }
   if (sectionId == NarrativeSectionId.secretRealm) {
     final releaseOrder = _secretRealmReleaseOrder(
@@ -1168,6 +1175,14 @@ const _mainWorldTimelineOrders = <NarrativeSectionId, List<String>>{
     'GRAVITY_TUTORIAL_3',
     'MOON_20_INTRO',
   ],
+};
+
+int _cardClashOrder(NarrativeEntry entry) => switch (entry.groupId) {
+  'TUTORIAL_CARD_GAME_INTRO' => 0,
+  'CARD_GAME_START_INTRO' => 1,
+  'CARD_GAME_TURN2_INTRO' => 2,
+  'CARD_GAME_END_INTRO' => 3,
+  _ => 1000,
 };
 
 int _zenGardenOrder(NarrativeEntry entry) {

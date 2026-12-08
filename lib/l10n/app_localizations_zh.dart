@@ -3835,6 +3835,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get selectSize => '选择体型';
 
   @override
+  String get zombieSizeUnspecified => '未指定';
+
+  @override
+  String get zombieSizeSmall => '小型';
+
+  @override
+  String get zombieSizeMedium => '中型';
+
+  @override
+  String get zombieSizeLarge => '大型';
+
+  @override
   String get disableDropFractions => '关闭临界值 (headDropFraction)';
 
   @override

@@ -4067,6 +4067,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectSize => 'Select size';
 
   @override
+  String get zombieSizeUnspecified => 'Unspecified';
+
+  @override
+  String get zombieSizeSmall => 'Small';
+
+  @override
+  String get zombieSizeMedium => 'Medium';
+
+  @override
+  String get zombieSizeLarge => 'Large';
+
+  @override
   String get disableDropFractions => 'Disable corpse HP (headDropFraction)';
 
   @override

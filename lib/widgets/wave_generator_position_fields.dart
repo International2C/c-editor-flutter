@@ -33,17 +33,17 @@ class WaveGeneratorPositionFields extends StatelessWidget {
         label: column
             ? l10n.waveGeneratorZombieRiseGridX
             : l10n.waveGeneratorZombieRiseGridY,
+        helper: EditorFieldHint(
+          column
+              ? l10n.waveGeneratorZombieRiseGridXHint
+              : l10n.waveGeneratorZombieRiseGridYHint,
+        ),
         builder: (context, decoration) => DropdownButtonFormField<String>(
           key: ValueKey(column ? 'waveRiseX' : 'waveRiseY'),
           initialValue: value,
           isExpanded: true,
           itemHeight: null,
-          decoration: decoration.copyWith(
-            helperText: column
-                ? l10n.waveGeneratorZombieRiseGridXHint
-                : l10n.waveGeneratorZombieRiseGridYHint,
-            helperMaxLines: 10,
-          ),
+          decoration: decoration,
           items: [
             for (final option in values)
               DropdownMenuItem(

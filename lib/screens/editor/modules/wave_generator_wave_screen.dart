@@ -325,8 +325,6 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
   Widget _buildLabeledNumberField({
     required TextEditingController controller,
     required String label,
-    String? helperText,
-    int? helperMaxLines,
     bool enabled = true,
     required ValueChanged<String> onChanged,
   }) {
@@ -345,11 +343,7 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
         TextFormField(
           controller: controller,
           enabled: enabled,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            helperText: helperText,
-            helperMaxLines: helperMaxLines,
-          ),
+          decoration: const InputDecoration(border: OutlineInputBorder()),
           keyboardType: TextInputType.number,
           onChanged: onChanged,
         ),
@@ -1349,7 +1343,7 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isTargetZombie)
+        if (isTargetZombie) ...[
           TextFormField(
             initialValue: zombie.targetValidTime?.toString() ?? '',
             decoration: InputDecoration(
@@ -1357,8 +1351,6 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
               labelText:
                   l10n?.waveGeneratorZombieTargetValidTime ??
                   'Target valid time (TargetValidTime)',
-              helperText: l10n?.waveGeneratorZombieTargetValidTimeHint,
-              helperMaxLines: 3,
             ),
             keyboardType: TextInputType.number,
             onChanged: (v) {
@@ -1377,6 +1369,9 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
               );
             },
           ),
+          if (l10n != null)
+            EditorFieldHint(l10n.waveGeneratorZombieTargetValidTimeHint),
+        ],
         const SizedBox(height: 12),
         if (_generatorData.isRiseFromGroundMode)
           WaveGeneratorPositionFields(

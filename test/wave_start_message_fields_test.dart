@@ -118,8 +118,14 @@ void main() {
               find.descendant(of: field, matching: find.byType(TextField)),
             );
       final decoration = renderedTextField.decoration!;
-      expect(decoration.helperText, l10n.optionalWarningText);
       expect(decoration.hintText, isNull);
+      final hint = find.text(l10n.optionalWarningText);
+      expect(hint, findsOneWidget);
+      expect(tester.getTopLeft(hint).dx, tester.getTopLeft(field).dx);
+      expect(
+        tester.getTopLeft(hint).dy,
+        greaterThan(tester.getBottomLeft(field).dy),
+      );
 
       await tester.ensureVisible(field);
       await tester.enterText(field, '[WARNING_TEST]');

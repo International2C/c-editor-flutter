@@ -4069,6 +4069,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get selectSize => 'Выбрать размер';
 
   @override
+  String get zombieSizeUnspecified => 'Не задан';
+
+  @override
+  String get zombieSizeSmall => 'Маленький';
+
+  @override
+  String get zombieSizeMedium => 'Средний';
+
+  @override
+  String get zombieSizeLarge => 'Большой';
+
+  @override
   String get disableDropFractions => 'Отключить доли дропа';
 
   @override

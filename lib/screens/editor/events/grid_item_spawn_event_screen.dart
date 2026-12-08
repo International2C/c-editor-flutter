@@ -411,12 +411,9 @@ class _GridItemSpawnEventScreenState extends State<GridItemSpawnEventScreen> {
                         label:
                             l10n?.waveStartMessageLabel ??
                             'Red warning message (WaveStartMessage)',
-                        decoration: InputDecoration(
-                          helperText:
-                              l10n?.optionalWarningText ??
+                        helper: EditorFieldHint(
+                          l10n?.optionalWarningText ??
                               'Optional red warning text shown at the center of the screen when the event begins; Chinese is not supported',
-                          helperMaxLines: 3,
-                          border: const OutlineInputBorder(),
                         ),
                         builder: (context, decoration) => TextFormField(
                           key: const ValueKey('waveStartMessageField'),

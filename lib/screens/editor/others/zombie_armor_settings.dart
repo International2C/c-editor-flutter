@@ -4,6 +4,7 @@ import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/rtid_parser.dart';
 import 'package:c_editor/data/zombie_armor_catalog.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
+import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 import 'package:c_editor/widgets/custom_stage_editor_widgets.dart';
 import 'package:c_editor/widgets/dropdown_pointer_focus.dart';
@@ -29,6 +30,8 @@ class ZombieArmorSettings extends StatefulWidget {
     required this.zombieAlias,
     required this.propertyObject,
     required this.onChanged,
+    this.zombieType,
+    this.zombieAnimation,
     this.racerDefaults = false,
   });
 
@@ -36,6 +39,8 @@ class ZombieArmorSettings extends StatefulWidget {
   final String zombieAlias;
   final PvzObject propertyObject;
   final VoidCallback onChanged;
+  final ZombieTypeData? zombieType;
+  final String? zombieAnimation;
   final bool racerDefaults;
 
   @override
@@ -246,11 +251,22 @@ class _ZombieArmorSettingsState extends State<ZombieArmorSettings> {
   };
 
   Widget _buildHelmet(AppLocalizations? l10n) {
-    final originalType = _data['Helm'];
-    final canEditHealth =
+    final currentType = _data['Helm'];
+    final originalType = _originalHelmet['Helm'];
+    final originalAppearance =
         originalType is String &&
-        originalType.trim().isNotEmpty &&
-        originalType.trim().toLowerCase() != 'none';
+            originalType != 'cone' &&
+            originalType != 'bucket'
+        ? ZombieArmorOption.legacyHelmetAppearance(
+            originalType,
+            zombieTypeName: widget.zombieType?.typeName,
+            animation: widget.zombieAnimation,
+          )
+        : null;
+    final canEditHealth =
+        currentType is String &&
+        currentType.trim().isNotEmpty &&
+        currentType.trim().toLowerCase() != 'none';
     final healthLabel =
         l10n?.zombieArmorHelmetHealth ?? 'Helmet base health (HelmHitpoints)';
     final health = _data['HelmHitpoints'];
@@ -276,16 +292,22 @@ class _ZombieArmorSettingsState extends State<ZombieArmorSettings> {
                   child: Row(
                     children: [
                       if (value == _Helmet.cone || value == _Helmet.bucket) ...[
-                        _ArmorIcon(
-                          value == _Helmet.cone
-                              ? 'tutorial_armor1'
-                              : 'tutorial_armor2',
-                        ),
+                        _ArmorIcon(value == _Helmet.cone ? 'Cone' : 'Bucket'),
+                        const SizedBox(width: 8),
+                      ] else if (value == _Helmet.keep &&
+                          originalAppearance != null) ...[
+                        _ArmorIcon(originalAppearance.icon),
                         const SizedBox(width: 8),
                       ],
                       Flexible(
                         child: Text(
-                          _helmetLabel(value, l10n),
+                          value == _Helmet.keep && originalAppearance != null
+                              ? ResourceNames.lookupOrFallback(
+                                  context,
+                                  originalAppearance.nameKey,
+                                  originalType as String,
+                                )
+                              : _helmetLabel(value, l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -297,15 +319,19 @@ class _ZombieArmorSettingsState extends State<ZombieArmorSettings> {
             onChanged: _setHelmet,
           ),
         ),
-        if (canEditHealth || originalType != null || health != null) ...[
+        if (canEditHealth || currentType != null || health != null) ...[
           const SizedBox(height: 12),
           EditorResponsiveInputField(
             label: healthLabel,
+            helper:
+                _helmet == _Helmet.keep &&
+                    originalAppearance == null &&
+                    currentType is String &&
+                    !_invalidHelmetHealth
+                ? EditorFieldHint(currentType)
+                : null,
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
-              helperText: _helmet == _Helmet.keep && originalType is String
-                  ? originalType
-                  : null,
               errorText: _invalidHelmetHealth
                   ? l10n?.zombieArmorInvalidHealth ??
                         'Enter a valid number of 0 or greater.'
@@ -778,28 +804,21 @@ class _ArmorPropertiesDialogState extends State<_ArmorPropertiesDialog> {
     final list = widget.option.data[key];
     final initial = list is List ? list.join('\n') : '';
     final hintParts = hint.split('**');
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: EditorResponsiveInputField(
         label: label,
-        decoration: InputDecoration(
-          border: const OutlineInputBorder(),
-          helper: Text.rich(
-            TextSpan(
-              children: [
-                for (final (index, part) in hintParts.indexed)
-                  TextSpan(
-                    text: part,
-                    style: index.isOdd
-                        ? const TextStyle(fontWeight: FontWeight.bold)
-                        : null,
-                  ),
-              ],
-            ),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+        helper: EditorFieldHint.rich(
+          TextSpan(
+            children: [
+              for (final (index, part) in hintParts.indexed)
+                TextSpan(
+                  text: part,
+                  style: index.isOdd
+                      ? const TextStyle(fontWeight: FontWeight.bold)
+                      : null,
+                ),
+            ],
           ),
         ),
         builder: (context, decoration) => TextFormField(
@@ -810,9 +829,8 @@ class _ArmorPropertiesDialogState extends State<_ArmorPropertiesDialog> {
           decoration: decoration,
           validator: (value) {
             if (!numeric || value == initial) return null;
-            return _lines(
-                  value ?? '',
-                ).any((line) => _parseArmorHealth(line) == null)
+            return _lines(value ?? '')
+                    .any((line) => _parseArmorHealth(line) == null)
                 ? l10n?.zombieArmorInvalidThresholds ??
                       'Enter one valid number of 0 or greater per line.'
                 : null;
@@ -900,16 +918,14 @@ class _ArmorPropertiesDialogState extends State<_ArmorPropertiesDialog> {
               _listField(
                 'ArmorLayers',
                 l10n?.zombieArmorLayers ?? 'Armor layers (ArmorLayers)',
-                l10n?.zombieArmorLayersHint ??
-                    'Enter one existing zombie animation layer name per line. Each name must match exactly.',
+                l10n?.zombieArmorLayersHint ?? 'Enter one existing zombie animation layer name per line. Each name must match exactly.',
                 l10n,
               ),
               _listField(
                 'ArmorLayerHealth',
                 l10n?.zombieArmorLayerHealth ??
                     'Damage thresholds (ArmorLayerHealth)',
-                l10n?.zombieArmorLayerHealthHint ??
-                    'Enter one health threshold per line. The armor switches to the next layer when its remaining health falls **below** the threshold. For three layers, enter two thresholds. For one layer, leave this blank.\nChanging base health does not adjust the thresholds. They still use their original values.',
+                l10n?.zombieArmorLayerHealthHint ?? 'Enter one health threshold per line. The armor switches to the next layer when its remaining health falls **below** the threshold. For three layers, enter two thresholds. For one layer, leave this blank.\nChanging base health does not adjust the thresholds. They still use their original values.',
                 l10n,
                 numeric: true,
               ),
@@ -976,12 +992,9 @@ class _CustomArmorFlagDialogState extends State<_CustomArmorFlagDialog> {
         width: 460,
         child: EditorResponsiveInputField(
           label: l10n?.manualInput ?? 'Manual input',
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            helper: Text(
-              l10n?.zombieArmorCustomFlagHint ??
-                  'Enter one exact flag code per line.',
-            ),
+          helper: EditorFieldHint(
+            l10n?.zombieArmorCustomFlagHint ??
+                'Enter one exact flag code per line.',
           ),
           builder: (context, decoration) => TextFormField(
             key: const ValueKey('zombie-armor-custom-flag-input'),

@@ -1108,6 +1108,22 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                               ),
                               style: style,
                             ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${catalog.strings.replayIntro}: ${title(def.replayIntroNarrative)}',
+                              key: const ValueKey(
+                                'overview-replay-intro-narrative',
+                              ),
+                              style: style,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${catalog.strings.replayOutro}: ${title(def.replayOutroNarrative)}',
+                              key: const ValueKey(
+                                'overview-replay-outro-narrative',
+                              ),
+                              style: style,
+                            ),
                           ],
                         );
                       },

@@ -12,6 +12,54 @@ void main() {
   setUp(NarrativeCatalog.clearCacheForTesting);
 
   test(
+    'narrative labels distinguish first play from replay in every locale',
+    () async {
+      for (final (language, expected) in const [
+        ('zh', ['关卡首次开始前对话', '关卡首次胜利后对话', '关卡再次开始前对话', '关卡再次胜利后对话']),
+        (
+          'en',
+          [
+            'Dialogue before playing the level for the first time',
+            'Dialogue after the first victory',
+            'Dialogue before replaying the level',
+            'Dialogue after winning the level again',
+          ],
+        ),
+        (
+          'ru',
+          [
+            'Диалог перед первым запуском уровня',
+            'Диалог после первой победы',
+            'Диалог перед повторным запуском уровня',
+            'Диалог после повторной победы',
+          ],
+        ),
+      ]) {
+        final catalog = await NarrativeCatalog.load(Locale(language));
+        expect(
+          [
+            catalog.strings.firstIntro,
+            catalog.strings.firstOutro,
+            catalog.strings.replayIntro,
+            catalog.strings.replayOutro,
+          ],
+          expected,
+          reason: language,
+        );
+        expect(
+          catalog.strings.keys,
+          containsAll([
+            'firstIntro',
+            'firstOutro',
+            'replayIntro',
+            'replayOutro',
+          ]),
+        );
+      }
+    },
+  );
+
+  test(
     'dialogue search matches phrases across strikethrough formatting',
     () async {
       final catalog = await NarrativeCatalog.load(const Locale('en'));

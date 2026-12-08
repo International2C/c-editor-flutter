@@ -152,6 +152,22 @@ void main() {
         expect(catalog.entriesForSection(entry.key).first.groupId, entry.value);
       }
 
+      for (final language in ['zh', 'en', 'ru']) {
+        final localized = await NarrativeCatalog.load(Locale(language));
+        expect(
+          localized
+              .entriesForSection(NarrativeSectionId.cardClash)
+              .map((entry) => entry.groupId),
+          [
+            'TUTORIAL_CARD_GAME_INTRO',
+            'CARD_GAME_START_INTRO',
+            'CARD_GAME_TURN2_INTRO',
+            'CARD_GAME_END_INTRO',
+          ],
+          reason: language,
+        );
+      }
+
       final secretRealm = catalog.entriesForSection(
         NarrativeSectionId.secretRealm,
       );

@@ -3,6 +3,7 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/data/zombie_armor_catalog.dart';
 import 'package:c_editor/screens/editor/others/zombie_armor_settings.dart';
+import 'package:c_editor/widgets/asset_image.dart';
 import 'package:c_editor/widgets/custom_stage_editor_widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -25,13 +26,61 @@ void main() {
   test('every built-in armor has an icon in the asset manifest', () async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     final assets = manifest.listAssets().toSet();
+    const variantIcons = {
+      'CamelSignBlankDefault',
+      'CamelSignHeadDefault',
+      'CamelSignMiddleDefault',
+      'CamelSignTailDefault',
+      'ShoulderArmorDefault',
+      'VeteranNewspaperDefault',
+      'ZCorpBucketDefault',
+      'ZCorpConeDefault',
+    };
     expect(options, isNotEmpty);
+    expect(options.map((option) => option.alias), containsAll(variantIcons));
     for (final option in options) {
       expect(
         assets,
         contains('assets/images/armors/${option.icon}.webp'),
         reason: option.alias,
       );
+      if (variantIcons.contains(option.alias)) {
+        expect(option.icon, option.alias);
+      }
+    }
+  });
+
+  test('legacy equipment resolves to dedicated armor assets', () async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final assets = manifest.listAssets().toSet();
+    const cases = [
+      ('box', null, null, 'Box'),
+      ('miningtool', 'modern_miner', null, 'MiningTool'),
+      (
+        'miningtool',
+        null,
+        'POPANIM_ZOMBIE_ZOMBIE_MODERN_MINER_UNCHARED',
+        'MiningToolUncharted',
+      ),
+      ('shovel', null, null, 'Shovel'),
+      ('shovel', 'renai_romeo', null, 'ShovelRomeo'),
+      ('stick', null, null, 'Stick'),
+      (
+        'stick',
+        null,
+        'POPANIM_ZOMBIE_ZOMBIE_JOURNEY_TO_THE_WEST_MINER',
+        'StickJourneyToTheWest',
+      ),
+    ];
+    for (final (helm, typeName, animation, icon) in cases) {
+      final appearance = ZombieArmorOption.legacyHelmetAppearance(
+        helm,
+        zombieTypeName: typeName,
+        animation: animation,
+      );
+      final path = 'assets/images/armors/$icon.webp';
+      expect(appearance?.icon, icon);
+      expect(assets, contains(path));
     }
   });
 
@@ -165,6 +214,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(props.objData['Helm'], 'cone');
+      expect(_helmetIcon('Cone').hitTestable(), findsOneWidget);
       expect(focusNode.hasPrimaryFocus, isTrue);
       expect(tester.widget<InputDecorator>(decorator).isFocused, isTrue);
     },
@@ -204,6 +254,99 @@ void main() {
     expect(find.text('请输入大于或等于0的有效数值。'), findsOneWidget);
     expect(props.objData['HelmHitpoints'], 162.5);
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('localizes the original Marshal helmet and restores its data', (
+    tester,
+  ) async {
+    final props = PvzObject(
+      objClass: 'ZombiePropertySheet',
+      objData: {'Helm': 'helmet', 'HelmHitpoints': 162.5, 'Hitpoints': 175},
+    );
+    await _mountArmorSettings(
+      tester,
+      catalog: '{"objects":[]}',
+      level: PvzLevelFile(objects: [props]),
+      props: props,
+      zombieType: ZombieTypeData(typeName: 'kongfu_basic_armor3'),
+      onChanged: () {},
+    );
+
+    final helmet = find.byKey(const ValueKey('zombie-armor-helmet'));
+    final health = find.byKey(const ValueKey('zombie-armor-helmet-health'));
+    final marshal = find.text('功夫元帅帽');
+    expect(marshal.hitTestable(), findsOneWidget);
+    expect(_helmetIcon('KongfuMarshalHelmet').hitTestable(), findsOneWidget);
+    expect(find.text('保留原配置'), findsNothing);
+    expect(find.text('helmet'), findsNothing);
+    expect(tester.widget<TextField>(health).controller!.text, '162.5');
+
+    await tester.tap(helmet);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('铁桶').last);
+    await tester.pumpAndSettle();
+    expect(props.objData['Helm'], 'bucket');
+    expect(_helmetIcon('Bucket').hitTestable(), findsOneWidget);
+    expect(marshal.hitTestable(), findsNothing);
+
+    await tester.tap(helmet);
+    await tester.pumpAndSettle();
+    await tester.tap(marshal.last);
+    await tester.pumpAndSettle();
+    expect(marshal.hitTestable(), findsOneWidget);
+    expect(_helmetIcon('KongfuMarshalHelmet').hitTestable(), findsOneWidget);
+    expect(tester.widget<TextField>(health).controller!.text, '162.5');
+    expect(props.objData, {
+      'Helm': 'helmet',
+      'HelmHitpoints': 162.5,
+      'Hitpoints': 175,
+    });
+  });
+
+  for (final (animation, helm, name, icon) in const [
+    ('POPANIM_ZOMBIE_ZOMBIE_DINO_EGGSHELL', 'helmet', '蛋壳', 'Eggshell'),
+    ('POPANIM_ZOMBIE_ZOMBIE_ROMAN_BASIC', 'crown', '百夫长头盔', 'RomanHelmet'),
+    ('POPANIM_ZOMBIE_ZOMBIE_DINO_BASIC', 'crown', '头骨', 'Skull'),
+  ]) {
+    testWidgets('names the $helm used by $animation', (tester) async {
+      final props = PvzObject(
+        objClass: 'ZombiePropertySheet',
+        objData: {'Helm': helm, 'HelmHitpoints': 200},
+      );
+      await _mountArmorSettings(
+        tester,
+        catalog: catalog,
+        level: PvzLevelFile(objects: [props]),
+        props: props,
+        zombieType: ZombieTypeData(typeName: 'custom_zombie'),
+        zombieAnimation: animation,
+        onChanged: () {},
+      );
+
+      expect(find.text(name).hitTestable(), findsOneWidget);
+      expect(_helmetIcon(icon).hitTestable(), findsOneWidget);
+      expect(props.objData['Helm'], helm);
+    });
+  }
+
+  testWidgets('preserves an unknown helmet type with its raw code visible', (
+    tester,
+  ) async {
+    final props = PvzObject(
+      objClass: 'ZombiePropertySheet',
+      objData: {'Helm': 'legacy_helmet', 'HelmHitpoints': 25.5},
+    );
+    await _mountArmorSettings(
+      tester,
+      catalog: catalog,
+      level: PvzLevelFile(objects: [props]),
+      props: props,
+      onChanged: () {},
+    );
+
+    expect(find.text('保留原配置').hitTestable(), findsOneWidget);
+    expect(find.text('legacy_helmet'), findsOneWidget);
+    expect(props.objData, {'Helm': 'legacy_helmet', 'HelmHitpoints': 25.5});
   });
 
   testWidgets('drags armor attachments while preserving repeated references', (
@@ -392,27 +535,51 @@ void main() {
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
 
-    TextField editor(String key) => tester.widget<TextField>(
-      find.descendant(
-        of: find.byKey(ValueKey(key)),
-        matching: find.byType(TextField),
-      ),
+    Finder input(String key) => find.descendant(
+      of: find.byKey(ValueKey(key)),
+      matching: find.byType(TextField),
     );
+    TextField editor(String key) => tester.widget<TextField>(input(key));
     const healthKey = 'zombie-armor-health-input';
     expect(editor(healthKey).decoration?.labelText, '基础血量 (BaseHealth)');
-    final layers = editor('zombie-armor-ArmorLayers').decoration!;
-    expect(layers.labelText, '防具图层 (ArmorLayers)');
-    expect(
-      (layers.helper! as Text).textSpan!.toPlainText(),
+    const layersKey = 'zombie-armor-ArmorLayers';
+    expect(editor(layersKey).decoration?.labelText, '防具图层 (ArmorLayers)');
+    final layersHint = find.text(
       '每行填写一个僵尸动画中已有的图层名，需准确无误。',
+      findRichText: true,
     );
-    final thresholds = editor('zombie-armor-ArmorLayerHealth').decoration!;
-    expect(thresholds.labelText, '防具损伤点 (ArmorLayerHealth)');
+    const thresholdsKey = 'zombie-armor-ArmorLayerHealth';
     expect(
-      (thresholds.helper! as Text).textSpan!.toPlainText(),
+      editor(thresholdsKey).decoration?.labelText,
+      '防具损伤点 (ArmorLayerHealth)',
+    );
+    final thresholdsHint = find.text(
       '每行填写一个血量阈值，防具在剩余血量低于阈值时会切换到下一档图层，如三个图层填两个阈值，只有一个图层时可留空。\n'
       '修改防具的基础血量不会自动更改阈值，损伤点仍会按原数值判断。',
+      findRichText: true,
     );
+    for (final (key, hint) in [
+      (layersKey, layersHint),
+      (thresholdsKey, thresholdsHint),
+    ]) {
+      expect(hint, findsOneWidget);
+      expect(
+        tester.getTopLeft(hint).dy,
+        greaterThan(tester.getBottomLeft(input(key)).dy),
+      );
+    }
+    expect(
+      tester.getTopLeft(layersHint).dx,
+      closeTo(tester.getTopLeft(thresholdsHint).dx, 0.01),
+    );
+    final thresholdSpans = tester.widget<RichText>(thresholdsHint).text;
+    final hasBoldThresholdComparison = !thresholdSpans.visitChildren(
+      (span) =>
+          span is! TextSpan ||
+          span.text != '低于' ||
+          span.style?.fontWeight != FontWeight.bold,
+    );
+    expect(hasBoldThresholdComparison, isTrue);
 
     expect(find.text('防具标签 (ArmorFlags)'), findsOneWidget);
     Finder flag(String code) => find.byKey(ValueKey('zombie-armor-flag-$code'));
@@ -869,12 +1036,17 @@ Widget _app(
   builder: textScale == 1
       ? null
       : (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
   home: home,
+);
+
+Finder _helmetIcon(String icon) => find.byWidgetPredicate(
+  (widget) =>
+      widget is AssetImageWidget &&
+      widget.assetPath == 'assets/images/armors/$icon.webp',
 );
 
 Future<void> _mountArmorSettings(
@@ -883,6 +1055,8 @@ Future<void> _mountArmorSettings(
   required PvzLevelFile level,
   required PvzObject props,
   required VoidCallback onChanged,
+  ZombieTypeData? zombieType,
+  String? zombieAnimation,
   Locale locale = const Locale('zh'),
   Brightness? brightness,
   double textScale = 1,
@@ -893,6 +1067,8 @@ Future<void> _mountArmorSettings(
     zombieAlias: 'test_zombie',
     propertyObject: props,
     onChanged: onChanged,
+    zombieType: zombieType,
+    zombieAnimation: zombieAnimation,
   );
   await tester.pumpWidget(
     _app(

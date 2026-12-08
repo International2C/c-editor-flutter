@@ -271,27 +271,42 @@ void main() {
     );
     final strings = _strings(tester, CustomZombiePropertiesScreen);
     final sizeField = find.text(strings.sizeType);
+    final mediumLabel = '${strings.zombieSizeMedium} (mid)';
+    final largeLabel = '${strings.zombieSizeLarge} (large)';
+    expect(find.text(mediumLabel), findsOneWidget);
     await tester.ensureVisible(sizeField);
     await tester.tap(sizeField);
     await tester.pumpAndSettle();
+    for (final label in [
+      '${strings.zombieSizeUnspecified} (null)',
+      '${strings.zombieSizeSmall} (small)',
+      mediumLabel,
+      largeLabel,
+    ]) {
+      expect(_dialogText(label), findsOneWidget);
+    }
     await _resize(tester, const Size(900, 280));
-    await tester.ensureVisible(_dialogText('large'));
-    await tester.tap(_dialogText('large'));
+    await tester.ensureVisible(_dialogText(largeLabel));
+    await tester.tap(_dialogText(largeLabel));
     await tester.pumpAndSettle();
     expect((props.objData as Map)['SizeType'], 'mid');
     await tester.tap(_dialogText(strings.cancel));
     await tester.pumpAndSettle();
     expect((props.objData as Map)['SizeType'], 'mid');
+    expect(find.text(mediumLabel), findsOneWidget);
+    expect(find.text(largeLabel), findsNothing);
     expect(changed, 0);
     await tester.ensureVisible(sizeField);
     await tester.tap(sizeField);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(_dialogText('large'));
-    await tester.tap(_dialogText('large'));
+    await tester.ensureVisible(_dialogText(largeLabel));
+    await tester.tap(_dialogText(largeLabel));
     await tester.pumpAndSettle();
     await tester.tap(_dialogText(strings.ok));
     await tester.pumpAndSettle();
     expect((props.objData as Map)['SizeType'], 'large');
+    expect(find.text(largeLabel), findsOneWidget);
+    expect(find.text(mediumLabel), findsNothing);
     expect(changed, 1);
     expect(tester.takeException(), isNull);
   });

@@ -321,12 +321,8 @@ class _DinoTreadEventScreenState extends State<DinoTreadEventScreen> {
                       TextField(
                         key: const ValueKey('waveStartMessageField'),
                         controller: _waveStartMessageCtrl,
-                        decoration: InputDecoration(
-                          helperText:
-                              l10n?.optionalWarningText ??
-                              'Optional red warning text shown at the center of the screen when the event begins; Chinese is not supported',
-                          helperMaxLines: 3,
-                          border: const OutlineInputBorder(),
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
                         ),
                         onChanged: (v) {
                           _data = DinoTreadActionPropsData(
@@ -338,6 +334,10 @@ class _DinoTreadEventScreenState extends State<DinoTreadEventScreen> {
                           );
                           _sync();
                         },
+                      ),
+                      EditorFieldHint(
+                        l10n?.optionalWarningText ??
+                            'Optional red warning text shown at the center of the screen when the event begins; Chinese is not supported',
                       ),
                     ],
                   ),

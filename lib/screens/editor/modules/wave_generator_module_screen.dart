@@ -273,7 +273,7 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
   Widget _buildLabeledNumberField({
     required TextEditingController controller,
     required String label,
-    String? helperText,
+    String? hint,
     required ValueChanged<String> onChanged,
   }) {
     final theme = Theme.of(context);
@@ -290,14 +290,11 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            helperText: helperText,
-            helperMaxLines: helperText == null ? null : 4,
-          ),
+          decoration: const InputDecoration(border: OutlineInputBorder()),
           keyboardType: TextInputType.number,
           onChanged: onChanged,
         ),
+        if (hint != null) EditorFieldHint(hint),
       ],
     );
   }
@@ -453,7 +450,7 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
                       label:
                           l10n?.flagWaveInterval ??
                           'Flag wave interval (FlagWaveInterval)',
-                      helperText: l10n?.waveGeneratorFlagIntervalHint,
+                      hint: l10n?.waveGeneratorFlagIntervalHint,
                       onChanged: (v) {
                         final n = int.tryParse(v);
                         if (n != null && n > 0) {

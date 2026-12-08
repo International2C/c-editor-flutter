@@ -184,6 +184,8 @@ class _CustomZombiePropertiesScreenState
               levelFile: widget.levelFile,
               zombieAlias: RtidParser.parse(widget.rtid)!.alias,
               propertyObject: _propsObj!,
+              zombieType: _typeData,
+              zombieAnimation: animation is String ? animation : null,
               racerDefaults: isRacer,
               onChanged: widget.onChanged,
             ),
@@ -586,6 +588,18 @@ class _CustomZombiePropertiesScreenState
     );
   }
 
+  String _sizeTypeLabel(String? value) {
+    final l10n = AppLocalizations.of(context);
+    final label = switch (value) {
+      null => l10n?.zombieSizeUnspecified ?? 'Unspecified',
+      'small' => l10n?.zombieSizeSmall ?? 'Small',
+      'mid' => l10n?.zombieSizeMedium ?? 'Medium',
+      'large' => l10n?.zombieSizeLarge ?? 'Large',
+      _ => null,
+    };
+    return label == null ? value! : '$label (${value ?? 'null'})';
+  }
+
   Future<void> _showSizeTypeDialog() async {
     final l10n = AppLocalizations.of(context);
     final options = <String?>[null, 'small', 'mid', 'large'];
@@ -616,7 +630,7 @@ class _CustomZombiePropertiesScreenState
                 children: options.map((opt) {
                   return RadioListTile<String?>(
                     value: opt,
-                    title: Text(opt ?? 'null'),
+                    title: Text(_sizeTypeLabel(opt)),
                   );
                 }).toList(),
               ),
@@ -1095,9 +1109,7 @@ class _CustomZombiePropertiesScreenState
                                         ),
                                       ),
                                       Text(
-                                        _propsData.sizeType ?? 'null',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        _sizeTypeLabel(_propsData.sizeType),
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
                                               color: theme

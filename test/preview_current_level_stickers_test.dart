@@ -8,8 +8,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-PvzObject _object(String objClass, Map<String, dynamic> data) =>
-    PvzObject(objClass: objClass, objData: data);
+PvzObject _object(
+  String objClass,
+  Map<String, dynamic> data, {
+  String? alias,
+}) => PvzObject(
+  aliases: alias == null ? null : [alias],
+  objClass: objClass,
+  objData: data,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -165,6 +172,128 @@ void main() {
       expect(
         ordered.skip(expected.length),
         catalog.where((s) => !isPreferred(s)),
+      );
+    },
+  );
+
+  test(
+    'built-in zombie helmets and attachments are promoted in catalog order',
+    () async {
+      final level = PvzLevelFile(
+        objects: [
+          _object('InitialZombieProperties', {
+            'InitialZombiePlacements': [
+              {'TypeName': 'RTID(pogo@ZombieTypes)', 'GridX': 2, 'GridY': 1},
+              {
+                'TypeName': 'RTID(mummy_armor1@ZombieTypes)',
+                'GridX': 1,
+                'GridY': 1,
+              },
+              {'TypeName': 'modern_newspaper', 'GridX': 3, 'GridY': 1},
+              {'TypeName': 'moon_ship5000', 'GridX': 4, 'GridY': 1},
+            ],
+          }),
+          _object('ArmorPropertySheet', {
+            'ArmorType': 'Bucket',
+            'BaseHealth': 100,
+          }, alias: 'Pogo'),
+        ],
+      );
+      final priority = await loadPreviewCurrentLevelStickerAssetPaths(
+        stickers: catalog,
+        levelFile: level,
+        parsed: LevelParser.parseLevel(level),
+      );
+      const preferredArmors = {
+        'assets/images/armors/Cone.webp',
+        'assets/images/armors/CosmicEnergyShield.webp',
+        'assets/images/armors/Newspaper.webp',
+        'assets/images/armors/Pogo.webp',
+      };
+      expect(
+        priority.where((path) => path.startsWith('assets/images/armors/')),
+        unorderedEquals(preferredArmors),
+      );
+      final baseArmors = catalog.where((sticker) => sticker.tag == 'armors');
+      final orderedArmors = prioritizePreviewStickers(
+        stickers: catalog,
+        priorityAssetPaths: priority,
+      ).where((sticker) => sticker.tag == 'armors');
+      expect(orderedArmors, [
+        ...baseArmors.where(
+          (sticker) => preferredArmors.contains(sticker.assetPath),
+        ),
+        ...baseArmors.where(
+          (sticker) => !preferredArmors.contains(sticker.assetPath),
+        ),
+      ]);
+      expect(
+        orderedArmors
+            .take(preferredArmors.length)
+            .map((sticker) => sticker.assetPath),
+        unorderedEquals(preferredArmors),
+      );
+    },
+  );
+
+  test(
+    'custom zombies promote worn armor in the referenced namespace',
+    () async {
+      final level = PvzLevelFile(
+        objects: [
+          _object('InitialZombieProperties', {
+            'InitialZombiePlacements': [
+              {
+                'TypeName': 'RTID(ArmoredVariant@CurrentLevel)',
+                'GridX': 1,
+                'GridY': 1,
+              },
+            ],
+          }),
+          _object('ZombieType', {
+            'TypeName': 'mummy',
+            'Properties': 'RTID(VariantProps@CurrentLevel)',
+          }, alias: 'ArmoredVariant'),
+          _object('ZombiePropertySheet', {
+            'Helm': 'bucket',
+            'ZombieArmorProps': [
+              'RTID(ConeDefault@CurrentLevel)',
+              'RTID(ConeDefault@ArmorTypes)',
+              'RTID(NewspaperDefault@CurrentLevel)',
+            ],
+          }, alias: 'VariantProps'),
+          _object('ArmorPropertySheet', {
+            'ArmorType': 'Balloon',
+            'BaseHealth': 162.5,
+          }, alias: 'ConeDefault'),
+          _object('ZombieType', {
+            'TypeName': 'mummy',
+            'Properties': 'RTID(UnspawnedProps@CurrentLevel)',
+          }, alias: 'UnspawnedVariant'),
+          _object('ZombiePropertySheet', {
+            'ZombieArmorProps': [
+              'RTID(UnusedArmor@CurrentLevel)',
+              'RTID(VeteranNewspaperDefault@ArmorTypes)',
+            ],
+          }, alias: 'UnspawnedProps'),
+          _object('ArmorPropertySheet', {
+            'ArmorType': 'Shell',
+            'BaseHealth': 200,
+          }, alias: 'UnusedArmor'),
+        ],
+      );
+      final priority = await loadPreviewCurrentLevelStickerAssetPaths(
+        stickers: catalog,
+        levelFile: level,
+        parsed: LevelParser.parseLevel(level),
+      );
+      expect(
+        priority.where((path) => path.startsWith('assets/images/armors/')),
+        unorderedEquals([
+          'assets/images/armors/Balloon.webp',
+          'assets/images/armors/Bucket.webp',
+          'assets/images/armors/Cone.webp',
+        ]),
       );
     },
   );

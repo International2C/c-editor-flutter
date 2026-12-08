@@ -7159,6 +7159,30 @@ abstract class AppLocalizations {
   /// **'Select size'**
   String get selectSize;
 
+  /// No description provided for @zombieSizeUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unspecified'**
+  String get zombieSizeUnspecified;
+
+  /// No description provided for @zombieSizeSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get zombieSizeSmall;
+
+  /// No description provided for @zombieSizeMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get zombieSizeMedium;
+
+  /// No description provided for @zombieSizeLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get zombieSizeLarge;
+
   /// No description provided for @disableDropFractions.
   ///
   /// In en, this message translates to:

@@ -14,6 +14,7 @@ class ZombiePropertiesRepository {
   final Map<String, String> _aliasToZombieClassCache = {};
   final Map<String, PvzObject> _originalTypeJson = {};
   final Map<String, PvzObject> _originalPropsJson = {};
+  final Map<String, PvzObject> _propertySheetsByAlias = {};
   final Map<String, List<String>> _resourceGroupsByZombie = {};
   final Set<String> _allResourceGroups = {};
   bool _isInitialized = false;
@@ -21,9 +22,15 @@ class ZombiePropertiesRepository {
   static Future<void> init() async {
     if (instance._isInitialized) return;
     try {
-      final propsFileMap = _byFirstAlias(
-        await _loadReferenceFile('assets/reference/PropertySheets.json'),
+      final propertySheets = await _loadReferenceFile(
+        'assets/reference/PropertySheets.json',
       );
+      final propsFileMap = _byFirstAlias(propertySheets);
+      for (final sheet in propertySheets) {
+        for (final alias in sheet.aliases ?? const <String>[]) {
+          instance._propertySheetsByAlias.putIfAbsent(alias, () => sheet);
+        }
+      }
       final typeObjects = await _loadReferenceFile(
         'assets/reference/ZombieTypes.json',
       );
@@ -156,6 +163,7 @@ class ZombiePropertiesRepository {
     instance._aliasToZombieClassCache.clear();
     instance._originalTypeJson.clear();
     instance._originalPropsJson.clear();
+    instance._propertySheetsByAlias.clear();
     instance._resourceGroupsByZombie.clear();
     instance._allResourceGroups.clear();
   }
@@ -223,6 +231,9 @@ class ZombiePropertiesRepository {
   static PvzObject? getOriginalPropertyObject(String typeName) {
     return instance._originalPropsJson[typeName];
   }
+
+  static PvzObject? getPropertySheetByAlias(String alias) =>
+      instance._propertySheetsByAlias[alias];
 
   static Map<String, dynamic>? cloneOriginalTypeData(String typeName) {
     final data = instance._originalTypeJson[typeName]?.objData;

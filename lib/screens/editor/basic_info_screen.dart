@@ -179,12 +179,9 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
 
   Future<void> _openNarrativeSelection(
     NarrativeCatalog catalog, {
-    required bool intro,
+    required Object? currentValue,
+    required ValueChanged<Object?> onSelected,
   }) async {
-    final def = widget.levelDef;
-    final currentValue = intro
-        ? def.firstIntroNarrative
-        : def.firstOutroNarrative;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (routeContext) => NarrativeSelectionScreen(
@@ -195,11 +192,7 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
             Navigator.of(routeContext).pop();
             if (!mounted) return;
             setState(() {
-              if (intro) {
-                def.firstIntroNarrative = value;
-              } else {
-                def.firstOutroNarrative = value;
-              }
+              onSelected(value);
               _writeLevelDefinition();
               widget.onChanged();
             });
@@ -215,7 +208,7 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
     required String label,
     required String fieldName,
     required Object? value,
-    required bool intro,
+    required ValueChanged<Object?> onSelected,
   }) {
     final theme = Theme.of(context);
     final entry = catalog.findByValue(value);
@@ -231,7 +224,11 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
     return Card(
       key: ValueKey('narrative-setting-$fieldName'),
       child: InkWell(
-        onTap: () => _openNarrativeSelection(catalog, intro: intro),
+        onTap: () => _openNarrativeSelection(
+          catalog,
+          currentValue: value,
+          onSelected: onSelected,
+        ),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -833,7 +830,7 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
                       label: catalog.strings.firstIntro,
                       fieldName: 'FirstIntroNarrative',
                       value: def.firstIntroNarrative,
-                      intro: true,
+                      onSelected: (value) => def.firstIntroNarrative = value,
                     ),
                     _narrativeSettingCard(
                       context,
@@ -841,7 +838,23 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
                       label: catalog.strings.firstOutro,
                       fieldName: 'FirstOutroNarrative',
                       value: def.firstOutroNarrative,
-                      intro: false,
+                      onSelected: (value) => def.firstOutroNarrative = value,
+                    ),
+                    _narrativeSettingCard(
+                      context,
+                      catalog: catalog,
+                      label: catalog.strings.replayIntro,
+                      fieldName: 'ReplayIntroNarrative',
+                      value: def.replayIntroNarrative,
+                      onSelected: (value) => def.replayIntroNarrative = value,
+                    ),
+                    _narrativeSettingCard(
+                      context,
+                      catalog: catalog,
+                      label: catalog.strings.replayOutro,
+                      fieldName: 'ReplayOutroNarrative',
+                      value: def.replayOutroNarrative,
+                      onSelected: (value) => def.replayOutroNarrative = value,
                     ),
                     const SizedBox(height: 16),
                   ],

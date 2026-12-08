@@ -382,12 +382,11 @@ class _RenaiModuleScreenState extends State<RenaiModuleScreen> {
                               constraints: const BoxConstraints(maxWidth: 280),
                               child: EditorResponsiveInputField(
                                 label: l10n?.waveLabel ?? 'Wave',
-                                decoration: InputDecoration(
-                                  helperText:
-                                      l10n?.moduleWaveIndexZeroBasedHint,
-                                  helperMaxLines: 5,
-                                  border: const OutlineInputBorder(),
-                                ),
+                                helper: l10n == null
+                                    ? null
+                                    : EditorFieldHint(
+                                        l10n.moduleWaveIndexZeroBasedHint,
+                                      ),
                                 builder: (context, decoration) => TextField(
                                   key: const ValueKey(
                                     'renaiNightStartWaveField',
@@ -813,6 +812,7 @@ class _StatueCardState extends State<_StatueCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final item = widget.item;
     final displayName = ResourceNames.lookup(
       context,
@@ -877,16 +877,10 @@ class _StatueCardState extends State<_StatueCard> {
                       ),
                     const SizedBox(height: 12),
                     EditorResponsiveInputField(
-                      label:
-                          AppLocalizations.of(context)?.renaiModuleCarveWave ??
-                          'Carve wave',
-                      decoration: InputDecoration(
-                        helperText: AppLocalizations.of(
-                          context,
-                        )?.moduleWaveIndexZeroBasedHint,
-                        helperMaxLines: 5,
-                        border: const OutlineInputBorder(),
-                      ),
+                      label: l10n?.renaiModuleCarveWave ?? 'Carve wave',
+                      helper: l10n == null
+                          ? null
+                          : EditorFieldHint(l10n.moduleWaveIndexZeroBasedHint),
                       builder: (context, decoration) => TextField(
                         key: const ValueKey('renaiStatueWaveField'),
                         controller: _waveCtrl,

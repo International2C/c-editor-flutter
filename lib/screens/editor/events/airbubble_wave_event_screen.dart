@@ -84,14 +84,12 @@ class _AirbubbleWaveEventScreenState extends State<AirbubbleWaveEventScreen> {
     required int value,
     required ValueChanged<int> onParsed,
     String? hintText,
-    String? helperText,
   }) {
     return EditorResponsiveInputField(
       label: label,
       decoration: InputDecoration(
         border: const OutlineInputBorder(),
         hintText: hintText,
-        helperText: helperText,
       ),
       builder: (context, decoration) => TextFormField(
         initialValue: value.toString(),
@@ -112,14 +110,12 @@ class _AirbubbleWaveEventScreenState extends State<AirbubbleWaveEventScreen> {
     required double value,
     required ValueChanged<double> onParsed,
     String? hintText,
-    String? helperText,
   }) {
     return EditorResponsiveInputField(
       label: label,
       decoration: InputDecoration(
         border: const OutlineInputBorder(),
         hintText: hintText,
-        helperText: helperText,
       ),
       builder: (context, decoration) => TextFormField(
         initialValue: value.toString(),
