@@ -9021,6 +9021,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get waveGeneratorRiseFromGround => '从地底出怪 (IsRiseFromGroundMode)';
 
   @override
+  String get waveGeneratorIgnoreFlagCarriers => '不生成旗帜僵尸 (IgnoreFlagCarriers)';
+
+  @override
+  String get waveGeneratorSpawnColStart => '生成起始列 (SpawnColStart)';
+
+  @override
+  String get waveGeneratorSpawnColEnd => '生成结束列 (SpawnColEnd)';
+
+  @override
   String get waveGeneratorRiseFromGroundHint => '启用后，僵尸会默认从地底钻出，而非从右侧走入';
 
   @override

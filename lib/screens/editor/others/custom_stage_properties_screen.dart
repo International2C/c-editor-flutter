@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:c_editor/data/custom_stage_level_utils.dart';
 import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/models/stage_catalog.dart';
+import 'package:c_editor/data/pvz_alias_utils.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/repository/custom_stage_preset_repository.dart';
 import 'package:c_editor/data/repository/stage_catalog_repository.dart';
@@ -151,7 +152,7 @@ class _CustomStagePropertiesScreenState
     return localized == key ? fieldName : localized;
   }
 
-  void _sync({bool renameAlias = false}) {
+  void _sync({String? previousAlias}) {
     if (_stageObj == null) return;
     CustomStageLevelUtils.syncHiddenFieldsFromTemplate(
       objdata: _objdata,
@@ -160,30 +161,20 @@ class _CustomStagePropertiesScreenState
     );
     _stageObj!.objClass = _objclass;
     _stageObj!.objData = _objdata;
-    if (renameAlias) {
-      _stageObj!.aliases =
-          CustomStagePresetRepository.preservePresetMarkerAliases(
-            primaryAlias: _alias,
-            existingAliases: _stageObj!.aliases,
-          );
-      final levelDefObj = widget.levelFile.objects.firstWhereOrNull(
-        (o) => o.objClass == 'LevelDefinition',
+    if (previousAlias != null && previousAlias != _alias) {
+      final aliases = CustomStagePresetRepository.preservePresetMarkerAliases(
+        primaryAlias: _alias,
+        existingAliases: _stageObj!.aliases,
       );
-      if (levelDefObj?.objData is Map<String, dynamic>) {
-        final data = Map<String, dynamic>.from(levelDefObj!.objData as Map);
-        final stageModule = data['StageModule'] as String?;
-        if (stageModule != null) {
-          final info = RtidParser.parse(stageModule);
-          if (info?.source == CustomStageLevelUtils.currentLevel &&
-              info?.alias == widget.alias) {
-            data['StageModule'] = RtidParser.build(
-              _alias,
-              CustomStageLevelUtils.currentLevel,
-            );
-            levelDefObj.objData = data;
-          }
-        }
-      }
+      PvzAliasUtils.renameAlias(
+        levelFile: widget.levelFile,
+        oldAlias: previousAlias,
+        newAlias: _alias,
+        source: CustomStageLevelUtils.currentLevel,
+      );
+      _stageObj!.aliases = aliases;
+      // Renaming replaces JSON maps, including references within this stage.
+      _objdata = Map<String, dynamic>.from(_stageObj!.objData as Map);
     }
     _syncDeepSeaBoardTypeIfActive();
     _stageBaseOption = StageCatalogRepository.stageBaseOptionForObjdata(
@@ -750,8 +741,9 @@ class _CustomStagePropertiesScreenState
                             )) {
                           return;
                         }
+                        final previousAlias = _alias;
                         _alias = trimmed;
-                        _sync(renameAlias: true);
+                        _sync(previousAlias: previousAlias);
                       },
                     ),
                   ),

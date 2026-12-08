@@ -9492,6 +9492,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rise from Ground (IsRiseFromGroundMode)';
 
   @override
+  String get waveGeneratorIgnoreFlagCarriers =>
+      'Suppress flag zombies (IgnoreFlagCarriers)';
+
+  @override
+  String get waveGeneratorSpawnColStart => 'Spawn start column (SpawnColStart)';
+
+  @override
+  String get waveGeneratorSpawnColEnd => 'Spawn end column (SpawnColEnd)';
+
+  @override
   String get waveGeneratorRiseFromGroundHint =>
       'When enabled, zombies emerge from the ground by default instead of walking in from the right';
 

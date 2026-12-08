@@ -74,10 +74,8 @@ class _WitchModulePropertiesScreenState
   }
 
   void _sync() {
-    final info = RtidParser.parse(widget.rtid);
-    final alias = info?.alias ?? _defaultAlias;
     final obj = widget.levelFile.objects.firstWhereOrNull(
-      (o) => o.aliases?.contains(alias) == true,
+      (o) => o.aliases?.contains(_alias) == true,
     );
     if (obj != null) {
       obj.objData = _data.toJson();

@@ -556,17 +556,53 @@ class ModuleAliasInputField extends StatelessWidget {
 }
 
 int _findModuleIndex({
-  required LevelDefinitionData levelDef,
+  required List<String> modules,
   required String currentRtid,
   required String currentAlias,
   required String defaultAlias,
 }) {
-  var index = levelDef.modules.indexWhere((rtid) => rtid == currentRtid);
+  var index = modules.indexWhere((rtid) => rtid == currentRtid);
   if (index != -1) return index;
-  return levelDef.modules.indexWhere((rtid) {
+  return modules.indexWhere((rtid) {
     final alias = RtidParser.parse(rtid)?.alias ?? '';
     return alias == currentAlias || alias == defaultAlias;
   });
+}
+
+void _updateToggleableModuleReference({
+  required PvzLevelFile levelFile,
+  required LevelDefinitionData levelDef,
+  required String currentRtid,
+  required String currentAlias,
+  required String defaultAlias,
+  required String newRtid,
+}) {
+  final levelDefObj = levelFile.objects.firstWhereOrNull(
+    (o) => o.objClass == 'LevelDefinition',
+  );
+  final raw = levelDefObj?.objData;
+  final data = raw is Map ? Map<String, dynamic>.from(raw) : null;
+  // A pushed editor may still hold the model from before an alias rename.
+  final modules = data == null
+      ? List<String>.from(levelDef.modules)
+      : List<String>.from(data['Modules'] as List? ?? const []);
+  final moduleIndex = _findModuleIndex(
+    modules: modules,
+    currentRtid: currentRtid,
+    currentAlias: currentAlias,
+    defaultAlias: defaultAlias,
+  );
+  if (moduleIndex != -1) {
+    modules[moduleIndex] = newRtid;
+  } else {
+    modules.add(newRtid);
+  }
+  levelDef.modules = List<String>.from(modules);
+  if (levelDefObj != null) {
+    // Preserve the latest fields and unknown data rather than serializing the
+    // editor's older snapshot of the whole level definition.
+    levelDefObj.objData = (data ?? levelDef.toJson())..['Modules'] = modules;
+  }
 }
 
 /// Switches a toggleable module back to its built-in `@LevelModules` reference.
@@ -578,13 +614,6 @@ String revertToggleableModuleToLevelModules({
   required String defaultAlias,
   required VoidCallback onAliasUpdated,
 }) {
-  final moduleIndex = _findModuleIndex(
-    levelDef: levelDef,
-    currentRtid: currentRtid,
-    currentAlias: currentAlias,
-    defaultAlias: defaultAlias,
-  );
-
   var alias = currentAlias;
   if (alias != defaultAlias) {
     renameLevelObjectAlias(
@@ -602,18 +631,14 @@ String revertToggleableModuleToLevelModules({
   );
 
   final newRtid = RtidParser.build(defaultAlias, 'LevelModules');
-  if (moduleIndex != -1) {
-    levelDef.modules[moduleIndex] = newRtid;
-  } else {
-    levelDef.modules.add(newRtid);
-  }
-
-  final levelDefObj = levelFile.objects.firstWhereOrNull(
-    (o) => o.objClass == 'LevelDefinition',
+  _updateToggleableModuleReference(
+    levelFile: levelFile,
+    levelDef: levelDef,
+    currentRtid: currentRtid,
+    currentAlias: currentAlias,
+    defaultAlias: defaultAlias,
+    newRtid: newRtid,
   );
-  if (levelDefObj != null) {
-    levelDefObj.objData = levelDef.toJson();
-  }
   return newRtid;
 }
 
@@ -627,20 +652,8 @@ String enableToggleableModuleCustomLevel({
   required String objClass,
   required Map<String, dynamic> objData,
 }) {
-  final moduleIndex = _findModuleIndex(
-    levelDef: levelDef,
-    currentRtid: currentRtid,
-    currentAlias: currentAlias,
-    defaultAlias: defaultAlias,
-  );
-
   final alias = currentAlias.isEmpty ? defaultAlias : currentAlias;
   final newRtid = RtidParser.build(alias, 'CurrentLevel');
-  if (moduleIndex != -1) {
-    levelDef.modules[moduleIndex] = newRtid;
-  } else {
-    levelDef.modules.add(newRtid);
-  }
 
   final existing = levelFile.objects.firstWhereOrNull(
     (o) => o.aliases?.contains(alias) == true,
@@ -653,11 +666,13 @@ String enableToggleableModuleCustomLevel({
     existing.objData = objData;
   }
 
-  final levelDefObj = levelFile.objects.firstWhereOrNull(
-    (o) => o.objClass == 'LevelDefinition',
+  _updateToggleableModuleReference(
+    levelFile: levelFile,
+    levelDef: levelDef,
+    currentRtid: currentRtid,
+    currentAlias: currentAlias,
+    defaultAlias: defaultAlias,
+    newRtid: newRtid,
   );
-  if (levelDefObj != null) {
-    levelDefObj.objData = levelDef.toJson();
-  }
   return newRtid;
 }

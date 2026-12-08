@@ -261,7 +261,14 @@ class _StormEventScreenState extends State<StormEventScreen> {
               levelFile: widget.levelFile,
               baseType: baseType,
               currentRtid: z.type,
-              onEditCustomZombie: widget.onEditCustomZombie,
+              onEditCustomZombie: widget.onEditCustomZombie == null
+                  ? null
+                  : (rtid) async {
+                      await widget.onEditCustomZombie!(rtid);
+                      if (!mounted) return;
+                      _loadData();
+                      setState(() {});
+                    },
               onInjectCustomZombie: widget.onInjectCustomZombie,
               onCloseSheet: () => Navigator.of(context).pop(),
               onRtidSelected: (rtid) =>

@@ -471,15 +471,27 @@ class _EditorScreenState extends State<EditorScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => BasicInfoScreen(
-          levelFile: _ec.state.levelFile!,
-          levelDef: _ec.state.parsedData!.levelDef!,
-          onBack: () => Navigator.pop(context),
-          onStageTap: (levelDef, onStagePicked) => _openStageSelection(
-            levelDef: levelDef,
-            onStagePicked: onStagePicked,
-          ),
-          onChanged: _markDirty,
+        builder: (context) => BlocBuilder<EditorCubit, EditorState>(
+          bloc: _ec,
+          buildWhen: (previous, current) =>
+              previous.parsedData != current.parsedData,
+          builder: (context, state) {
+            final levelFile = state.levelFile;
+            final levelDef = state.parsedData?.levelDef;
+            if (levelFile == null || levelDef == null) {
+              return const SizedBox.shrink();
+            }
+            return BasicInfoScreen(
+              levelFile: levelFile,
+              levelDef: levelDef,
+              onBack: () => Navigator.pop(context),
+              onStageTap: (levelDef, onStagePicked) => _openStageSelection(
+                levelDef: levelDef,
+                onStagePicked: onStagePicked,
+              ),
+              onChanged: _markDirty,
+            );
+          },
         ),
       ),
     );
@@ -545,9 +557,10 @@ class _EditorScreenState extends State<EditorScreen> {
     );
     if (confirmed != true) return false;
 
-    final currentAlias = RtidParser.parse(levelDef.stageModule)?.alias;
+    final activeDefinition = _ec.state.parsedData?.levelDef ?? levelDef;
+    final currentAlias = RtidParser.parse(activeDefinition.stageModule)?.alias;
     final wasActive =
-        CustomStageLevelUtils.isCustomStageRtid(levelDef.stageModule) &&
+        CustomStageLevelUtils.isCustomStageRtid(activeDefinition.stageModule) &&
         currentAlias == alias;
 
     CustomStageLevelUtils.removeCustomStageFromLevel(
@@ -557,8 +570,12 @@ class _EditorScreenState extends State<EditorScreen> {
     _ec.state.parsedData?.objectMap.remove(alias);
 
     if (wasActive) {
-      levelDef.stageModule = CustomStageLevelUtils.defaultBuiltinStageRtid;
-      LevelParser.syncAndWriteLevelDefinition(levelDef, _ec.state.levelFile!);
+      activeDefinition.stageModule =
+          CustomStageLevelUtils.defaultBuiltinStageRtid;
+      LevelParser.syncAndWriteLevelDefinition(
+        activeDefinition,
+        _ec.state.levelFile!,
+      );
     }
     _markDirty();
     return true;
@@ -625,8 +642,12 @@ class _EditorScreenState extends State<EditorScreen> {
       alias: alias,
       baseOption: baseOption!,
     );
-    levelDef.stageModule = rtid;
-    LevelParser.syncAndWriteLevelDefinition(levelDef, _ec.state.levelFile!);
+    final activeDefinition = _ec.state.parsedData?.levelDef ?? levelDef;
+    activeDefinition.stageModule = rtid;
+    LevelParser.syncAndWriteLevelDefinition(
+      activeDefinition,
+      _ec.state.levelFile!,
+    );
     _markDirty();
     onStagePicked?.call();
     await _handleEditCustomStage(alias);
@@ -663,8 +684,9 @@ class _EditorScreenState extends State<EditorScreen> {
       ),
       prepend: true,
     );
-    levelDef.stageModule = rtid;
-    LevelParser.syncAndWriteLevelDefinition(levelDef, levelFile);
+    final activeDefinition = _ec.state.parsedData?.levelDef ?? levelDef;
+    activeDefinition.stageModule = rtid;
+    LevelParser.syncAndWriteLevelDefinition(activeDefinition, levelFile);
 
     final stageObj = CustomStageLevelUtils.findStageObject(levelFile, alias);
     if (stageObj != null) {
@@ -682,8 +704,19 @@ class _EditorScreenState extends State<EditorScreen> {
     bool openCustomSection = false,
   }) async {
     if (_ec.state.levelFile == null) return;
-    final current = levelDef.stageModule;
-    final wasDeepSea = LevelParser.isDeepSeaLawn(levelDef);
+    LevelDefinitionData currentDefinition() =>
+        _ec.state.parsedData?.levelDef ?? levelDef;
+    void notifyStagePicked() {
+      // The selection future can finish before the basic-info route rebuilds.
+      // Keep its original model current as well as notifying the visible page.
+      final current = currentDefinition();
+      levelDef.stageModule = current.stageModule;
+      levelDef.boardType = current.boardType;
+      onStagePicked?.call();
+    }
+
+    final current = currentDefinition().stageModule;
+    final wasDeepSea = LevelParser.isDeepSeaLawn(currentDefinition());
     await Navigator.push<void>(
       context,
       MaterialPageRoute<void>(
@@ -694,26 +727,21 @@ class _EditorScreenState extends State<EditorScreen> {
           onCreateCustomStage: () {
             Navigator.pop(stageRouteContext);
             _createCustomStage(
-              levelDef: levelDef,
-              onStagePicked: onStagePicked,
+              levelDef: currentDefinition(),
+              onStagePicked: notifyStagePicked,
             );
           },
           onCreateCustomStageFromPreset: (preset) async {
             final alias = await _createCustomStageFromPreset(
-              levelDef: levelDef,
+              levelDef: currentDefinition(),
               preset: preset,
-              onStagePicked: onStagePicked,
+              onStagePicked: notifyStagePicked,
             );
             if (alias == null || !stageRouteContext.mounted) return alias;
             Navigator.pop(stageRouteContext);
             await _handleEditCustomStage(alias);
             if (!mounted) return alias;
-            // The properties page can rename the stage while its caller still
-            // holds the original level definition.
-            levelDef.stageModule =
-                _ec.state.parsedData?.levelDef?.stageModule ??
-                levelDef.stageModule;
-            onStagePicked?.call();
+            notifyStagePicked();
             return alias;
           },
           onOpenCustomStageEditor: (alias) async {
@@ -721,25 +749,26 @@ class _EditorScreenState extends State<EditorScreen> {
               alias,
               CustomStageLevelUtils.currentLevel,
             );
-            if (levelDef.stageModule != rtid) {
-              levelDef.stageModule = rtid;
+            final activeDefinition = currentDefinition();
+            if (activeDefinition.stageModule != rtid) {
+              activeDefinition.stageModule = rtid;
               LevelParser.syncAndWriteLevelDefinition(
-                levelDef,
+                activeDefinition,
                 _ec.state.levelFile!,
               );
               _markDirty();
-              onStagePicked?.call();
+              notifyStagePicked();
             }
             Navigator.pop(stageRouteContext);
             await _handleEditCustomStage(alias);
-            onStagePicked?.call();
+            if (mounted) notifyStagePicked();
           },
           onDeleteCustomStage: (alias) async {
             final deleted = await _handleDeleteCustomStage(
-              levelDef: levelDef,
+              levelDef: currentDefinition(),
               alias: alias,
             );
-            if (deleted) onStagePicked?.call();
+            if (deleted) notifyStagePicked();
             return deleted;
           },
           onSwitchFromCustomToBuiltin: (alias) async {
@@ -811,13 +840,14 @@ class _EditorScreenState extends State<EditorScreen> {
                 if (confirmed != true) return;
               }
             }
-            levelDef.stageModule = newRtid;
+            final activeDefinition = currentDefinition();
+            activeDefinition.stageModule = newRtid;
             LevelParser.syncAndWriteLevelDefinition(
-              levelDef,
+              activeDefinition,
               _ec.state.levelFile!,
             );
             _markDirty();
-            onStagePicked?.call();
+            notifyStagePicked();
             if (!stageRouteContext.mounted) return;
             Navigator.pop(stageRouteContext);
           },

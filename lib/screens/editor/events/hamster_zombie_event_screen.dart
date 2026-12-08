@@ -602,7 +602,14 @@ class _HamsterZombieEventScreenState extends State<HamsterZombieEventScreen> {
                 levelFile: widget.levelFile,
                 baseType: baseType,
                 currentRtid: zombie.zombieInsideBallType,
-                onEditCustomZombie: widget.onEditCustomZombie,
+                onEditCustomZombie: widget.onEditCustomZombie == null
+                    ? null
+                    : (rtid) async {
+                        await widget.onEditCustomZombie!(rtid);
+                        if (!mounted) return;
+                        _loadData();
+                        setState(() {});
+                      },
                 onInjectCustomZombie: widget.onInjectCustomZombie,
                 onRtidSelected: (rtid) => _updateZombie(
                   index,

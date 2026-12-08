@@ -16602,6 +16602,24 @@ abstract class AppLocalizations {
   /// **'Rise from Ground (IsRiseFromGroundMode)'**
   String get waveGeneratorRiseFromGround;
 
+  /// No description provided for @waveGeneratorIgnoreFlagCarriers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppress flag zombies (IgnoreFlagCarriers)'**
+  String get waveGeneratorIgnoreFlagCarriers;
+
+  /// No description provided for @waveGeneratorSpawnColStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Spawn start column (SpawnColStart)'**
+  String get waveGeneratorSpawnColStart;
+
+  /// No description provided for @waveGeneratorSpawnColEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Spawn end column (SpawnColEnd)'**
+  String get waveGeneratorSpawnColEnd;
+
   /// No description provided for @waveGeneratorRiseFromGroundHint.
   ///
   /// In en, this message translates to:

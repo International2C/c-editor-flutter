@@ -9492,6 +9492,18 @@ class AppLocalizationsRu extends AppLocalizations {
       'Появление из-под земли (IsRiseFromGroundMode)';
 
   @override
+  String get waveGeneratorIgnoreFlagCarriers =>
+      'Не создавать зомби с флагом (IgnoreFlagCarriers)';
+
+  @override
+  String get waveGeneratorSpawnColStart =>
+      'Начальный столбец появления (SpawnColStart)';
+
+  @override
+  String get waveGeneratorSpawnColEnd =>
+      'Конечный столбец появления (SpawnColEnd)';
+
+  @override
   String get waveGeneratorRiseFromGroundHint =>
       'Зомби по умолчанию выходят из-под земли, а не входят справа';
 
