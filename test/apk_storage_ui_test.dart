@@ -97,6 +97,8 @@ void main() {
     String language = 'en',
     String location = 'Output',
     int? availableBytes = 3 * 1000 * 1000 * 1000,
+    int? browserRemainingQuotaBytes,
+    bool? likelyStaticQuota,
   }) async {
     await tester.binding.setSurfaceSize(const Size(1200, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -124,6 +126,8 @@ void main() {
                     location: location,
                     requiredBytes: 2 * 1000 * 1000 * 1000,
                     availableBytes: availableBytes,
+                    browserRemainingQuotaBytes: browserRemainingQuotaBytes,
+                    likelyStaticQuota: likelyStaticQuota,
                   ),
                 ),
               ),
@@ -161,6 +165,8 @@ void main() {
 
   test('storage units use decimal boundaries and conservative rounding', () {
     final text = levelTestL10n();
+    expect(formatApkStorageBytes(text, 10737418240, quota: true), '10.74 GB');
+    expect(formatApkStorageBytes(text, 10737418240), '10.73 GB');
     for (final (bytes, expected) in [
       (-1, '0 B'),
       (0, '0 B'),
@@ -224,6 +230,57 @@ void main() {
       expect(find.textContaining(longPath), findsOneWidget);
       expectStorageContentInsideCard(tester);
     }
+  });
+
+  testWidgets('browser quota is distinct from unknown physical free space', (
+    tester,
+  ) async {
+    for (final language in ['en', 'zh', 'ru']) {
+      final text = levelTestL10n(language);
+      await pumpStorageSummary(
+        tester,
+        width: 320,
+        textScale: 2,
+        language: language,
+        location: 'browser-opfs',
+        availableBytes: null,
+        browserRemainingQuotaBytes: 10 * 1024 * 1024 * 1024,
+        likelyStaticQuota: true,
+      );
+      expect(
+        find.textContaining(text.exportApkStorageBrowserRemaining),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          '${text.exportApkStorageActualAvailable}: ${text.exportApkFailureUnavailable}',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(text.exportApkStorageStaticQuotaNotice),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(text.exportApkFailureCurrentAvailable),
+        findsNothing,
+      );
+      expectStorageContentInsideCard(tester);
+    }
+    await pumpStorageSummary(
+      tester,
+      width: 600,
+      location: 'browser-local-file',
+      availableBytes: null,
+    );
+    expect(
+      find.textContaining(levelTestL10n().exportApkStorageBrowserRemaining),
+      findsNothing,
+    );
+    expect(
+      find.textContaining(levelTestL10n().exportApkStorageLocal),
+      findsOneWidget,
+    );
   });
 
   for (final language in ['en', 'zh', 'ru']) {
@@ -292,14 +349,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining(r'D:\Level output'), findsOneWidget);
-      expect(
-        find.text('2.15 GB'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('536.87 MB'),
-        findsOneWidget,
-      );
+      expect(find.text('2.15 GB'), findsOneWidget);
+      expect(find.text('536.87 MB'), findsOneWidget);
       await tester.pump(const Duration(seconds: 10));
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -380,11 +431,19 @@ void main() {
     tester,
   ) async {
     const reason = 'Application wrapper has unsupported initialization';
-    await pumpScreen(tester, _StorageEngine(
-      failure: const ApkExportException('unsupportedApk', reason,
-        ApkFailureDiagnostics(stage: 'inspectingApk', operation: 'application'),
+    await pumpScreen(
+      tester,
+      _StorageEngine(
+        failure: const ApkExportException(
+          'unsupportedApk',
+          reason,
+          ApkFailureDiagnostics(
+            stage: 'inspectingApk',
+            operation: 'application',
+          ),
+        ),
       ),
-    ));
+    );
     await tester.tap(find.byKey(const ValueKey('exportPickApkButton')));
     await tester.pumpAndSettle();
     final text = levelTestL10n();

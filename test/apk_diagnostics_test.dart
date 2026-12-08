@@ -7,6 +7,49 @@ class _SensitiveError implements Exception {
 }
 
 void main() {
+  test(
+    'failed write and cleanup snapshots survive serialization and merging',
+    () {
+      const detail = ApkFailureDiagnostics(
+        stage: 'writingApk',
+        browser: 'Chrome test browser',
+        platform: 'test-platform',
+        outputMode: 'localFile',
+        persistentStorage: false,
+        likelyStaticQuota: true,
+        writeOffset: 2147483667,
+        writeChunkSize: 1048576,
+        requestedEndOffset: 2148532243,
+        currentOutputFileSize: 2147483667,
+        truncateLength: 0,
+        storageQuotaBeforeCleanupBytes: 13000000000,
+        storageUsageBeforeCleanupBytes: 3000000000,
+        storageQuotaAfterCleanupBytes: 11000000000,
+        storageUsageAfterCleanupBytes: 1000000000,
+        browserRemainingQuotaBytes: 10000000000,
+        previousBrowserRemainingQuotaBytes: 10000000000,
+      );
+      final decoded = ApkFailureDiagnostics.fromJson(detail.toJson());
+      expect(decoded.toJson(), detail.toJson());
+      expect(decoded.persistentStorage, isFalse);
+      expect(decoded.availableBytes, isNull);
+      expect(decoded.writeOffset, 2147483667);
+      expect(decoded.requestedEndOffset, 2148532243);
+      expect(decoded.truncateLength, 0);
+      expect(
+        decoded.merge(const ApkFailureDiagnostics(writeOffset: 0)).writeOffset,
+        2147483667,
+      );
+      final invalid = ApkFailureDiagnostics.fromJson({
+        'persistentStorage': 'true',
+        'likelyStaticQuota': 1,
+        'writeOffset': -1,
+        'storageQuotaBeforeCleanupBytes': '1000',
+      });
+      expect(invalid.toJson(), isEmpty);
+    },
+  );
+
   test('diagnostic protocol retains only known, valid fields', () {
     final result = ApkFailureDiagnostics.fromJson({
       'stage': 'writingApk',

@@ -18,7 +18,20 @@ void main() {
     location: 'browser-opfs',
     bytesWritten: 123456789,
     requiredBytes: 2190000000,
-    previousAvailableBytes: 10730000000,
+    previousBrowserRemainingQuotaBytes: 10730000000,
+    browserRemainingQuotaBytes: 10730000000,
+    browser: 'Test Browser',
+    platform: 'Test Platform',
+    persistentStorage: false,
+    likelyStaticQuota: true,
+    writeOffset: 123456789,
+    writeChunkSize: 1048576,
+    requestedEndOffset: 124505365,
+    currentOutputFileSize: 123456789,
+    storageQuotaBeforeCleanupBytes: 20000000000,
+    storageUsageBeforeCleanupBytes: 9393456789,
+    storageQuotaAfterCleanupBytes: 20000000000,
+    storageUsageAfterCleanupBytes: 9270000000,
     storageQuotaBytes: 20000000000,
     storageUsageBytes: 9270000000,
     storageSample: 'after_cleanup',
@@ -71,14 +84,21 @@ void main() {
   ) async {
     await pumpDialog(tester);
     final text = levelTestL10n();
-    expect(find.text(text.exportApkFailurePreviousAvailable), findsOneWidget);
-    expect(find.text('10.73 GB'), findsOneWidget);
+    expect(
+      find.text(text.exportApkStoragePreviousBrowserRemaining),
+      findsOneWidget,
+    );
+    expect(find.text(text.exportApkStorageBrowserRemaining), findsOneWidget);
+    expect(find.text('10.73 GB'), findsNWidgets(2));
     expect(find.text('2.19 GB'), findsOneWidget);
     expect(find.text(text.exportApkFailureUnavailable), findsOneWidget);
     expect(find.text(text.exportApkStorageFailureBody), findsOneWidget);
     expect(find.text(text.exportApkStorageTitle), findsNothing);
     expect(find.text(text.exportApkFilesPreserved), findsOneWidget);
     expect(find.byKey(const ValueKey('exportApkDiagnosticText')), findsNothing);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('exportApkTechnicalDetails')),
+    );
     await tester.tap(find.byKey(const ValueKey('exportApkTechnicalDetails')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Stage: writingApk'), findsOneWidget);
@@ -115,9 +135,25 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('exportApkCopyDiagnostics')));
     await tester.pumpAndSettle();
     expect(copied, contains('Stage: writingApk'));
-    expect(copied, contains('Previous available bytes: 10730000000'));
+    expect(copied, contains('Previous browser remaining quota: 10730000000'));
     expect(copied, contains('Current available bytes: unknown'));
     expect(copied, contains('Storage sample: after_cleanup'));
+    for (final detail in [
+      'Browser: Test Browser',
+      'Platform: Test Platform',
+      'Persistent storage: false',
+      'Likely static quota: true',
+      'Write offset: 123456789',
+      'Write chunk size: 1048576',
+      'Requested end offset: 124505365',
+      'Current output file size: 123456789',
+      'Storage quota before cleanup: 20000000000',
+      'Storage usage before cleanup: 9393456789',
+      'Storage quota after cleanup: 20000000000',
+      'Storage usage after cleanup: 9270000000',
+    ]) {
+      expect(copied, contains(detail));
+    }
     expect(
       find.text(levelTestL10n().exportApkDiagnosticsCopied),
       findsOneWidget,
@@ -134,6 +170,9 @@ void main() {
           errorType: 'FormatException',
           message: '{"privateKey":"secret-test-value"}',
         ),
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('exportApkTechnicalDetails')),
       );
       await tester.tap(find.byKey(const ValueKey('exportApkTechnicalDetails')));
       await tester.pumpAndSettle();

@@ -14,14 +14,20 @@ extension type _StorageEstimate._(JSObject _) implements JSObject {
   external int? get usage;
 }
 
-/// A single estimate keeps quota/usage and availability from the same sample.
+/// A single browser estimate. It cannot measure physical free disk space.
 class ApkWebStorageSnapshot {
   const ApkWebStorageSnapshot({this.quotaBytes, this.usageBytes});
   final int? quotaBytes;
   final int? usageBytes;
-  int? get availableBytes => quotaBytes == null || usageBytes == null
+  int? get remainingQuotaBytes => quotaBytes == null || usageBytes == null
       ? null
       : math.max(0, quotaBytes! - usageBytes!);
+  bool? get likelyStaticQuota => remainingQuotaBytes == null
+      ? null
+      : remainingQuotaBytes == 10 * 1024 * 1024 * 1024;
+
+  /// Compatibility alias for origin allowance, never actual disk space.
+  int? get availableBytes => remainingQuotaBytes;
 }
 
 /// Browser quota is an origin estimate, not physical free disk space.
@@ -45,8 +51,16 @@ Future<ApkWebStorageSnapshot> queryApkWebStorage(
   }
 }
 
-Future<int?> availableApkWebBytes(web.StorageManager storage) async =>
-    (await queryApkWebStorage(storage)).availableBytes;
+Future<int?> availableApkWebBytes(web.StorageManager storage) async => null;
+
+Future<bool?> apkWebStoragePersisted(web.StorageManager storage) async {
+  try {
+    if (!storage.hasProperty('persisted'.toJS).toDart) return null;
+    return (await storage.persisted().toDart).toDart;
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Read only standard DOM exception fields. Arbitrary Dart/JS errors, input
 /// contents, JSON, stacks and key material are never serialized.
@@ -100,21 +114,20 @@ Future<ApkStorageRequirement> estimateApkWebStorage(
   web.StorageManager storage, {
   required int sourceBytes,
   required int totalLevelBytes,
-}) async => ApkStorageRequirement(
-  location: apkWebStorageLocation,
-  requiredBytes: estimateApkOutputBytes(sourceBytes, totalLevelBytes),
-  availableBytes: await availableApkWebBytes(storage),
-);
+}) async {
+  final snapshot = await queryApkWebStorage(storage);
+  return ApkStorageRequirement(
+    location: apkWebStorageLocation,
+    requiredBytes: estimateApkOutputBytes(sourceBytes, totalLevelBytes),
+    availableBytes: null,
+    browserRemainingQuotaBytes: snapshot.remainingQuotaBytes,
+    likelyStaticQuota: snapshot.likelyStaticQuota,
+  );
+}
 
 void requireApkWebSpace(ApkStorageRequirement estimate) {
-  final available = estimate.availableBytes;
-  if (available != null && available < estimate.requiredBytes) {
-    throw ApkStorageException(
-      location: estimate.location,
-      requiredBytes: estimate.requiredBytes,
-      availableBytes: available,
-    );
-  }
+  // The exposed allowance may be a privacy-preserving static value, and does
+  // not change the enforced quota. Only an actual I/O failure is authoritative.
 }
 
 bool isApkWebQuotaError(Object error) {

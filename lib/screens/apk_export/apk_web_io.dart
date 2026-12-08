@@ -5,12 +5,47 @@ import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
 import 'apk_io.dart';
+import 'apk_diagnostics.dart';
 
 const apkPrivateDirectory = 'c_editor_apk_testing';
 const apkJobsDirectory = 'jobs';
 const apkIdentityFile = 'identity.json';
 const maxApkSigningBackupBytes = 64 * 1024;
 const _ioChunk = 1024 * 1024;
+
+/// Tracks the actual low-level request, including the request that throws.
+/// Counts confirmed writes only, while preserving the next failed offset.
+class ApkOutputWriteTrace {
+  int bytesWritten = 0;
+  int? writeOffset;
+  int? writeChunkSize;
+  int? requestedEndOffset;
+  int? currentOutputFileSize;
+  int? truncateLength;
+
+  void beforeWrite(int offset, int count) {
+    writeOffset = offset;
+    writeChunkSize = count;
+    requestedEndOffset = offset + count;
+    truncateLength = null;
+  }
+
+  void beforeTruncate(int length) {
+    writeOffset = null;
+    writeChunkSize = null;
+    requestedEndOffset = null;
+    truncateLength = length;
+  }
+
+  ApkFailureDiagnostics get diagnostics => ApkFailureDiagnostics(
+    bytesWritten: bytesWritten,
+    writeOffset: writeOffset,
+    writeChunkSize: writeChunkSize,
+    requestedEndOffset: requestedEndOffset,
+    currentOutputFileSize: currentOutputFileSize,
+    truncateLength: truncateLength,
+  );
+}
 
 Future<web.FileSystemDirectoryHandle> apkPrivateRoot(
   web.StorageManager storage,
@@ -99,7 +134,8 @@ class ApkOpfsFile implements ApkFile {
   final void Function(String operation)? onOperation;
 
   /// Counts successful write calls, including partial chunks and rewrites.
-  int bytesWritten = 0;
+  final trace = ApkOutputWriteTrace();
+  int get bytesWritten => trace.bytesWritten;
   bool _closed = false;
 
   @override
@@ -138,6 +174,7 @@ class ApkOpfsFile implements ApkFile {
     while (done < bytes.length) {
       final end = math.min(done + _ioChunk, bytes.length);
       final view = Uint8List.sublistView(bytes, done, end);
+      trace.beforeWrite(offset + done, view.length);
       final n = handle.write(
         view.toJS,
         web.FileSystemReadWriteOptions(at: offset + done),
@@ -145,7 +182,7 @@ class ApkOpfsFile implements ApkFile {
       if (n <= 0 || n > view.length) {
         throw StateError('OPFS write made no progress');
       }
-      bytesWritten += n;
+      trace.bytesWritten += n;
       done += n;
     }
   }
@@ -153,6 +190,7 @@ class ApkOpfsFile implements ApkFile {
   @override
   Future<void> truncate(int length) async {
     onOperation?.call('truncateOutput');
+    trace.beforeTruncate(length);
     handle.truncate(length);
   }
 
@@ -168,5 +206,15 @@ class ApkOpfsFile implements ApkFile {
     _closed = true;
     onOperation?.call('closeOutput');
     handle.close();
+  }
+
+  /// Read before closing/deleting a failed output. Diagnostics must not replace
+  /// the original write exception if the handle cannot report its size.
+  void captureSizeForDiagnostics() {
+    try {
+      trace.currentOutputFileSize = handle.getSize();
+    } catch (_) {
+      trace.currentOutputFileSize = null;
+    }
   }
 }

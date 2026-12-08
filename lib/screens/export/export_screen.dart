@@ -173,6 +173,9 @@ class _ExportScreenState extends State<ExportScreen> {
       'signing' => _text.exportApkErrorSigning,
       'invalidSigningBackup' => _text.exportApkErrorSigningBackup,
       'unsupportedBrowser' => _text.exportApkErrorBrowser,
+      'workerVersion' => _text.exportApkErrorWorkerVersion,
+      'outputExists' => _text.exportApkErrorOutputExists,
+      'invalidOutputName' => _text.exportApkErrorInvalidOutputName,
       'installedAppsUnavailable' => _text.exportApkInstalledGamesUnavailable,
       'installedAppUnavailable' => _text.exportApkInstalledGameUnavailable,
       'installedAppUnreadable' => _text.exportApkInstalledGameUnreadable,
@@ -1784,7 +1787,16 @@ class _ExportScreenState extends State<ExportScreen> {
                 child: ListView.builder(
                   itemCount: _selectedLevelPaths.length + 1,
                   itemBuilder: (context, index) {
-                    if (index == 0) return _buildStorageEstimate(l10n);
+                    if (index == 0) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_engine.supportsDirectFileOutput)
+                            _buildOutputModeSelector(),
+                          _buildStorageEstimate(l10n),
+                        ],
+                      );
+                    }
                     final levelIndex = index - 1;
                     final path = _selectedLevelPaths.elementAt(levelIndex);
                     final assignment = _levelAssignments[path]!;
@@ -1886,6 +1898,7 @@ class _ExportScreenState extends State<ExportScreen> {
                 child: SizedBox(
                   width: compact ? double.infinity : null,
                   child: FilledButton.icon(
+                    key: const ValueKey('exportStartButton'),
                     onPressed: _isExporting ? null : _performExport,
                     icon: _isExporting
                         ? const SizedBox(
@@ -1941,6 +1954,59 @@ class _ExportScreenState extends State<ExportScreen> {
     );
   }
 
+  Widget _buildOutputModeSelector() {
+    return Card(
+      key: const ValueKey('exportOutputModeSelector'),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _text.exportApkOutputModeTitle,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            RadioGroup<ApkOutputMode>(
+              groupValue: _engine.outputMode,
+              onChanged: (mode) {
+                if (_isExporting) return;
+                if (mode == null) return;
+                setState(() {
+                  _engine.outputMode = mode;
+                  _lastStorageEstimate = null;
+                  _lastStorageEstimatePath = null;
+                  _refreshStorageEstimate();
+                });
+              },
+              child: Column(
+                children: [
+                  RadioListTile<ApkOutputMode>(
+                    key: const ValueKey('exportOutputBrowserStorage'),
+                    value: ApkOutputMode.browserStorage,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_text.exportApkOutputBrowser),
+                  ),
+                  RadioListTile<ApkOutputMode>(
+                    key: const ValueKey('exportOutputLocalFile'),
+                    value: ApkOutputMode.localFile,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_text.exportApkOutputLocal),
+                  ),
+                ],
+              ),
+            ),
+            if (_engine.outputMode == ApkOutputMode.localFile) ...[
+              const SizedBox(height: 8),
+              Text(_text.exportApkOutputLocalNotice),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSuccessStep(ThemeData theme) {
     final output = _engine.outputPath ?? '';
     return Center(
@@ -1965,11 +2031,13 @@ class _ExportScreenState extends State<ExportScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                _text.exportSuccessMessage(output),
+                _engine.resultSavedLocally
+                    ? _text.exportApkLocalSuccessMessage(output)
+                    : _text.exportSuccessMessage(output),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
-              if (kIsWeb) ...[
+              if (kIsWeb && !_engine.resultSavedLocally) ...[
                 const SizedBox(height: 12),
                 Text(
                   _text.exportApkWebDownloadNotice,
@@ -1993,7 +2061,7 @@ class _ExportScreenState extends State<ExportScreen> {
                       icon: const Icon(Icons.install_mobile),
                       label: Text(_text.exportApkInstallResult),
                     )
-                  else if (kIsWeb)
+                  else if (kIsWeb && !_engine.resultSavedLocally)
                     FilledButton.icon(
                       key: const ValueKey('exportSaveApkButton'),
                       onPressed: _isResultBusy ? null : _saveResult,
@@ -2072,6 +2140,14 @@ class _ExportScreenState extends State<ExportScreen> {
     final String archivePath = _selectedArchivePath!;
 
     try {
+      // Browser destination selection requires the original button click's
+      // activation, so it precedes every asynchronous encoding/read operation.
+      if (!await _engine.prepareExportOutput()) {
+        if (mounted) setState(() => _isExporting = false);
+        return;
+      }
+      if (!mounted) return;
+      if (_engine.isCancelledByUser) throw const ExportCancelledException();
       // 1. Encode the selected levels as encrypted RTON. The heavy Rijndael
       // pass runs in a background isolate per level, so the editor stays
       // responsive and the Cancel button keeps working.
@@ -2172,6 +2248,12 @@ class _ExportScreenState extends State<ExportScreen> {
             location: previous?.location,
             requiredBytes: previous?.requiredBytes,
             previousAvailableBytes: previous?.availableBytes,
+            previousBrowserRemainingQuotaBytes:
+                previous?.browserRemainingQuotaBytes,
+            likelyStaticQuota: previous?.likelyStaticQuota,
+            outputMode: kIsWeb || _engine.supportsDirectFileOutput
+                ? _engine.outputMode.name
+                : null,
           ),
         );
       }

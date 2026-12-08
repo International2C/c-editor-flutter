@@ -15,7 +15,7 @@ extension type _StorageStub._(JSObject _) implements JSObject {
 
 void main() {
   test(
-    'OPFS quota preflight reports additional required and available bytes',
+    'OPFS preflight separates reported allowance from unknown disk space',
     () async {
       final storage =
           _StorageStub(
@@ -38,23 +38,10 @@ void main() {
         result.requiredBytes,
         2 * 1024 * 1024 * 1024 + 1024 + apkStorageHeadroomBytes,
       );
-      expect(result.availableBytes, 768 * 1024 * 1024);
-      expect(
-        () => requireApkWebSpace(result),
-        throwsA(
-          isA<ApkStorageException>()
-              .having(
-                (e) => e.requiredBytes,
-                'requiredBytes',
-                result.requiredBytes,
-              )
-              .having(
-                (e) => e.availableBytes,
-                'availableBytes',
-                768 * 1024 * 1024,
-              ),
-        ),
-      );
+      expect(result.availableBytes, isNull);
+      expect(result.browserRemainingQuotaBytes, 768 * 1024 * 1024);
+      expect(result.likelyStaticQuota, isFalse);
+      expect(() => requireApkWebSpace(result), returnsNormally);
     },
   );
 
@@ -68,6 +55,32 @@ void main() {
     expect(result.availableBytes, isNull);
     expect(() => requireApkWebSpace(result), returnsNormally);
   });
+
+  test(
+    'static reported allowance remains advisory and disk stays unknown',
+    () async {
+      const tenGiB = 10 * 1024 * 1024 * 1024;
+      final storage =
+          _StorageStub(
+                estimate: (() => Future<JSObject>.value(
+                  {'quota': tenGiB + 12345, 'usage': 12345}.jsify() as JSObject,
+                ).toJS).toJS,
+              )
+              as web.StorageManager;
+      final snapshot = await queryApkWebStorage(storage);
+      expect(snapshot.remainingQuotaBytes, tenGiB);
+      expect(snapshot.likelyStaticQuota, isTrue);
+      expect(await availableApkWebBytes(storage), isNull);
+      final estimate = await estimateApkWebStorage(
+        storage,
+        sourceBytes: tenGiB + 1,
+        totalLevelBytes: 0,
+      );
+      expect(estimate.availableBytes, isNull);
+      expect(estimate.browserRemainingQuotaBytes, tenGiB);
+      expect(() => requireApkWebSpace(estimate), returnsNormally);
+    },
+  );
 
   test('quota errors are distinct from malformed APK errors', () {
     expect(
@@ -90,7 +103,7 @@ void main() {
       final snapshot = await queryApkWebStorage(storage);
       expect(snapshot.quotaBytes, 20_000_000);
       expect(snapshot.usageBytes, 7_000_000);
-      expect(snapshot.availableBytes, 13_000_000);
+      expect(snapshot.remainingQuotaBytes, 13_000_000);
       final incomplete =
           _StorageStub(
                 estimate: (() => Future<JSObject>.value(
@@ -101,7 +114,7 @@ void main() {
       final partial = await queryApkWebStorage(incomplete);
       expect(partial.quotaBytes, 20_000_000);
       expect(partial.usageBytes, isNull);
-      expect(partial.availableBytes, isNull);
+      expect(partial.remainingQuotaBytes, isNull);
     },
   );
 

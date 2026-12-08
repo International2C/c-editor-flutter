@@ -94,10 +94,15 @@ class _FakeExportEngine extends ExportEngine {
 }
 
 class _SuccessExportEngine extends _FakeExportEngine {
+  _SuccessExportEngine({this.savedLocally = false});
+  final bool savedLocally;
   final backupPending = Completer<void>();
   int backups = 0;
   int restores = 0;
   int saves = 0;
+
+  @override
+  bool get resultSavedLocally => savedLocally;
 
   @override
   String get outputPath => '/workspace/library/signed-test.apk';
@@ -118,6 +123,53 @@ class _SuccessExportEngine extends _FakeExportEngine {
   Future<void> saveResult() async {
     saves++;
     throw StateError('Native installation must use the existing workspace APK');
+  }
+}
+
+class _DirectOutputEngine extends _FakeExportEngine {
+  final preparation = Completer<bool>();
+  int preparations = 0;
+  int builds = 0;
+  int estimates = 0;
+  ApkOutputMode mode = ApkOutputMode.browserStorage;
+  @override
+  bool get supportsDirectFileOutput => true;
+  @override
+  ApkOutputMode get outputMode => mode;
+  @override
+  set outputMode(ApkOutputMode value) => mode = value;
+  @override
+  Future<bool> prepareExportOutput() {
+    preparations++;
+    return preparation.future;
+  }
+
+  @override
+  Future<ApkStorageRequirement?> estimateStorage({
+    required String archivePath,
+    required List<String> levelPaths,
+  }) async {
+    estimates++;
+    return ApkStorageRequirement(
+      location: mode == ApkOutputMode.localFile
+          ? 'browser-local-file'
+          : 'browser-opfs',
+      requiredBytes: 2000000,
+      availableBytes: null,
+      browserRemainingQuotaBytes: mode == ApkOutputMode.browserStorage
+          ? 10737418240
+          : null,
+      likelyStaticQuota: mode == ApkOutputMode.browserStorage ? true : null,
+    );
+  }
+
+  @override
+  Future<void> performExport({
+    required String archivePath,
+    required Map<String, Uint8List> rtonLevels,
+    required void Function(double, ExportPhase) onProgress,
+  }) async {
+    builds++;
   }
 }
 
@@ -237,6 +289,83 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'local output selection precedes level reads and cancellation returns to final check',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'folder_path': 'library',
+        'apk_test_disclaimer_v2_skip': true,
+      });
+      final engine = _DirectOutputEngine();
+      final text = levelTestL10n();
+      await tester.binding.setSurfaceSize(const Size(1000, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ExportScreen(host: createLevelTestHost(), engine: engine),
+        ),
+      );
+      await pumpAsyncFrames(tester);
+      await tester.tap(find.byKey(const ValueKey('exportPickApkButton')));
+      await pumpAsyncFrames(tester);
+      await tester.tap(find.text('example.txt'));
+      await tester.pump();
+      await tester.tap(find.text(text.exportProceed));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text.exportBegin));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text.exportFinish));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text.exportProceed).last);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('exportOutputModeSelector')),
+        findsOneWidget,
+      );
+      final previousEstimates = engine.estimates;
+      await tester.tap(find.byKey(const ValueKey('exportOutputLocalFile')));
+      await tester.pumpAndSettle();
+      expect(engine.outputMode, ApkOutputMode.localFile);
+      expect(engine.estimates, greaterThan(previousEstimates));
+      expect(find.text(text.exportApkOutputLocalNotice), findsOneWidget);
+      expect(
+        find.textContaining(text.exportApkStorageBrowserRemaining),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('exportStartButton')));
+      await tester.pump();
+      expect(engine.preparations, 1);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(engine.builds, 0);
+      expect(find.byKey(const ValueKey('exportApkErrorDialog')), findsNothing);
+      engine.preparation.complete(false);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('exportStartButton')), findsOneWidget);
+      expect(engine.builds, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('a locally saved result uses saved copy and no download action', (
+    tester,
+  ) async {
+    final engine = _SuccessExportEngine(savedLocally: true);
+    await pumpSuccess(tester, engine);
+    expect(
+      find.text(
+        levelTestL10n().exportApkLocalSuccessMessage(engine.outputPath),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('exportSaveApkButton')), findsNothing);
+    expect(find.byKey(const ValueKey('exportWebDownloadNotice')), findsNothing);
+    expect(engine.saves, 0);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'success installs the workspace APK directly and keeps backup and exit busy-safe',

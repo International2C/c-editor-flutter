@@ -249,6 +249,9 @@ class LevelTestLocalizations {
 
   String get exportApkStorageTitle => _message('exportApkStorageTitle');
 
+  String get exportApkErrorWorkerVersion =>
+      _message('exportApkErrorWorkerVersion');
+
   String exportApkStorageDetails(
     String location,
     String required,
@@ -329,4 +332,36 @@ class LevelTestLocalizations {
 
   String exportApkFailureLocation(String location) =>
       _message('exportApkFailureLocation', {'location': location});
+
+  String get exportApkOutputModeTitle => _message('exportApkOutputModeTitle');
+
+  String get exportApkOutputBrowser => _message('exportApkOutputBrowser');
+
+  String get exportApkOutputLocal => _message('exportApkOutputLocal');
+
+  String get exportApkOutputLocalNotice =>
+      _message('exportApkOutputLocalNotice');
+
+  String get exportApkErrorOutputExists =>
+      _message('exportApkErrorOutputExists');
+
+  String get exportApkErrorInvalidOutputName =>
+      _message('exportApkErrorInvalidOutputName');
+
+  String get exportApkStorageBrowserRemaining =>
+      _message('exportApkStorageBrowserRemaining');
+
+  String get exportApkStoragePreviousBrowserRemaining =>
+      _message('exportApkStoragePreviousBrowserRemaining');
+
+  String get exportApkStorageActualAvailable =>
+      _message('exportApkStorageActualAvailable');
+
+  String get exportApkStorageStaticQuotaNotice =>
+      _message('exportApkStorageStaticQuotaNotice');
+
+  String get exportApkStorageLocal => _message('exportApkStorageLocal');
+
+  String exportApkLocalSuccessMessage(String file) =>
+      _message('exportApkLocalSuccessMessage', {'file': file});
 }

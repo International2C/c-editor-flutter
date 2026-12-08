@@ -65,11 +65,24 @@ enum ExportPhase {
   verifyingApk,
 }
 
+enum ApkOutputMode { browserStorage, localFile }
+
 /// Platform-specific backend for local APK selection, level browsing, and
 /// building a separately signed Android level-testing APK.
 abstract class ExportEngine {
   /// Whether APK creation is available on this device (IPA is unsupported).
   bool get isPlatformSupported => true;
+
+  bool get supportsDirectFileOutput => false;
+  ApkOutputMode get outputMode => ApkOutputMode.browserStorage;
+  set outputMode(ApkOutputMode value) {}
+
+  /// Invoked directly by the Generate button, before asynchronous encoding.
+  /// A browser picker requires this user activation. False means cancelled.
+  Future<bool> prepareExportOutput() async => true;
+
+  /// True only when the completed Web result was committed to a local file.
+  bool get resultSavedLocally => false;
 
   /// Selects an APK without importing it into the level library.
   Future<ExportEntry?> pickArchive() async => null;
@@ -82,7 +95,8 @@ abstract class ExportEngine {
   /// Re-resolves the package and rejects split or unreadable installations.
   Future<ExportEntry?> selectInstalledGameApk(String packageName) async => null;
 
-  /// Preview disk/quota space before building. Unknown capacity stays unknown.
+  /// Preview required space and browser allowance. Unknown disk capacity stays
+  /// unknown; reported browser quota is kept separate from physical free space.
   Future<ApkStorageRequirement?> estimateStorage({
     required String archivePath,
     required List<String> levelPaths,

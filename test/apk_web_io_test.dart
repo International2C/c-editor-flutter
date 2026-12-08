@@ -7,6 +7,10 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:c_editor/screens/apk_export/apk_web_io.dart';
+import 'package:c_editor/screens/apk_export/apk_local_output.dart';
+import 'package:c_editor/screens/apk_export/apk_planned_io.dart';
+import 'package:c_editor/screens/apk_export/apk_io.dart';
+import 'package:c_editor/screens/export/export_engine_base.dart';
 import 'package:c_editor/screens/apk_export/apk_worker_protocol.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
@@ -28,7 +32,188 @@ extension type _SyncFileStub._(JSObject _) implements JSObject {
   });
 }
 
+extension type _LocalHandleStub._(JSObject _) implements JSObject {
+  external factory _LocalHandleStub({
+    required String name,
+    required JSFunction getFile,
+    required JSFunction createWritable,
+  });
+}
+extension type _WritableStub._(JSObject _) implements JSObject {
+  external factory _WritableStub({
+    required JSFunction write,
+    required JSFunction close,
+    required JSFunction abort,
+  });
+}
+
+class _LocalFixture {
+  _LocalFixture({this.name = 'test.apk', Uint8List? initial})
+    : committed = initial ?? Uint8List(0);
+  final String name;
+  Uint8List committed;
+  int creates = 0;
+  int closes = 0;
+  int aborts = 0;
+  bool failWrite = false;
+  bool? keepExistingData;
+  web.FileSystemFileHandle get handle =>
+      _LocalHandleStub(
+            name: name,
+            getFile: (() => Future<web.File>.value(
+              web.File([committed.toJS].toJS, name),
+            ).toJS).toJS,
+            createWritable: ((JSObject options) {
+              creates++;
+              keepExistingData =
+                  (options as web.FileSystemCreateWritableOptions)
+                      .keepExistingData;
+              var staged = Uint8List(0);
+              return Future<JSObject>.value(
+                _WritableStub(
+                  write: ((JSObject object) {
+                    if (failWrite) {
+                      return Future<JSAny?>.error(
+                        web.DOMException('Disk full', 'QuotaExceededError'),
+                      ).toJS;
+                    }
+                    final command = object as web.WriteParams;
+                    final offset = command.position!;
+                    final bytes = (command.data as JSUint8Array).toDart;
+                    final resized = Uint8List(offset + bytes.length);
+                    resized.setRange(0, staged.length, staged);
+                    resized.setRange(offset, resized.length, bytes);
+                    staged = resized;
+                    return Future<JSAny?>.value(null).toJS;
+                  }).toJS,
+                  close: (() {
+                    closes++;
+                    committed = staged;
+                    return Future<JSAny?>.value(null).toJS;
+                  }).toJS,
+                  abort: (() {
+                    aborts++;
+                    return Future<JSAny?>.value(null).toJS;
+                  }).toJS,
+                ),
+              ).toJS;
+            }).toJS,
+          )
+          as web.FileSystemFileHandle;
+}
+
 void main() {
+  test(
+    'local commit permission is awaited before close, and denial aborts',
+    () async {
+      final plan = ApkPlannedFile();
+      addTearDown(plan.close);
+      await plan.write(0, Uint8List.fromList([1, 2, 3]));
+      final fixture = _LocalFixture();
+      final ready = Completer<void>();
+      final permission = Completer<void>();
+      final pending = ApkLocalOutput(fixture.handle).commit(
+        plan,
+        beforeCommit: () {
+          ready.complete();
+          return permission.future;
+        },
+      );
+      final failure = expectLater(pending, throwsA(isA<ApkBuildCancelled>()));
+      await ready.future;
+      expect(fixture.closes, 0);
+      expect(fixture.committed, isEmpty);
+      permission.completeError(const ApkBuildCancelled());
+      await failure;
+      expect(fixture.closes, 0);
+      expect(fixture.aborts, 1);
+      expect(fixture.committed, isEmpty);
+    },
+  );
+
+  test(
+    'local signed-plan output commits through one writable stream',
+    () async {
+      final plan = ApkPlannedFile();
+      addTearDown(plan.close);
+      await plan.write(0, Uint8List.fromList([1, 2, 3]));
+      final fixture = _LocalFixture();
+      final output = ApkLocalOutput(fixture.handle);
+      await output.commit(plan);
+      expect(fixture.committed, [1, 2, 3]);
+      expect(fixture.creates, 1);
+      expect(fixture.closes, 1);
+      expect(fixture.aborts, 0);
+      expect(fixture.keepExistingData, isFalse);
+      expect(output.trace.bytesWritten, 3);
+      expect(output.trace.currentOutputFileSize, 3);
+    },
+  );
+
+  test(
+    'local failures abort pending data and retain the failed write request',
+    () async {
+      final plan = ApkPlannedFile();
+      addTearDown(plan.close);
+      await plan.write(0, Uint8List.fromList([1, 2, 3]));
+      final fixture = _LocalFixture()..failWrite = true;
+      final output = ApkLocalOutput(fixture.handle);
+      await expectLater(output.commit(plan), throwsA(anything));
+      expect(fixture.committed, isEmpty);
+      expect(fixture.closes, 0);
+      expect(fixture.aborts, 1);
+      expect(output.trace.bytesWritten, 0);
+      expect(output.trace.writeOffset, 0);
+      expect(output.trace.writeChunkSize, 3);
+      expect(output.trace.requestedEndOffset, 3);
+      expect(output.trace.currentOutputFileSize, isNull);
+    },
+  );
+
+  test(
+    'local destination validation keeps existing data and rejects wrong extensions',
+    () async {
+      final plan = ApkPlannedFile();
+      addTearDown(plan.close);
+      await plan.write(0, Uint8List.fromList([1]));
+      for (final (fixture, code) in [
+        (_LocalFixture(initial: Uint8List.fromList([9])), 'outputExists'),
+        (_LocalFixture(name: 'level.json'), 'invalidOutputName'),
+      ]) {
+        await expectLater(
+          ApkLocalOutput(fixture.handle).commit(plan),
+          throwsA(
+            isA<ApkExportException>().having((e) => e.code, 'code', code),
+          ),
+        );
+        expect(fixture.creates, 0);
+      }
+    },
+  );
+
+  test('local cancellation after a chunk aborts without committing', () async {
+    final plan = ApkPlannedFile();
+    addTearDown(plan.close);
+    await plan.truncate(2 * 1024 * 1024);
+    final fixture = _LocalFixture();
+    var cancelled = false;
+    final output = ApkLocalOutput(fixture.handle);
+    await expectLater(
+      output.commit(
+        plan,
+        isCancelled: () => cancelled,
+        onProgress: (value, _) {
+          if (value > 0) cancelled = true;
+        },
+      ),
+      throwsA(isA<ApkBuildCancelled>()),
+    );
+    expect(fixture.committed, isEmpty);
+    expect(fixture.closes, 0);
+    expect(fixture.aborts, 1);
+    expect(output.trace.bytesWritten, greaterThan(0));
+  });
+
   test(
     '2 GB source reads use bounded slices with intact large offsets',
     () async {
@@ -131,6 +316,11 @@ void main() {
         throwsStateError,
       );
       expect(calls, 3);
+      expect(output.trace.writeOffset, 1024 * 1024 + 19);
+      expect(output.trace.writeChunkSize, 21);
+      expect(output.trace.requestedEndOffset, 1024 * 1024 + 40);
+      output.captureSizeForDiagnostics();
+      expect(output.trace.currentOutputFileSize, isNull);
       expect(output.bytesWritten, 1024 * 1024 + 19);
       // Truncation does not inflate successful writes. Neither close nor flush
       // resets the counter used after cleanup.

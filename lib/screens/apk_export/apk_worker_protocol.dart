@@ -5,6 +5,8 @@ import 'apk_diagnostics.dart';
 
 import 'package:web/web.dart' as web;
 
+const apkWorkerProtocolVersion = 2;
+
 /// The source File is structured-cloned as a Blob reference, never converted
 /// into an ArrayBuffer. Only the small hook payload and selected levels travel
 /// as typed arrays. Identity JSON is returned solely for explicit backup.
@@ -13,6 +15,7 @@ extension type ApkWorkerRequest._(JSObject _) implements JSObject {
     required String operation,
     required String jobId,
     web.File? source,
+    web.FileSystemFileHandle? destination,
     JSArray<JSString>? levelPaths,
     JSArray<JSUint8Array>? levelBuffers,
     JSUint8Array? dex,
@@ -25,6 +28,7 @@ extension type ApkWorkerRequest._(JSObject _) implements JSObject {
   external String get operation;
   external String get jobId;
   external web.File? get source;
+  external web.FileSystemFileHandle? get destination;
   external JSArray<JSString>? get levelPaths;
   external JSArray<JSUint8Array>? get levelBuffers;
   external JSUint8Array? get dex;
@@ -37,12 +41,14 @@ extension type ApkWorkerRequest._(JSObject _) implements JSObject {
 extension type ApkWorkerMessage._(JSObject _) implements JSObject {
   external factory ApkWorkerMessage({
     required String kind,
+    int? protocolVersion,
     double? value,
     String? phase,
     String? errorCode,
     String? detail,
     String? diagnosticJson,
     web.File? output,
+    bool? savedLocally,
     String? outputName,
     String? reportJson,
     String? fingerprint,
@@ -54,12 +60,14 @@ extension type ApkWorkerMessage._(JSObject _) implements JSObject {
   });
 
   external String get kind;
+  external int? get protocolVersion;
   external double? get value;
   external String? get phase;
   external String? get errorCode;
   external String? get detail;
   external String? get diagnosticJson;
   external web.File? get output;
+  external bool? get savedLocally;
   external String? get outputName;
   external String? get reportJson;
   external String? get fingerprint;

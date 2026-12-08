@@ -15,10 +15,16 @@ class ApkStorageRequirement {
     required this.location,
     required this.requiredBytes,
     required this.availableBytes,
+    this.browserRemainingQuotaBytes,
+    this.likelyStaticQuota,
   });
   final String location;
   final int requiredBytes;
   final int? availableBytes;
+
+  /// Browser-reported origin allowance, never physical free disk space.
+  final int? browserRemainingQuotaBytes;
+  final bool? likelyStaticQuota;
   bool get hasEnoughSpace =>
       availableBytes == null || availableBytes! >= requiredBytes;
 }

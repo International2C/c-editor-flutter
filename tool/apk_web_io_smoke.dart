@@ -7,7 +7,12 @@ import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:c_editor/screens/apk_export/apk_web_io.dart';
-import 'package:c_editor/screens/apk_export/apk_storage.dart';
+import 'package:c_editor/screens/apk_export/apk_local_output.dart';
+import 'package:c_editor/screens/apk_export/apk_planned_io.dart';
+import 'package:c_editor/screens/apk_export/apk_io.dart';
+import 'package:c_editor/screens/apk_export/apk_signing.dart';
+import 'package:c_editor/screens/apk_export/apk_zip.dart';
+import 'package:c_editor/screens/export/export_engine_base.dart';
 import 'package:c_editor/screens/apk_export/apk_web_storage.dart';
 import 'package:c_editor/screens/apk_export/apk_worker_protocol.dart';
 import 'package:web/web.dart' as web;
@@ -21,7 +26,10 @@ extension type _LargeBlob._(JSObject _) implements JSObject {
 }
 
 extension type _StorageStub._(JSObject _) implements JSObject {
-  external factory _StorageStub({required JSFunction estimate});
+  external factory _StorageStub({
+    required JSFunction estimate,
+    JSFunction? persisted,
+  });
 }
 
 extension type _SyncFileStub._(JSObject _) implements JSObject {
@@ -54,20 +62,38 @@ Future<void> _quotaPreflight() async {
     'only additional output plus reserve is required',
   );
   _check(
-    result.availableBytes == 768 * 1024 * 1024,
-    'available origin capacity equals quota minus usage',
+    result.availableBytes == null &&
+        result.browserRemainingQuotaBytes == 768 * 1024 * 1024,
+    'reported origin allowance is distinct from unknown physical space',
   );
-  var rejected = false;
-  try {
-    requireApkWebSpace(result);
-  } on ApkStorageException catch (error) {
-    rejected =
-        error.requiredBytes == result.requiredBytes &&
-        error.availableBytes == result.availableBytes;
-  }
+  requireApkWebSpace(result);
+  final staticQuota = await estimateApkWebStorage(
+    _StorageStub(
+          estimate: (() => Future<JSObject>.value(
+            {'quota': 10 * 1024 * 1024 * 1024 + 9, 'usage': 9}.jsify()
+                as JSObject,
+          ).toJS).toJS,
+        )
+        as web.StorageManager,
+    sourceBytes: 12 * 1024 * 1024 * 1024,
+    totalLevelBytes: 0,
+  );
   _check(
-    rejected,
-    'insufficient capacity reports typed requirement and availability',
+    staticQuota.likelyStaticQuota == true && staticQuota.availableBytes == null,
+    'likely static quota never becomes physical free space',
+  );
+  requireApkWebSpace(staticQuota);
+  final notPersistent =
+      _StorageStub(
+            estimate: (() => Future<JSObject>.value(
+              {'quota': 100, 'usage': 2}.jsify() as JSObject,
+            ).toJS).toJS,
+            persisted: (() => Future<JSBoolean>.value(false.toJS).toJS).toJS,
+          )
+          as web.StorageManager;
+  _check(
+    await apkWebStoragePersisted(notPersistent) == false,
+    'false persistent storage remains false rather than unknown',
   );
 }
 
@@ -270,7 +296,7 @@ Future<void> _failureDiagnostics() async {
   _check(
     snapshot.quotaBytes == 20_000_000 &&
         snapshot.usageBytes == null &&
-        snapshot.availableBytes == null,
+        snapshot.remainingQuotaBytes == null,
     'quota retained independently while incomplete available space is unknown',
   );
   _check(
@@ -314,6 +340,17 @@ Future<void> _partialWrites() async {
     output.bytesWritten == 1024 * 1024 + 19,
     'only successful complete and partial chunks count as written',
   );
+  _check(
+    output.trace.writeOffset == 1024 * 1024 + 19 &&
+        output.trace.writeChunkSize == 21 &&
+        output.trace.requestedEndOffset == 1024 * 1024 + 40,
+    'diagnostics retain the next failed request after a partial write',
+  );
+  output.captureSizeForDiagnostics();
+  _check(
+    output.trace.currentOutputFileSize == null,
+    'failed diagnostic query stays unknown',
+  );
   await output.truncate(123);
   await output.flush();
   await output.close();
@@ -344,9 +381,16 @@ Future<void> _cloneDiagnostics() async {
           'operation': 'writeOutput',
           'errorType': 'QuotaExceededError',
           'bytesWritten': 123456789,
-          'previousAvailableBytes': 10000000000,
+          'previousBrowserRemainingQuotaBytes': 10000000000,
           'storageQuotaBytes': 12000000000,
           'storageUsageBytes': 2000000000,
+          'storageQuotaBeforeCleanupBytes': 13000000000,
+          'storageUsageBeforeCleanupBytes': 3000000000,
+          'storageQuotaAfterCleanupBytes': 12000000000,
+          'storageUsageAfterCleanupBytes': 2000000000,
+          'browser': 'test browser',
+          'platform': 'test platform',
+          'persistentStorage': false,
           'storageSample': 'after_cleanup',
           'signingBackup': 'untrusted field must be ignored',
         }),
@@ -367,10 +411,16 @@ Future<void> _cloneDiagnostics() async {
     );
     _check(
       diagnostics.availableBytes == null &&
-          diagnostics.previousAvailableBytes == 10000000000 &&
+          diagnostics.previousAvailableBytes == null &&
+          diagnostics.previousBrowserRemainingQuotaBytes == 10000000000 &&
+          diagnostics.persistentStorage == false &&
           diagnostics.storageQuotaBytes == 12000000000 &&
           diagnostics.storageUsageBytes == 2000000000 &&
-          diagnostics.storageSample == 'after_cleanup',
+          diagnostics.storageSample == 'after_cleanup' &&
+          diagnostics.storageQuotaBeforeCleanupBytes != null &&
+          diagnostics.storageQuotaAfterCleanupBytes != null &&
+          diagnostics.browser != null &&
+          diagnostics.platform != null,
       'unknown current capacity stays distinct from previous estimate and quota',
     );
     _check(
@@ -383,9 +433,180 @@ Future<void> _cloneDiagnostics() async {
   }
 }
 
+extension type _SmokeRsaGeneration._(JSObject _) implements JSObject {
+  external factory _SmokeRsaGeneration({
+    required String name,
+    required int modulusLength,
+    required JSUint8Array publicExponent,
+    required String hash,
+  });
+}
+extension type _SmokeRsaPair._(JSObject _) implements JSObject {
+  external web.CryptoKey get privateKey;
+}
+
+Future<ApkSigningIdentity> _freshSmokeIdentity() async {
+  final crypto = web.window.crypto;
+  final pair =
+      (await crypto.subtle
+              .generateKey(
+                _SmokeRsaGeneration(
+                  name: 'RSASSA-PKCS1-v1_5',
+                  modulusLength: 2048,
+                  publicExponent: Uint8List.fromList([1, 0, 1]).toJS,
+                  hash: 'SHA-256',
+                ),
+                true,
+                ['sign'.toJS, 'verify'.toJS].toJS,
+              )
+              .toDart)
+          as _SmokeRsaPair;
+  final jwk =
+      (await crypto.subtle.exportKey('jwk', pair.privateKey).toDart)
+          as web.JsonWebKey;
+  BigInt number(String value) => base64Url
+      .decode(base64Url.normalize(value))
+      .fold(BigInt.zero, (n, b) => (n << 8) | BigInt.from(b));
+  return ApkSigningIdentity.fromRsaParameters(
+    n: number(jwk.n),
+    e: number(jwk.e),
+    d: number(jwk.d),
+    p: number(jwk.p),
+    q: number(jwk.q),
+  );
+}
+
+Future<void> _localPlanOutput() async {
+  final root = await web.window.navigator.storage.getDirectory().toDart;
+  final folderName = 'apk_local_smoke_${DateTime.now().microsecondsSinceEpoch}';
+  final folder = await root
+      .getDirectoryHandle(
+        folderName,
+        web.FileSystemGetDirectoryOptions(create: true),
+      )
+      .toDart;
+  final plan = ApkPlannedFile();
+  try {
+    const payloadLength = 2 * 1024 * 1024 + 7;
+    final eocd = Uint8List(22);
+    final bytes = ByteData.sublistView(eocd);
+    bytes.setUint32(0, 0x06054b50, Endian.little);
+    bytes.setUint32(16, payloadLength, Endian.little);
+    await plan.truncate(payloadLength);
+    await plan.write(payloadLength, eocd);
+    await signApkV2(plan, await _freshSmokeIdentity());
+    final layout = await readApkZipLayout(plan);
+    _check(
+      layout.signingBlockOffset < layout.centralDirectoryOffset,
+      'fixture is already APK v2 signed before local stream creation',
+    );
+    final destination = await folder
+        .getFileHandle('signed.apk', web.FileSystemGetFileOptions(create: true))
+        .toDart;
+    final operations = <String>[];
+    final local = ApkLocalOutput(destination, onOperation: operations.add);
+    var commitRequested = false;
+    await local.commit(
+      plan,
+      beforeCommit: () async {
+        _check(
+          (await destination.getFile().toDart).size == 0,
+          'signed staged bytes are not visible before commit permission',
+        );
+        commitRequested = true;
+      },
+    );
+    _check(
+      commitRequested &&
+          local.committed &&
+          operations.where((x) => x == 'openLocalOutput').length == 1 &&
+          operations.where((x) => x == 'commitLocalOutput').length == 1,
+      'local output uses exactly one atomic writable stream and commit',
+    );
+    final file = await destination.getFile().toDart;
+    _check(
+      file.size == await plan.length() && local.trace.bytesWritten == file.size,
+      'physical local bytes equal the final signed size',
+    );
+    final actualReader = ApkBlobReader(file);
+    var equal = true;
+    for (var offset = 0; offset < file.size; offset += 1024 * 1024) {
+      final count = file.size - offset < 1024 * 1024
+          ? file.size - offset
+          : 1024 * 1024;
+      final actual = await actualReader.read(offset, count);
+      final expected = await plan.read(offset, count);
+      for (var i = 0; i < count; i++) {
+        if (actual[i] != expected[i]) {
+          equal = false;
+          break;
+        }
+      }
+    }
+    _check(equal, 'committed bytes exactly match the verified signed plan');
+    var blocked = false;
+    try {
+      await ApkLocalOutput(destination).commit(plan);
+    } on ApkExportException catch (error) {
+      blocked = error.code == 'outputExists';
+    }
+    _check(
+      blocked && (await destination.getFile().toDart).size == file.size,
+      'nonempty destinations remain untouched',
+    );
+    final wrong = await folder
+        .getFileHandle('wrong.json', web.FileSystemGetFileOptions(create: true))
+        .toDart;
+    blocked = false;
+    try {
+      await ApkLocalOutput(wrong).commit(plan);
+    } on ApkExportException catch (error) {
+      blocked = error.code == 'invalidOutputName';
+    }
+    _check(
+      blocked && (await wrong.getFile().toDart).size == 0,
+      'wrong extensions remain empty',
+    );
+    final cancelFile = await folder
+        .getFileHandle('cancel.apk', web.FileSystemGetFileOptions(create: true))
+        .toDart;
+    final cancelOps = <String>[];
+    final cancelled = ApkLocalOutput(cancelFile, onOperation: cancelOps.add);
+    var cancel = false;
+    var rejected = false;
+    try {
+      await cancelled.commit(
+        plan,
+        isCancelled: () => cancel,
+        onProgress: (value, _) {
+          if (value > 0) cancel = true;
+        },
+      );
+    } on ApkBuildCancelled {
+      rejected = true;
+    }
+    _check(
+      rejected &&
+          cancelled.trace.bytesWritten > 0 &&
+          !cancelled.committed &&
+          !cancelOps.contains('commitLocalOutput') &&
+          (await cancelFile.getFile().toDart).size == 0,
+      'cancellation aborts staged bytes without committing unsigned or partial data',
+    );
+  } finally {
+    await plan.close();
+    await root
+        .removeEntry(folderName, web.FileSystemRemoveOptions(recursive: true))
+        .toDart;
+  }
+}
+
 /// Opt in with ?worker=1. The only persisted data belongs to the caller's
 /// temporary browser profile; the tiny malformed APK cannot produce output.
-Future<void> _realWorkerFailure() async {
+Future<void> _realWorkerFailure({
+  web.FileSystemFileHandle? destination,
+  bool cancel = false,
+}) async {
   final before = await queryApkWebStorage(web.window.navigator.storage);
   final url = Uri.parse(
     web.document.baseURI,
@@ -398,6 +619,8 @@ Future<void> _realWorkerFailure() async {
     ].toJS,
     'malformed.apk',
   );
+  final jobId =
+      'job_diagnostics_smoke_${DateTime.now().microsecondsSinceEpoch}';
   final progress = <String>[];
   try {
     worker.onerror = ((web.Event _) {
@@ -414,13 +637,17 @@ Future<void> _realWorkerFailure() async {
       if (received.isCompleted) return;
       final message = event.data as ApkWorkerMessage;
       if (message.kind == 'ready') {
+        _check(
+          message.protocolVersion == apkWorkerProtocolVersion,
+          'worker protocol version matches host',
+        );
         final dummy = Uint8List.fromList([1]).toJS;
         worker.postMessage(
           ApkWorkerRequest(
             operation: 'build',
-            jobId:
-                'job_diagnostics_smoke_${DateTime.now().microsecondsSinceEpoch}',
+            jobId: jobId,
             source: source,
+            destination: destination,
             levelPaths: ['egypt1.rton'.toJS].toJS,
             levelBuffers: [dummy].toJS,
             dex: dummy,
@@ -429,6 +656,11 @@ Future<void> _realWorkerFailure() async {
             originalCertificate: dummy,
           ),
         );
+        if (cancel) {
+          worker.postMessage(
+            ApkWorkerRequest(operation: 'cancel', jobId: jobId),
+          );
+        }
       } else if (message.kind == 'progress') {
         if (message.phase != null) progress.add(message.phase!);
       } else if (message.kind == 'error' || message.kind == 'done') {
@@ -436,6 +668,21 @@ Future<void> _realWorkerFailure() async {
       }
     }).toJS;
     final message = await received.future.timeout(const Duration(seconds: 20));
+    if (cancel) {
+      _check(
+        message.kind == 'error' &&
+            message.errorCode == 'cancelled' &&
+            message.output == null,
+        'real busy worker acknowledges cancellation after cleanup',
+      );
+      if (destination != null) {
+        _check(
+          (await destination.getFile().toDart).size == 0,
+          'cancelled worker leaves the selected output uncommitted',
+        );
+      }
+      return;
+    }
     _check(
       message.kind == 'error' && message.errorCode == 'invalidApk',
       'real malformed APK reports its original failure category',
@@ -451,18 +698,34 @@ Future<void> _realWorkerFailure() async {
       '${diagnostics.toJson()} (progress: $progress)',
     );
     _check(
+      diagnostics.outputMode ==
+          (destination == null ? 'browserStorage' : 'localFile'),
+      'worker preserves selected output mode in failure diagnostics',
+    );
+    if (destination != null) {
+      _check(
+        (await destination.getFile().toDart).size == 0,
+        'malformed source never opens the local output writer',
+      );
+    }
+    _check(
       diagnostics.requiredBytes != null &&
           diagnostics.requiredBytes! > source.size,
       'real worker retains calculated output requirement',
     );
-    if (before.availableBytes != null) {
+    if (before.remainingQuotaBytes != null) {
       _check(
-        diagnostics.previousAvailableBytes != null,
-        'real worker retains measurable preflight availability',
+        diagnostics.previousBrowserRemainingQuotaBytes != null &&
+            diagnostics.availableBytes == null,
+        'real worker retains preflight allowance without claiming physical space',
       );
     }
     _check(
-      diagnostics.storageSample == 'after_cleanup',
+      diagnostics.storageSample == 'after_cleanup' &&
+          diagnostics.storageQuotaBeforeCleanupBytes != null &&
+          diagnostics.storageQuotaAfterCleanupBytes != null &&
+          diagnostics.browser != null &&
+          diagnostics.platform != null,
       'real worker identifies when current capacity was sampled',
     );
     _check(
@@ -473,6 +736,25 @@ Future<void> _realWorkerFailure() async {
     );
   } finally {
     worker.terminate();
+  }
+}
+
+Future<void> _directWorkerProtocol() async {
+  final root = await web.window.navigator.storage.getDirectory().toDart;
+  final name = 'apk_protocol_smoke_${DateTime.now().microsecondsSinceEpoch}';
+  final folder = await root
+      .getDirectoryHandle(name, web.FileSystemGetDirectoryOptions(create: true))
+      .toDart;
+  try {
+    final target = await folder
+        .getFileHandle('direct.apk', web.FileSystemGetFileOptions(create: true))
+        .toDart;
+    await _realWorkerFailure(destination: target);
+    await _realWorkerFailure(destination: target, cancel: true);
+  } finally {
+    await root
+        .removeEntry(name, web.FileSystemRemoveOptions(recursive: true))
+        .toDart;
   }
 }
 
@@ -525,10 +807,18 @@ Future<void> main() async {
     lines.add(
       'PASS allowlisted diagnostics survive structured clone with distinct unknown current capacity',
     );
+    await _localPlanOutput();
+    lines.add(
+      'PASS signed virtual plans commit once locally, cancel atomically, and preserve nonempty targets',
+    );
     if (Uri.parse(web.window.location.href).queryParameters['worker'] == '1') {
       await _realWorkerFailure();
       lines.add(
         'PASS real APK worker reports malformed-input stage/type/writes through diagnostic protocol',
+      );
+      await _directWorkerProtocol();
+      lines.add(
+        'PASS real worker accepts local handles and acknowledges cooperative cancellation without committing output',
       );
     }
     lines.add('ALL PASSED');

@@ -6,15 +6,21 @@ import 'package:c_editor/bundled_plugins/level_test_cplugin/lib/src/level_test_l
 import 'package:c_editor/screens/apk_export/apk_storage.dart';
 
 String apkStorageLocation(LevelTestLocalizations text, String location) =>
-    location == 'browser-opfs' ? text.exportApkStorageBrowser : location;
+    switch (location) {
+      'browser-opfs' => text.exportApkStorageBrowser,
+      'browser-local-file' => text.exportApkStorageLocal,
+      _ => location,
+    };
 
-/// Rounds requirements up and availability down, so a rounded figure never
-/// promises slightly more free space or less required space than was measured.
+/// Requirements round up and measured free space rounds down. Browser quota
+/// is an approximate report, so it uses normal rounding when [quota] is true.
 String formatApkStorageBytes(
   LevelTestLocalizations text,
   int bytes, {
   bool requirement = false,
+  bool quota = false,
 }) {
+  assert(!requirement || !quota);
   final value = bytes < 0 ? 0 : bytes;
   const units = [(1000 * 1000 * 1000, 'GB'), (1000 * 1000, 'MB'), (1000, 'KB')];
   for (final (scale, suffix) in units) {
@@ -23,7 +29,11 @@ String formatApkStorageBytes(
     final remainder = value % scale * 100;
     final hundredths =
         value ~/ scale * 100 +
-        (requirement ? (remainder + scale - 1) ~/ scale : remainder ~/ scale);
+        (requirement
+            ? (remainder + scale - 1) ~/ scale
+            : quota
+            ? (remainder + scale ~/ 2) ~/ scale
+            : remainder ~/ scale);
     final rounded = hundredths / 100;
     final format = NumberFormat.decimalPattern(text.localeName)
       ..maximumFractionDigits = 2;
@@ -46,12 +56,28 @@ String apkStorageDetails(
   final available = space.availableBytes == null
       ? text.exportApkStorageUnknown
       : formatApkStorageBytes(text, space.availableBytes!);
+  if (space.location == 'browser-opfs' ||
+      space.location == 'browser-local-file') {
+    final browserQuota =
+        space.browserRemainingQuotaBytes ?? space.availableBytes;
+    return [
+      text.exportApkFailureLocation(location),
+      '${text.exportApkFailureRequired}: $required',
+      if (space.location == 'browser-opfs')
+        '${text.exportApkStorageBrowserRemaining}: ${browserQuota == null ? text.exportApkFailureUnavailable : formatApkStorageBytes(text, browserQuota, quota: true)}',
+      '${text.exportApkStorageActualAvailable}: ${text.exportApkFailureUnavailable}',
+      if (space.location == 'browser-opfs') ...[
+        '',
+        space.likelyStaticQuota == true
+            ? text.exportApkStorageStaticQuotaNotice
+            : text.exportApkStorageBrowserQuotaNotice,
+      ],
+    ].join('\n');
+  }
   final description = failure
       ? text.exportApkStorageDetails(location, required, available)
       : text.exportApkStorageEstimate(location, required, available);
-  return space.location == 'browser-opfs'
-      ? '$description\n\n${text.exportApkStorageBrowserQuotaNotice}'
-      : description;
+  return description;
 }
 
 class ApkStorageSummary extends StatelessWidget {

@@ -44,8 +44,26 @@ class _ApkExportErrorDialogState extends State<ApkExportErrorDialog> {
     if (diagnostics.errorType != null) 'Error: ${diagnostics.errorType}',
     if (diagnostics.message != null) 'Message: ${diagnostics.message}',
     if (diagnostics.location != null) 'Location: ${diagnostics.location}',
+    if (diagnostics.browser != null) 'Browser: ${diagnostics.browser}',
+    if (diagnostics.platform != null) 'Platform: ${diagnostics.platform}',
+    if (diagnostics.outputMode != null)
+      'Output mode: ${diagnostics.outputMode}',
+    if (diagnostics.browser != null || diagnostics.persistentStorage != null)
+      'Persistent storage: ${diagnostics.persistentStorage ?? 'unknown'}',
+    if (diagnostics.likelyStaticQuota != null)
+      'Likely static quota: ${diagnostics.likelyStaticQuota}',
     if (diagnostics.bytesWritten != null)
       'Bytes written: ${diagnostics.bytesWritten}',
+    if (diagnostics.writeOffset != null)
+      'Write offset: ${diagnostics.writeOffset}',
+    if (diagnostics.writeChunkSize != null)
+      'Write chunk size: ${diagnostics.writeChunkSize}',
+    if (diagnostics.requestedEndOffset != null)
+      'Requested end offset: ${diagnostics.requestedEndOffset}',
+    if (diagnostics.currentOutputFileSize != null)
+      'Current output file size: ${diagnostics.currentOutputFileSize}',
+    if (diagnostics.truncateLength != null)
+      'Truncate length: ${diagnostics.truncateLength}',
     if (diagnostics.requiredBytes != null)
       'Required bytes: ${diagnostics.requiredBytes}',
     if (diagnostics.previousAvailableBytes != null)
@@ -62,6 +80,18 @@ class _ApkExportErrorDialogState extends State<ApkExportErrorDialog> {
       'Storage usage: ${diagnostics.storageUsageBytes}',
     if (diagnostics.storageSample != null)
       'Storage sample: ${diagnostics.storageSample}',
+    if (diagnostics.browserRemainingQuotaBytes != null)
+      'Browser remaining quota: ${diagnostics.browserRemainingQuotaBytes}',
+    if (diagnostics.previousBrowserRemainingQuotaBytes != null)
+      'Previous browser remaining quota: ${diagnostics.previousBrowserRemainingQuotaBytes}',
+    if (diagnostics.storageQuotaBeforeCleanupBytes != null)
+      'Storage quota before cleanup: ${diagnostics.storageQuotaBeforeCleanupBytes}',
+    if (diagnostics.storageUsageBeforeCleanupBytes != null)
+      'Storage usage before cleanup: ${diagnostics.storageUsageBeforeCleanupBytes}',
+    if (diagnostics.storageQuotaAfterCleanupBytes != null)
+      'Storage quota after cleanup: ${diagnostics.storageQuotaAfterCleanupBytes}',
+    if (diagnostics.storageUsageAfterCleanupBytes != null)
+      'Storage usage after cleanup: ${diagnostics.storageUsageAfterCleanupBytes}',
   ].join('\n');
 
   Future<void> _copy(LevelTestLocalizations text) async {
@@ -92,15 +122,28 @@ class _ApkExportErrorDialogState extends State<ApkExportErrorDialog> {
     final appText = AppLocalizations.of(context)!;
     final diagnostics = _diagnostics;
     final theme = Theme.of(context);
+    final browserStorage =
+        diagnostics.location == 'browser-opfs' ||
+        (diagnostics.browser != null &&
+            diagnostics.outputMode == 'browserStorage');
+    final browserLocal = diagnostics.outputMode == 'localFile';
     final hasStorage =
         diagnostics.requiredBytes != null ||
         diagnostics.previousAvailableBytes != null ||
         diagnostics.availableBytes != null ||
         diagnostics.storageQuotaBytes != null ||
-        diagnostics.storageUsageBytes != null;
-    String size(int? bytes, {bool requirement = false}) => bytes == null
+        diagnostics.storageUsageBytes != null ||
+        diagnostics.browserRemainingQuotaBytes != null ||
+        diagnostics.previousBrowserRemainingQuotaBytes != null;
+    String size(int? bytes, {bool requirement = false, bool quota = false}) =>
+        bytes == null
         ? text.exportApkFailureUnavailable
-        : formatApkStorageBytes(text, bytes, requirement: requirement);
+        : formatApkStorageBytes(
+            text,
+            bytes,
+            requirement: requirement,
+            quota: quota,
+          );
     return AlertDialog(
       key: const ValueKey('exportApkErrorDialog'),
       title: Text(widget.title),
@@ -126,15 +169,50 @@ class _ApkExportErrorDialogState extends State<ApkExportErrorDialog> {
                     label: text.exportApkFailureRequired,
                     value: size(diagnostics.requiredBytes, requirement: true),
                   ),
-                if (diagnostics.previousAvailableBytes != null)
+                if (browserStorage &&
+                    (diagnostics.previousBrowserRemainingQuotaBytes != null ||
+                        diagnostics.previousAvailableBytes != null))
+                  _Metric(
+                    label: text.exportApkStoragePreviousBrowserRemaining,
+                    value: size(
+                      diagnostics.previousBrowserRemainingQuotaBytes ??
+                          diagnostics.previousAvailableBytes,
+                      quota: true,
+                    ),
+                  ),
+                if (browserStorage &&
+                    diagnostics.browserRemainingQuotaBytes != null)
+                  _Metric(
+                    label: text.exportApkStorageBrowserRemaining,
+                    value: size(
+                      diagnostics.browserRemainingQuotaBytes,
+                      quota: true,
+                    ),
+                  ),
+                if (!browserStorage &&
+                    diagnostics.previousAvailableBytes != null)
                   _Metric(
                     label: text.exportApkFailurePreviousAvailable,
                     value: size(diagnostics.previousAvailableBytes),
                   ),
                 _Metric(
-                  label: text.exportApkFailureCurrentAvailable,
-                  value: size(diagnostics.availableBytes),
+                  label: browserStorage || browserLocal
+                      ? text.exportApkStorageActualAvailable
+                      : text.exportApkFailureCurrentAvailable,
+                  value: size(
+                    browserStorage || browserLocal
+                        ? null
+                        : diagnostics.availableBytes,
+                  ),
                 ),
+                if (browserStorage) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    diagnostics.likelyStaticQuota == true
+                        ? text.exportApkStorageStaticQuotaNotice
+                        : text.exportApkStorageBrowserQuotaNotice,
+                  ),
+                ],
                 const SizedBox(height: 16),
               ],
               SelectableText(widget.message),

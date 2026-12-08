@@ -14,6 +14,17 @@ abstract interface class ApkFile implements ApkReader {
   Future<void> flush();
 }
 
+/// A virtual output may retain read-only input ranges instead of copying them.
+/// The caller keeps [source] open and unchanged until the output is consumed.
+abstract interface class ApkCopyTarget implements ApkFile {
+  Future<void> copyFrom(
+    ApkReader source, {
+    required int sourceOffset,
+    required int targetOffset,
+    required int count,
+  });
+}
+
 typedef ApkProgress = void Function(double progress, String phase);
 typedef ApkCancellationCheck = bool Function();
 

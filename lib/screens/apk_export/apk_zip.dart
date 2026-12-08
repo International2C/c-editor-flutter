@@ -465,16 +465,28 @@ class ApkZipArchive {
       final localOffset = offset;
       await output.write(offset, header);
       offset += header.length;
-      for (var p = 0; p < compressedSize; p += _copyChunk) {
-        checkApkCancellation(isCancelled);
-        final count = math.min(_copyChunk, compressedSize - p);
-        final chunk = replacement != null
-            ? Uint8List.sublistView(replacement, p, p + count)
-            : await readApkExact(_source, local!.dataOffset + p, count);
-        await output.write(offset, chunk);
-        offset += count;
-        completed += count;
+      if (output is ApkCopyTarget) {
+        await output.copyFrom(
+          replacement == null ? _source : _ReplacementReader(replacement),
+          sourceOffset: replacement == null ? local!.dataOffset : 0,
+          targetOffset: offset,
+          count: compressedSize,
+        );
+        offset += compressedSize;
+        completed += compressedSize;
         report();
+      } else {
+        for (var p = 0; p < compressedSize; p += _copyChunk) {
+          checkApkCancellation(isCancelled);
+          final count = math.min(_copyChunk, compressedSize - p);
+          final chunk = replacement != null
+              ? Uint8List.sublistView(replacement, p, p + count)
+              : await readApkExact(_source, local!.dataOffset + p, count);
+          await output.write(offset, chunk);
+          offset += count;
+          completed += count;
+          report();
+        }
       }
       final central = entry == null
           ? Uint8List(46 + rawName.length)
@@ -546,6 +558,23 @@ class ApkZipArchive {
     await output.flush();
     onProgress?.call(1, 'APK 重建完成');
   }
+}
+
+/// The builder owns replacement buffers for the run and does not modify them.
+/// Retaining this reader avoids a second RSB/library-sized allocation in a plan.
+class _ReplacementReader implements ApkReader {
+  _ReplacementReader(this.bytes);
+  final Uint8List bytes;
+  @override
+  Future<int> length() async => bytes.length;
+  @override
+  Future<Uint8List> read(int offset, int count) async => Uint8List.sublistView(
+    bytes,
+    offset,
+    math.min(bytes.length, offset + count),
+  );
+  @override
+  Future<void> close() async {}
 }
 
 bool _same(List<int> a, List<int> b) {

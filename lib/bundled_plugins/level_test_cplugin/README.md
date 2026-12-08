@@ -13,6 +13,22 @@ Web browsers require Web Workers, Web Crypto and OPFS with synchronous worker
 file access, in a secure HTTPS or localhost context. Unsupported environments
 show an explicit compatibility message; no APK work falls back to the UI thread.
 
+Web exports offer OPFS output and, when the browser provides a save-file picker,
+direct output to a new local APK file. Choose the local destination before level
+encoding begins. Existing nonempty files are rejected. Direct output plans ZIP
+entries using references to the original APK, signs and checks that virtual
+output, then streams the signed bytes to one writable file stream and commits
+it once. No full unsigned or signed APK is staged in OPFS in this mode; the small
+signing identity and lock still use OPFS. Browsers may use a temporary disk file
+to commit the selected destination. OPFS results still need saving/downloading
+before leaving the result screen; local results have already been saved.
+
+Browser storage estimates are reported as remaining browser quota, independently
+of actual disk free space, which browser APIs cannot determine here. A reported
+10 GiB remainder is marked as possibly static, not as a guaranteed allowance.
+Failure details can be copied from the dialog, including the failing write
+offset/chunk size, output size, and storage estimates before and after cleanup.
+
 All APK, level and signing-key processing stays local. A test signing identity is
 persisted in application-private storage or browser OPFS, independently of the
 level library. Export/import its .apkkey backup to use the same identity on other
@@ -36,8 +52,9 @@ destination. Space and access failures report the affected location separately.
 
 Output names keep the original APK name after a visible test prefix:
 `level_test_original.apk`, `level_test_1_original.apk`, and so on. Native exports
-choose an unused name in the output library; web exports persist numbering in
-browser storage. No timestamp or random identifier is added to the filename.
+choose an unused name in the output library; OPFS web exports persist numbering
+in browser storage. Direct local exports suggest the test prefix and let the
+user choose a new destination name. No timestamp or random identifier is added.
 APKs appear in the workspace with an Android icon and file information. File
 operations retain the APK extension; APKs are not opened or converted as levels.
 Web APK downloads use file-backed Blobs. Folder ZIP downloads containing APKs

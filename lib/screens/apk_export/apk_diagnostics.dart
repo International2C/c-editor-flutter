@@ -14,6 +14,22 @@ class ApkFailureDiagnostics {
     this.availableBytes,
     this.storageQuotaBytes,
     this.storageUsageBytes,
+    this.browser,
+    this.platform,
+    this.outputMode,
+    this.persistentStorage,
+    this.likelyStaticQuota,
+    this.writeOffset,
+    this.writeChunkSize,
+    this.requestedEndOffset,
+    this.currentOutputFileSize,
+    this.truncateLength,
+    this.browserRemainingQuotaBytes,
+    this.previousBrowserRemainingQuotaBytes,
+    this.storageQuotaBeforeCleanupBytes,
+    this.storageUsageBeforeCleanupBytes,
+    this.storageQuotaAfterCleanupBytes,
+    this.storageUsageAfterCleanupBytes,
   });
 
   final String? stage;
@@ -32,6 +48,22 @@ class ApkFailureDiagnostics {
   final int? availableBytes;
   final int? storageQuotaBytes;
   final int? storageUsageBytes;
+  final String? browser;
+  final String? platform;
+  final String? outputMode;
+  final bool? persistentStorage;
+  final bool? likelyStaticQuota;
+  final int? writeOffset;
+  final int? writeChunkSize;
+  final int? requestedEndOffset;
+  final int? currentOutputFileSize;
+  final int? truncateLength;
+  final int? browserRemainingQuotaBytes;
+  final int? previousBrowserRemainingQuotaBytes;
+  final int? storageQuotaBeforeCleanupBytes;
+  final int? storageUsageBeforeCleanupBytes;
+  final int? storageQuotaAfterCleanupBytes;
+  final int? storageUsageAfterCleanupBytes;
 
   /// Keep the most specific context, filling gaps from an outer layer.
   ApkFailureDiagnostics merge(ApkFailureDiagnostics fallback) =>
@@ -45,6 +77,9 @@ class ApkFailureDiagnostics {
       'message': message,
       'location': location,
       'storageSample': storageSample,
+      'browser': browser,
+      'platform': platform,
+      'outputMode': outputMode,
     }.entries)
       if (safeApkDiagnosticText(entry.value) case final String value)
         entry.key: value,
@@ -55,8 +90,24 @@ class ApkFailureDiagnostics {
       'availableBytes': availableBytes,
       'storageQuotaBytes': storageQuotaBytes,
       'storageUsageBytes': storageUsageBytes,
+      'writeOffset': writeOffset,
+      'writeChunkSize': writeChunkSize,
+      'requestedEndOffset': requestedEndOffset,
+      'currentOutputFileSize': currentOutputFileSize,
+      'truncateLength': truncateLength,
+      'browserRemainingQuotaBytes': browserRemainingQuotaBytes,
+      'previousBrowserRemainingQuotaBytes': previousBrowserRemainingQuotaBytes,
+      'storageQuotaBeforeCleanupBytes': storageQuotaBeforeCleanupBytes,
+      'storageUsageBeforeCleanupBytes': storageUsageBeforeCleanupBytes,
+      'storageQuotaAfterCleanupBytes': storageQuotaAfterCleanupBytes,
+      'storageUsageAfterCleanupBytes': storageUsageAfterCleanupBytes,
     }.entries)
       if (entry.value != null && entry.value! >= 0) entry.key: entry.value!,
+    for (final entry in <String, bool?>{
+      'persistentStorage': persistentStorage,
+      'likelyStaticQuota': likelyStaticQuota,
+    }.entries)
+      if (entry.value != null) entry.key: entry.value!,
   };
 
   static ApkFailureDiagnostics fromJson(Map fields) {
@@ -65,6 +116,8 @@ class ApkFailureDiagnostics {
         : null;
     int? count(String name) =>
         fields[name] is int && fields[name] >= 0 ? fields[name] as int : null;
+    bool? flag(String name) =>
+        fields[name] is bool ? fields[name] as bool : null;
     return ApkFailureDiagnostics(
       stage: text('stage'),
       operation: text('operation'),
@@ -78,6 +131,24 @@ class ApkFailureDiagnostics {
       availableBytes: count('availableBytes'),
       storageQuotaBytes: count('storageQuotaBytes'),
       storageUsageBytes: count('storageUsageBytes'),
+      browser: text('browser'),
+      platform: text('platform'),
+      outputMode: text('outputMode'),
+      persistentStorage: flag('persistentStorage'),
+      likelyStaticQuota: flag('likelyStaticQuota'),
+      writeOffset: count('writeOffset'),
+      writeChunkSize: count('writeChunkSize'),
+      requestedEndOffset: count('requestedEndOffset'),
+      currentOutputFileSize: count('currentOutputFileSize'),
+      truncateLength: count('truncateLength'),
+      browserRemainingQuotaBytes: count('browserRemainingQuotaBytes'),
+      previousBrowserRemainingQuotaBytes: count(
+        'previousBrowserRemainingQuotaBytes',
+      ),
+      storageQuotaBeforeCleanupBytes: count('storageQuotaBeforeCleanupBytes'),
+      storageUsageBeforeCleanupBytes: count('storageUsageBeforeCleanupBytes'),
+      storageQuotaAfterCleanupBytes: count('storageQuotaAfterCleanupBytes'),
+      storageUsageAfterCleanupBytes: count('storageUsageAfterCleanupBytes'),
     );
   }
 }
