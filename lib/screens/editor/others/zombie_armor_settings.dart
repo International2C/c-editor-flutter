@@ -12,7 +12,7 @@ import 'package:c_editor/widgets/editor_components.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
-enum _Helmet { keep, none, cone, bucket }
+enum _Helmet { none, cone, bucket, keep }
 
 enum _ArmorAction { edit, remove }
 
@@ -101,13 +101,19 @@ class _ZombieArmorSettingsState extends State<ZombieArmorSettings> {
       'Helm': _data['Helm'],
       'HelmHitpoints': _data['HelmHitpoints'],
     };
-    _helmet = switch (_originalHelmet['Helm']) {
-      'cone' => _Helmet.cone,
-      'bucket' => _Helmet.bucket,
-      _ => _Helmet.keep,
-    };
+    _helmet = _originalHelmetSelection;
     _resetHelmetHealthInput(_originalHelmet['HelmHitpoints']);
   }
+
+  _Helmet get _originalHelmetSelection => switch (_originalHelmet['Helm']) {
+    null => _Helmet.none,
+    'cone' => _Helmet.cone,
+    'bucket' => _Helmet.bucket,
+    final String code
+        when code.trim().isEmpty || code.trim().toLowerCase() == 'none' =>
+      _Helmet.none,
+    _ => _Helmet.keep,
+  };
 
   num? _defaultHelmetHealth(_Helmet helmet) => switch (helmet) {
     _Helmet.cone => widget.racerDefaults ? 320 : 370,
@@ -120,12 +126,12 @@ class _ZombieArmorSettingsState extends State<ZombieArmorSettings> {
     final fields = switch (selection) {
       _Helmet.keep => _originalHelmet,
       _Helmet.none => <String, Object?>{'Helm': null, 'HelmHitpoints': null},
+      _Helmet.cone || _Helmet.bucket
+          when selection == _originalHelmetSelection =>
+        _originalHelmet,
       _Helmet.cone || _Helmet.bucket => <String, Object?>{
         'Helm': selection.name,
-        'HelmHitpoints': _originalHelmet['Helm'] == selection.name
-            ? _originalHelmet['HelmHitpoints'] ??
-                  _defaultHelmetHealth(selection)
-            : _defaultHelmetHealth(selection),
+        'HelmHitpoints': _defaultHelmetHealth(selection),
       },
     };
     _helmet = selection;
@@ -253,10 +259,12 @@ class _ZombieArmorSettingsState extends State<ZombieArmorSettings> {
   Widget _buildHelmet(AppLocalizations? l10n) {
     final currentType = _data['Helm'];
     final originalType = _originalHelmet['Helm'];
+    final originalSelection = _originalHelmetSelection;
+    final choices = _Helmet.values.where(
+      (value) => value != _Helmet.keep || value == originalSelection,
+    );
     final originalAppearance =
-        originalType is String &&
-            originalType != 'cone' &&
-            originalType != 'bucket'
+        originalSelection == _Helmet.keep && originalType is String
         ? ZombieArmorOption.legacyHelmetAppearance(
             originalType,
             zombieTypeName: widget.zombieType?.typeName,
@@ -286,7 +294,7 @@ class _ZombieArmorSettingsState extends State<ZombieArmorSettings> {
               filled: false,
             ),
             items: [
-              for (final value in _Helmet.values)
+              for (final value in choices)
                 DropdownMenuItem(
                   value: value,
                   child: Row(

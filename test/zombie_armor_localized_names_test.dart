@@ -121,8 +121,8 @@ void main() {
       await tester.pumpWidget(_app(locale, const SizedBox(key: key)));
       final context = tester.element(find.byKey(key));
       const namesByLocale = {
-        'zh': ['头盔', '铁镐', '未注明防具'],
-        'en': ['Helmet', 'Iron pickaxe', 'Unspecified armor'],
+        'zh': ['头盔', '镐子', '未注明防具'],
+        'en': ['Helmet', 'Pickaxe', 'Unspecified armor'],
         'ru': ['Шлем', 'Железная кирка', 'Неуказанная броня'],
       };
       const types = ['Helmet', 'MiningTool', 'Unknown'];
@@ -220,6 +220,40 @@ void main() {
     },
   );
 
+  for (final (original, selected) in const [
+    (null, '无头盔'),
+    ('none', '无头盔'),
+    ('cone', '路障'),
+    ('bucket', '铁桶'),
+  ]) {
+    testWidgets('shows only the standard helmet choices for $original', (
+      tester,
+    ) async {
+      final originalData = {
+        'Hitpoints': 175,
+        'Helm': ?original,
+        if (original == 'cone' || original == 'bucket') 'HelmHitpoints': 250,
+      };
+      final props = PvzObject(
+        objClass: 'ZombiePropertySheet',
+        objData: {...originalData},
+      );
+      await _mountArmorSettings(
+        tester,
+        catalog: catalog,
+        level: PvzLevelFile(objects: [props]),
+        props: props,
+        onChanged: () {},
+      );
+
+      expect(find.text(selected).hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('zombie-armor-helmet')));
+      await tester.pumpAndSettle();
+      _expectHelmetMenuOrder(tester, ['无头盔', '路障', '铁桶']);
+      expect(props.objData, originalData);
+    });
+  }
+
   testWidgets('edits helmet health inline and rejects invalid values', (
     tester,
   ) async {
@@ -283,6 +317,7 @@ void main() {
 
     await tester.tap(helmet);
     await tester.pumpAndSettle();
+    _expectHelmetMenuOrder(tester, ['无头盔', '路障', '铁桶', '功夫元帅帽']);
     await tester.tap(find.text('铁桶').last);
     await tester.pumpAndSettle();
     expect(props.objData['Helm'], 'bucket');
@@ -346,6 +381,9 @@ void main() {
 
     expect(find.text('保留原配置').hitTestable(), findsOneWidget);
     expect(find.text('legacy_helmet'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('zombie-armor-helmet')));
+    await tester.pumpAndSettle();
+    _expectHelmetMenuOrder(tester, ['无头盔', '路障', '铁桶', '保留原配置']);
     expect(props.objData, {'Helm': 'legacy_helmet', 'HelmHitpoints': 25.5});
   });
 
@@ -1048,6 +1086,24 @@ Finder _helmetIcon(String icon) => find.byWidgetPredicate(
       widget is AssetImageWidget &&
       widget.assetPath == 'assets/images/armors/$icon.webp',
 );
+
+void _expectHelmetMenuOrder(WidgetTester tester, List<String> labels) {
+  final dropdown = find.descendant(
+    of: find.byKey(const ValueKey('zombie-armor-helmet')),
+    matching: find.byWidgetPredicate(
+      (widget) => widget is DropdownButton<Object>,
+    ),
+  );
+  expect(
+    tester.widget<DropdownButton<Object>>(dropdown).items,
+    hasLength(labels.length),
+  );
+  final positions = [
+    for (final label in labels)
+      tester.getTopLeft(find.text(label).hitTestable()).dy,
+  ];
+  expect(positions, orderedEquals([...positions]..sort()));
+}
 
 Future<void> _mountArmorSettings(
   WidgetTester tester, {

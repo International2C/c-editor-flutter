@@ -1253,7 +1253,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get levelBasicInfoHelpRestrictionsBody =>
-      '这里提供禁用豆藤共生和神器的开关。豆藤共生是豌豆藤蔓的五阶技能，账户中拥有五阶豌豆藤蔓的玩家在开启该技能后，种植豌豆类植物时会立即附带种植1棵豌豆藤蔓，可能影响使用豌豆类植物的关卡的游玩体验。 在庭院模块下神器自动禁用，无需手动开启禁用开关。';
+      '这里提供禁用豆藤共生和神器的开关。豆藤共生是豌豆藤蔓的五阶技能，账户中拥有五阶豌豆藤蔓的玩家在开启该技能后，种植豌豆类植物时会立即附带种植1棵豌豆藤蔓，可能影响使用豌豆类植物的关卡的游玩体验。在庭院模块下神器自动禁用，无需手动开启禁用开关。';
 
   @override
   String get waveTimelineJitterOffsetsTitle => '出怪位置偏移预设';
