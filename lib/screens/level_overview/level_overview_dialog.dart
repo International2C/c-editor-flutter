@@ -38,6 +38,7 @@ import 'package:c_editor/screens/level_overview/oak_statue_overview_cards.dart';
 import 'package:c_editor/screens/level_overview/overview_equal_height_wrap.dart';
 import 'package:c_editor/screens/level_overview/overview_info_chip.dart';
 import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
+import 'package:c_editor/screens/level_overview/overview_grid_visibility.dart';
 import 'package:c_editor/screens/level_overview/overview_preview_browser.dart';
 import 'package:c_editor/widgets/lawn_grid.dart';
 import 'package:c_editor/widgets/asset_image.dart'
@@ -247,12 +248,13 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
 
     if (mounted) {
       final l10n = AppLocalizations.of(context)!;
-      final cats = collectGridPreviewCategories(
-        context,
+      final cats = filterOverviewGridCategories(
         widget.levelFile,
-        l10n,
+        collectGridPreviewCategories(context, widget.levelFile, l10n),
       );
       _cachedGridCategories = cats;
+      _plantTypeIndex =
+          hasOverviewPlantPlacements(widget.levelFile, frozen: false) ? 0 : 1;
 
       if (cats.isNotEmpty) {
         if (cats.any((c) => c.kind == GridPreviewModuleKind.plants)) {
@@ -384,12 +386,6 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
         kind == GridPreviewModuleKind.protectItems ||
         kind == GridPreviewModuleKind.flowers ||
         kind == GridPreviewModuleKind.seeingStars;
-  }
-
-  int _parseCoord(dynamic val) {
-    if (val == null) return 0;
-    if (val is num) return val.toInt();
-    return double.tryParse(val.toString())?.toInt() ?? 0;
   }
 
   @override
@@ -1042,40 +1038,17 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    OverviewEqualHeightWrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _buildInfoChip(
-                          icon: Icons.grass,
-                          label:
-                              '${l10n.overviewLawn}: $worldName$customSuffix',
-                          color: overviewInfoColor(
-                            context,
-                            OverviewInfoTone.position,
-                          ),
-                          theme: theme,
-                        ),
-                        _buildInfoChip(
-                          icon: Icons.library_music,
-                          label: '${l10n.musicSuffix}: $musicSuffixDisplay',
-                          color: overviewInfoColor(
-                            context,
-                            OverviewInfoTone.quantity,
-                          ),
-                          theme: theme,
-                        ),
-                        _buildInfoChip(
-                          icon: Icons.music_note,
-                          label: '${l10n.musicType}: $musicTypeDisplay',
-                          color: overviewInfoColor(
-                            context,
-                            OverviewInfoTone.quantity,
-                          ),
-                          theme: theme,
-                        ),
-                      ],
+                    const SizedBox(height: 6),
+                    _buildSummaryTextInfo(
+                      text: '${l10n.overviewLawn}: $worldName$customSuffix',
+                    ),
+                    const SizedBox(height: 4),
+                    _buildSummaryTextInfo(
+                      text: '${l10n.musicSuffix}: $musicSuffixDisplay',
+                    ),
+                    const SizedBox(height: 4),
+                    _buildSummaryTextInfo(
+                      text: '${l10n.musicType}: $musicTypeDisplay',
                     ),
                     FutureBuilder<NarrativeCatalog>(
                       future: _narrativeCatalogFuture,
@@ -1088,56 +1061,40 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                             ? catalog.strings.noDialogue
                             : catalog.findByValue(value)?.title ??
                                   value.toString();
-                        final introColor = overviewInfoColor(
-                          context,
-                          OverviewInfoTone.delay,
-                        );
-                        final outroColor = overviewInfoColor(
-                          context,
-                          OverviewInfoTone.duration,
-                        );
                         return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 4),
                             _buildSummaryTextInfo(
                               text:
                                   '${catalog.strings.firstIntro}: ${title(def.firstIntroNarrative)}',
                               textKey: const ValueKey(
                                 'overview-first-intro-narrative',
                               ),
-                              icon: Icons.chat_bubble_outline,
-                              color: introColor,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 4),
                             _buildSummaryTextInfo(
                               text:
                                   '${catalog.strings.firstOutro}: ${title(def.firstOutroNarrative)}',
                               textKey: const ValueKey(
                                 'overview-first-outro-narrative',
                               ),
-                              icon: Icons.emoji_events_outlined,
-                              color: outroColor,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 4),
                             _buildSummaryTextInfo(
                               text:
                                   '${catalog.strings.replayIntro}: ${title(def.replayIntroNarrative)}',
                               textKey: const ValueKey(
                                 'overview-replay-intro-narrative',
                               ),
-                              icon: Icons.replay,
-                              color: introColor,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 4),
                             _buildSummaryTextInfo(
                               text:
                                   '${catalog.strings.replayOutro}: ${title(def.replayOutroNarrative)}',
                               textKey: const ValueKey(
                                 'overview-replay-outro-narrative',
                               ),
-                              icon: Icons.emoji_events_outlined,
-                              color: outroColor,
                             ),
                           ],
                         );
@@ -1354,40 +1311,28 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
             ],
             if (mowerName != null) ...[
               const SizedBox(height: 16),
-              Builder(
-                builder: (context) {
-                  final color = overviewInfoColor(
-                    context,
-                    OverviewInfoTone.position,
-                  );
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.start,
+                children: [
+                  Icon(Icons.grass, size: 16, color: theme.colorScheme.primary),
+                  Text(
+                    '${l10n.lawnMowerTypeLabel}: ',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: theme.colorScheme.onSurface.withValues(alpha: .6),
                     ),
-                    decoration: overviewInfoDecoration(color),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Icon(Icons.grass, size: 16, color: color),
-                        Text(
-                          '${l10n.lawnMowerTypeLabel}: ',
-                          style: TextStyle(fontSize: 13, color: color),
-                        ),
-                        Text(
-                          mowerName!,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: color,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                  ),
+                  Text(
+                    mowerName,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
             ],
           ],
@@ -1786,30 +1731,12 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     );
   }
 
-  Widget _buildSummaryTextInfo({
-    required String text,
-    required IconData icon,
-    required Color color,
-    Key? textKey,
-  }) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: overviewInfoDecoration(color),
-    child: Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Icon(icon, size: 16, color: color),
-        Text(
-          text,
-          key: textKey,
-          style: TextStyle(
-            color: color,
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
+  Widget _buildSummaryTextInfo({required String text, Key? textKey}) => Text(
+    text,
+    key: textKey,
+    style: TextStyle(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .8),
+      fontSize: 14,
     ),
   );
 
@@ -1976,6 +1903,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     ThemeData theme,
     AppLocalizations l10n,
   ) {
+    if (_cachedGridCategories.isEmpty) return const SizedBox.shrink();
     final (rows, cols) = getGridDimensions(widget.levelFile);
     final isNarrow = MediaQuery.sizeOf(context).width < 600;
 
@@ -2098,8 +2026,6 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               _buildDedicatedZombossGrid(rows, cols, l10n, theme)
             else if (activeTabIndex == 4)
               _buildDedicatedBossGrid(rows, cols, l10n, theme)
-            else if (allGridCategories.isEmpty)
-              _buildLawnGrid([], '', activeTabIndex, isEmptyGrid: true)
             else if (activeTabIndex == 1 ||
                 activeTabIndex == 2 ||
                 activeTabIndex == 5)
@@ -2154,14 +2080,16 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               )
             else ...[
               if (activeTabIndex == 0 &&
-                  widget.levelFile.objects.any(
-                    (o) =>
-                        o.objClass == 'FrozenPlantPlacement' ||
-                        o.objClass == 'InitialPlantProperties',
-                  ))
+                  hasOverviewPlantPlacements(widget.levelFile, frozen: false) &&
+                  hasOverviewPlantPlacements(widget.levelFile, frozen: true))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _buildPlantTypeTabSwitcher(l10n),
+                )
+              else if (activeTabIndex == 0 && _plantTypeIndex == 1)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildSubSectionTitle(l10n.previewFrozenPlants, theme),
                 ),
               _buildLawnGrid(gridCategories, activeGridKey, activeTabIndex),
               _buildCellContentFooter(theme, l10n),
@@ -3182,15 +3110,12 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
   Widget _buildLawnGrid(
     List<GridPreviewCategoryOption> gridCategories,
     String activeGridKey,
-    int activeTabIndex, {
-    bool isEmptyGrid = false,
-  }) {
+    int activeTabIndex,
+  ) {
     final GridPreviewModuleKind activeKind;
     final category = _selectedGridCategory(gridCategories, activeGridKey);
 
-    if (isEmptyGrid) {
-      activeKind = GridPreviewModuleKind.empty;
-    } else if (activeTabIndex == 3) {
+    if (activeTabIndex == 3) {
       activeKind = GridPreviewModuleKind.zombossMech;
     } else if (activeTabIndex == 4) {
       activeKind = GridPreviewModuleKind.zomboss;
@@ -4962,20 +4887,49 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   ...displayThemes.map(
-                    (entry) => Chip(
-                      avatar: RiftThemeIcon(
-                        themeId: entry.id,
-                        size: 22,
-                        borderRadius: 5,
+                    (entry) => Container(
+                      key: ValueKey('overviewRiftTheme-${entry.id}'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      label: Text(
-                        entry.title,
-                        style: const TextStyle(fontSize: 11),
+                      decoration: ShapeDecoration(
+                        color: Colors.blue.withValues(alpha: 0.15),
+                        shape:
+                            (theme.chipTheme.shape ??
+                                    RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ))
+                                .copyWith(
+                                  side:
+                                      theme.chipTheme.side ??
+                                      BorderSide(
+                                        color: theme.colorScheme.outline,
+                                      ),
+                                ),
                       ),
-                      backgroundColor: Colors.blue.withValues(alpha: 0.15),
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          RiftThemeIcon(
+                            themeId: entry.id,
+                            size: 22,
+                            borderRadius: 5,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              entry.title,
+                              softWrap: true,
+                              style:
+                                  (theme.chipTheme.labelStyle ??
+                                          theme.textTheme.labelLarge)
+                                      ?.copyWith(fontSize: 11),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (canExpandThemes)
@@ -5870,14 +5824,14 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     GridPreviewCategoryOption category,
   ) {
     final data = readDropShipData(widget.levelFile);
-    final waveIndex = category.index;
+    final waveIndex = category.index ?? 0;
     return _buildCompositeLawnGrid(
       rows: rows,
       cols: cols,
       style: style,
       cellBuilder: (col, row) {
         if (data != null &&
-            waveIndex != null &&
+            waveIndex >= 0 &&
             waveIndex < data.appearWaves.length) {
           final wave = data.appearWaves[waveIndex];
           if (col >= wave.colRange.min &&
@@ -5902,12 +5856,11 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     if (category == null || category.kind != GridPreviewModuleKind.dropShip)
       return const SizedBox.shrink();
     final data = readDropShipData(widget.levelFile);
-    if (data == null ||
-        category.index == null ||
-        category.index! >= data.appearWaves.length)
+    final waveIndex = category.index ?? 0;
+    if (data == null || waveIndex < 0 || waveIndex >= data.appearWaves.length)
       return const SizedBox.shrink();
 
-    final wave = data.appearWaves[category.index!];
+    final wave = data.appearWaves[waveIndex];
 
     return Padding(
       padding: const EdgeInsets.only(top: 16),
@@ -6582,21 +6535,8 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     return _getPlacementGridData(activeTabIndex);
   }
 
-  Map<String, List<String>> _getCommonGridData() {
-    final result = <String, List<String>>{};
-    for (var obj in widget.levelFile.objects) {
-      if (obj.objClass != 'InitialGridItemProperties') continue;
-      final data = obj.objData;
-      if (data is Map)
-        _addPlacementsToGrid(
-          result,
-          data['InitialGridItemPlacements'] ?? data['GridItems'],
-          'TypeName',
-        );
-    }
-
-    return result;
-  }
+  Map<String, List<String>> _getCommonGridData() =>
+      readOverviewPlacementGrid(widget.levelFile, GridPreviewModuleKind.common);
 
   Map<String, List<String>> _getInitialLawnGridData() {
     final result = _getCommonGridData();
@@ -6613,81 +6553,14 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     return result;
   }
 
-  Map<String, List<String>> _getPlacementGridData(int activeTabIndex) {
-    final result = <String, List<String>>{};
-    for (var obj in widget.levelFile.objects) {
-      final data = obj.objData;
-      if (data is! Map) continue;
-      if (activeTabIndex == 0) {
-        if (_plantTypeIndex == 0) {
-          if (obj.objClass == 'InitialPlantEntryProperties')
-            _addPlacementsToGrid(
-              result,
-              data['Plants'] ??
-                  data['Placements'] ??
-                  data['InitialPlantPlacements'] ??
-                  data['InitialPlantList'],
-              'TypeName',
-            );
-        } else {
-          if (obj.objClass == 'FrozenPlantPlacement') {
-            _addPlacementsToGrid(
-              result,
-              data['InitialPlantPlacements'] ?? data['InitialPlantList'],
-              'PlantType',
-            );
-          } else if (obj.objClass == 'InitialPlantProperties') {
-            _addPlacementsToGrid(
-              result,
-              data['Plants'] ??
-                  data['Placements'] ??
-                  data['InitialPlantPlacements'] ??
-                  data['InitialPlantList'],
-              'TypeName',
-            );
-          }
-        }
-      } else if (activeTabIndex == 1 &&
-          obj.objClass == 'InitialZombieProperties') {
-        _addPlacementsToGrid(
-          result,
-          data['InitialZombiePlacements'] ?? data['Zombies'],
-          'TypeName',
-        );
-      }
-    }
-    return result;
-  }
-
-  void _addPlacementsToGrid(
-    Map<String, List<String>> result,
-    dynamic list,
-    String typeKey,
-  ) {
-    if (list is! List) return;
-    for (var e in list) {
-      if (e is! Map) continue;
-      final dynamic rawX = e['GridX'] ?? e['gridX'] ?? e['mX'] ?? e['X'];
-      final dynamic rawY = e['GridY'] ?? e['gridY'] ?? e['mY'] ?? e['Y'];
-      dynamic rawType =
-          e[typeKey] ??
-          e['TypeName'] ??
-          e['PlantType'] ??
-          e['ZombieType'] ??
-          e['Type'];
-      if (rawType == null &&
-          e['PlantTypes'] is List &&
-          (e['PlantTypes'] as List).isNotEmpty)
-        rawType = (e['PlantTypes'] as List).first;
-      if (rawX != null && rawY != null && rawType is String) {
-        final x = _parseCoord(rawX);
-        final y = _parseCoord(rawY);
-        final key = '$x,$y';
-        result[key] ??= [];
-        result[key]!.add(_cleanId(rawType));
-      }
-    }
-  }
+  Map<String, List<String>> _getPlacementGridData(int activeTabIndex) =>
+      readOverviewPlacementGrid(
+        widget.levelFile,
+        activeTabIndex == 0
+            ? GridPreviewModuleKind.plants
+            : GridPreviewModuleKind.zombies,
+        frozen: activeTabIndex == 0 && _plantTypeIndex == 1,
+      );
 
   Widget _getIconForId(
     String id,
