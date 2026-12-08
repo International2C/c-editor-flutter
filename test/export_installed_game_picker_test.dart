@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:c_editor/l10n/app_localizations.dart';
@@ -115,10 +116,7 @@ void main() {
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ExportScreen(
-          host: createLevelTestHost(),
-          engine: engine,
-        ),
+        home: ExportScreen(host: createLevelTestHost(), engine: engine),
       ),
     );
     for (var i = 0; i < 12; i++) {
@@ -224,6 +222,80 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('installed games show their icons with a safe Android fallback', (
+    tester,
+  ) async {
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNQmhn6HwAEAQIQFBfgAAAAAABJRU5ErkJggg==',
+    );
+    InstalledGameApk game(String suffix, Uint8List? icon) => InstalledGameApk(
+      label: suffix,
+      packageName: '${_officialGame.packageName}.$suffix',
+      versionName: _officialGame.versionName,
+      versionCode: _officialGame.versionCode,
+      isSplit: false,
+      iconPng: icon,
+    );
+    final valid = game('valid', png);
+    final missing = game('missing', null);
+    final invalid = game(
+      'invalid',
+      Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]),
+    );
+    final engine = _InstalledGameEngine()..games = [valid, missing, invalid];
+    await pumpScreen(tester, engine);
+    await openInstalledGames(tester);
+    Finder row(InstalledGameApk game) =>
+        find.byKey(ValueKey('exportInstalledGame:${game.packageName}'));
+    Future<void> decodeIcon(InstalledGameApk game) async {
+      final finder = find.descendant(
+        of: row(game),
+        matching: find.byType(Image),
+      );
+      if (finder.evaluate().isEmpty) return;
+      final image = tester.widget<Image>(finder);
+      await tester.runAsync(() async {
+        final stream = image.image.resolve(ImageConfiguration.empty);
+        final done = Completer<void>();
+        final listener = ImageStreamListener(
+          (_, _) {
+            if (!done.isCompleted) done.complete();
+          },
+          onError: (Object _, StackTrace? _) {
+            if (!done.isCompleted) done.complete();
+          },
+        );
+        stream.addListener(listener);
+        try {
+          await done.future.timeout(const Duration(seconds: 5));
+        } finally {
+          stream.removeListener(listener);
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await decodeIcon(valid);
+    await decodeIcon(invalid);
+    expect(
+      find.descendant(of: row(valid), matching: find.byType(Image)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row(valid), matching: find.byIcon(Icons.android)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: row(missing), matching: find.byIcon(Icons.android)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row(invalid), matching: find.byIcon(Icons.android)),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'failed and empty lists can be refreshed and cancelled without selecting',
@@ -332,7 +404,15 @@ void main() {
         'installedAppUnreadable' => l10n.exportApkInstalledGameUnreadable,
         _ => l10n.exportApkInstalledGameSplit,
       };
-      expect(AppMessage.controller.message, expected);
+      expect(
+        find.byKey(const ValueKey('exportApkErrorDialog')),
+        findsOneWidget,
+      );
+      expect(find.text(expected), findsOneWidget);
+      expect(
+        find.byType(CircularProgressIndicator, skipOffstage: false),
+        findsNothing,
+      );
       expect(engine.levelDirectories, isEmpty);
       expect(find.byKey(const ValueKey('exportPickApkButton')), findsOneWidget);
       expect(
@@ -344,8 +424,11 @@ void main() {
         isNotNull,
       );
       expect(tester.takeException(), isNull);
-      await tester.pump(AppMessage.durationForMessage(expected));
-      expect(AppMessage.controller.message, isNull);
+      await tester.tap(
+        find.text(lookupAppLocalizations(const Locale('en')).close),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('exportApkErrorDialog')), findsNothing);
     });
   }
 

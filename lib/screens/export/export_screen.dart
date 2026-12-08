@@ -365,6 +365,10 @@ class _ExportScreenState extends State<ExportScreen> {
     } catch (error) {
       debugPrint('Installed APK selection failed: $error');
       if (mounted) {
+        setState(() {
+          _isScanning = false;
+          _isPickingInstalledArchive = false;
+        });
         await _showOperationError(
           l10n,
           error,
@@ -2439,7 +2443,22 @@ class _InstalledGameApkPickerState extends State<_InstalledGameApkPicker> {
         return ListTile(
           key: ValueKey('exportInstalledGame:${game.packageName}'),
           enabled: !game.isSplit,
-          leading: const Icon(Icons.android),
+          leading: SizedBox(
+            width: 40,
+            height: 40,
+            child: game.iconPng == null
+                ? const Icon(Icons.android)
+                : Image.memory(
+                    game.iconPng!,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.contain,
+                    cacheWidth: 128,
+                    cacheHeight: 128,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const Icon(Icons.android),
+                  ),
+          ),
           title: Text(game.label),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

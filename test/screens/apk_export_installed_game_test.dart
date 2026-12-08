@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:c_editor/screens/export/export_engine_base.dart';
@@ -18,6 +19,7 @@ Map<String, Object> _app({
   int versionCode = 390,
   bool isSplit = false,
   String? sourcePath,
+  Uint8List? iconPng,
 }) => {
   'label': label,
   'packageName': packageName,
@@ -25,6 +27,7 @@ Map<String, Object> _app({
   'versionCode': versionCode,
   'isSplit': isSplit,
   'sourcePath': ?sourcePath,
+  'iconPng': ?iconPng,
 };
 
 Matcher _error(String code) =>
@@ -100,6 +103,41 @@ void main() {
     }
     expect(calls, isEmpty);
   });
+
+  test(
+    'channel preserves icon bytes and ignores invalid optional icons',
+    () async {
+      final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNQmhn6HwAEAQIQFBfgAAAAAABJRU5ErkJggg==',
+      );
+      response = (_) => [
+        _app(packageName: '$_package.valid', iconPng: png),
+        _app(packageName: '$_package.missing'),
+        _app(
+          packageName: '$_package.invalid',
+          iconPng: Uint8List.fromList([1, 2, 3]),
+        ),
+        _app(
+          packageName: '$_package.oversized',
+          iconPng: Uint8List(256 * 1024 + 1),
+        ),
+        _app(packageName: '$_package.wrongtype')
+          ..['iconPng'] = 'not image bytes',
+      ];
+      final apps = await engine.listInstalledGameApks();
+      expect(apps, hasLength(5));
+      expect(
+        apps.singleWhere((app) => app.packageName.endsWith('.valid')).iconPng,
+        orderedEquals(png),
+      );
+      for (final app in apps.where(
+        (app) => !app.packageName.endsWith('.valid'),
+      )) {
+        expect(app.iconPng, isNull);
+      }
+      expect(calls.single.method, 'listInstalledGameApks');
+    },
+  );
 
   test(
     'selection passes only package name and opens the original read-only',

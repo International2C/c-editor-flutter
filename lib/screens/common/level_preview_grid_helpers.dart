@@ -1378,6 +1378,7 @@ String? findLawnMowerAlias(LevelDefinitionData def) {
     'RomanMowers2',
     'RomanMowers',
     'HalloweenMowers',
+    'ChristmasMowers',
     'MoonMowers',
     'FairyTaleMowers',
     'ZCorpMowers',

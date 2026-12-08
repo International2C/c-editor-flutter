@@ -122,5 +122,19 @@ InstalledGameApk _parseApp(Object? value) {
     versionName: versionName,
     versionCode: versionCode,
     isSplit: isSplit,
+    iconPng: _parseIcon(value['iconPng']),
   );
+}
+
+/// Icons are optional metadata. An unavailable or malformed icon must not
+/// prevent selecting an otherwise readable installed game.
+Uint8List? _parseIcon(Object? value) {
+  if (value is! Uint8List || value.length < 8 || value.length > 256 * 1024) {
+    return null;
+  }
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  for (var i = 0; i < signature.length; i++) {
+    if (value[i] != signature[i]) return null;
+  }
+  return value;
 }

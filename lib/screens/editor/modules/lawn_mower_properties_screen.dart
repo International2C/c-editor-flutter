@@ -58,6 +58,7 @@ class _LawnMowerPropertiesScreenState extends State<LawnMowerPropertiesScreen> {
     'RomanMowers',
     'RomanMowers2',
     'HalloweenMowers',
+    'ChristmasMowers',
   ];
 
   static final _targetAliases = _mowerAliases.toSet();

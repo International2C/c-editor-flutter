@@ -4,13 +4,18 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
+import kotlin.math.roundToInt
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -88,17 +93,73 @@ class MainActivity : FlutterActivity() {
     private fun packageMetadata(
         info: PackageInfo,
         app: ApplicationInfo,
-    ): Map<String, Any> = mapOf(
-        "label" to app.loadLabel(packageManager).toString().ifBlank { info.packageName },
-        "packageName" to info.packageName,
-        "versionName" to (info.versionName ?: ""),
-        "versionCode" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            info.longVersionCode
-        } else {
-            info.versionCode.toLong()
-        },
-        "isSplit" to isSplit(app),
-    )
+        includeIcon: Boolean = false,
+    ): Map<String, Any> {
+        val metadata = mutableMapOf<String, Any>(
+            "label" to app.loadLabel(packageManager).toString().ifBlank { info.packageName },
+            "packageName" to info.packageName,
+            "versionName" to (info.versionName ?: ""),
+            "versionCode" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.longVersionCode
+            } else {
+                info.versionCode.toLong()
+            },
+            "isSplit" to isSplit(app),
+        )
+        if (includeIcon) {
+            applicationIconPng(app)?.let { metadata["iconPng"] = it }
+        }
+        return metadata
+    }
+
+    // PackageManager supplies the app's public icon resources. Drawing the
+    // Drawable handles bitmap, vector and adaptive icons without assuming a
+    // BitmapDrawable or reading the game's private files. Keep IPC bytes small.
+    private fun applicationIconPng(app: ApplicationInfo): ByteArray? = try {
+        val drawable = app.loadIcon(packageManager)
+        val size = 128
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        try {
+            val previousBounds = Rect(drawable.bounds)
+            try {
+                val intrinsicWidth = drawable.intrinsicWidth
+                val intrinsicHeight = drawable.intrinsicHeight
+                val scale = if (intrinsicWidth > 0 && intrinsicHeight > 0) {
+                    size.toDouble() / maxOf(intrinsicWidth, intrinsicHeight)
+                } else {
+                    1.0
+                }
+                val width = if (intrinsicWidth > 0 && intrinsicHeight > 0) {
+                    (intrinsicWidth * scale).roundToInt().coerceIn(1, size)
+                } else {
+                    size
+                }
+                val height = if (intrinsicWidth > 0 && intrinsicHeight > 0) {
+                    (intrinsicHeight * scale).roundToInt().coerceIn(1, size)
+                } else {
+                    size
+                }
+                val left = (size - width) / 2
+                val top = (size - height) / 2
+                drawable.setBounds(left, top, left + width, top + height)
+                drawable.draw(Canvas(bitmap))
+            } finally {
+                drawable.bounds = previousBounds
+            }
+            ByteArrayOutputStream().use { output ->
+                if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                    output.toByteArray().takeIf { it.isNotEmpty() && it.size <= 256 * 1024 }
+                } else {
+                    null
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    } catch (_: Exception) {
+        // One inaccessible/broken icon must not hide an otherwise usable game.
+        null
+    }
 
     @Suppress("DEPRECATION")
     private fun listInstalledGameApks(): List<Map<String, Any>> {
@@ -110,7 +171,7 @@ class MainActivity : FlutterActivity() {
         return packages.mapNotNull { packageName ->
             try {
                 val info = packageInfo(packageName)
-                info.applicationInfo?.let { packageMetadata(info, it) }
+                info.applicationInfo?.let { packageMetadata(info, it, includeIcon = true) }
             } catch (_: PackageManager.NameNotFoundException) {
                 // The application may have been uninstalled during discovery.
                 null
