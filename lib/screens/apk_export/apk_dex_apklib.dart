@@ -4,6 +4,371 @@ import 'package:crypto/crypto.dart' as crypto;
 
 import '../export/export_engine_base.dart';
 
+/// A class definition, rather than a type reference, found in one DEX entry.
+/// The caller must establish a unique, complete superclass chain across all DEX
+/// entries before replacing the APK's Application with a TwApplication subclass.
+class ApkApplicationClassInspection {
+  const ApkApplicationClassInspection({
+    required this.className,
+    required this.superClassName,
+    required this.isTransparent,
+    required this.usesMultiDex,
+    this.rejectionReason,
+  });
+
+  final String className;
+  final String? superClassName;
+  final bool isTransparent;
+  final bool usesMultiDex;
+  final String? rejectionReason;
+}
+
+/// Recognizes complete Application forwarding wrappers for the export flow's
+/// API 24+ native-multidex runtime. The only extra operation allowed is AndroidX
+/// MultiDex.install(this/base), which is redundant on that runtime. The hook
+/// itself installs MultiDex with base; do not use this check for older runtimes.
+/// Names use Java's dotted binary format. A missing definition returns null;
+/// malformed DEX data throws [ApkExportException], just as the loader inspector.
+/// This checks the class's own behavior, not references to it in other classes.
+ApkApplicationClassInspection? inspectApkApplicationWrapper(
+  Uint8List source, {
+  required String applicationName,
+}) {
+  try {
+    final dex = _Dex(source);
+    dex.targets();
+    final descriptor = 'L${applicationName.replaceAll('.', '/')};';
+    int? definition;
+    for (var i = 0; i < dex.u32(96); i++) {
+      final at = dex.u32(100) + i * 32;
+      if (dex._type(dex.u32(at)) == descriptor) definition = at;
+    }
+    if (definition == null) return null;
+    return _inspectApplicationClass(
+      dex,
+      definition,
+      applicationName,
+      descriptor,
+    );
+  } on FormatException catch (error) {
+    throw ApkExportException('invalidApk', 'Invalid DEX: ${error.message}');
+  }
+}
+
+ApkApplicationClassInspection _inspectApplicationClass(
+  _Dex dex,
+  int definition,
+  String className,
+  String descriptor,
+) {
+  final superclass = dex.u32(definition + 8);
+  final superDescriptor = superclass == 0xffffffff
+      ? null
+      : dex._type(superclass);
+  final superClassName =
+      superDescriptor != null &&
+          superDescriptor.startsWith('L') &&
+          superDescriptor.endsWith(';')
+      ? superDescriptor
+            .substring(1, superDescriptor.length - 1)
+            .replaceAll('/', '.')
+      : null;
+  var usesMultiDex = false;
+  ApkApplicationClassInspection result([String? reason]) =>
+      ApkApplicationClassInspection(
+        className: className,
+        superClassName: superClassName,
+        isTransparent: reason == null,
+        usesMultiDex: usesMultiDex,
+        rejectionReason: reason,
+      );
+
+  // Only public classes (optionally final). Reject abstract, interface,
+  // synthetic, annotation, enum and unrecognized access flags.
+  if (!{0x1, 0x11}.contains(dex.u32(definition + 4))) {
+    return result('Application wrapper must be a concrete public class');
+  }
+  if (superClassName == null || superDescriptor == descriptor) {
+    return result('Application wrapper has no usable direct superclass');
+  }
+  final interfaces = dex.u32(definition + 12);
+  if (interfaces != 0) {
+    dex._data(interfaces, 4);
+    final count = dex.u32(interfaces);
+    if (interfaces % 4 != 0 ||
+        count > (dex.bytes.length - interfaces - 4) ~/ 2) {
+      throw const FormatException('DEX class interface list bounds');
+    }
+    for (var i = 0; i < count; i++) {
+      dex._type(dex.u16(interfaces + 4 + i * 2));
+    }
+    if (count != 0) return result('Application wrapper declares interfaces');
+  }
+  if (dex.u32(definition + 28) != 0) {
+    return result('Application wrapper declares static values');
+  }
+  var at = dex.u32(definition + 24);
+  if (at == 0) return result('Application wrapper has no public constructor');
+  final counts = <int>[];
+  for (var i = 0; i < 4; i++) {
+    final entry = dex._uleb(at);
+    counts.add(entry.$1);
+    at = entry.$2;
+  }
+  if (counts[0] != 0 || counts[1] != 0) {
+    return result('Application wrapper declares fields');
+  }
+  final names = <String>{};
+  var constructorCount = 0;
+  for (final method in dex.methods) {
+    final fullName = dex.methodDescriptor(method.index);
+    if (!fullName.startsWith('$descriptor->')) continue;
+    final signature = fullName.substring(descriptor.length + 2);
+    if (!names.add(signature)) {
+      return result('Application wrapper has duplicate method signatures');
+    }
+    final constructor = signature == '<init>()V';
+    final attach = signature == 'attachBaseContext(Landroid/content/Context;)V';
+    final arguments = _applicationLifecycleArguments[signature];
+    if ((!constructor && !attach && arguments == null) ||
+        method.direct != constructor ||
+        (constructor
+            ? method.flags != 0x10001
+            : attach
+            ? !{0x1, 0x4}.contains(method.flags)
+            : method.flags != 0x1)) {
+      return result('Application wrapper declares an unsupported method');
+    }
+    if (constructor) constructorCount++;
+    final incoming = constructor
+        ? 1
+        : attach
+        ? 2
+        : arguments!;
+    final code = method.codeOffset;
+    if (code == 0 ||
+        dex.u16(code) != incoming ||
+        dex.u16(code + 2) != incoming ||
+        dex.u16(code + 4) != incoming ||
+        dex.u16(code + 6) != 0) {
+      return result('Application wrapper method has unsupported code metadata');
+    }
+    final instructions = _instructions(dex, method);
+    if (instructions == null ||
+        (instructions.length != 2 && !(attach && instructions.length == 3)) ||
+        instructions.last.words.length != 1 ||
+        instructions.last.words.single != 0x000e ||
+        !_applicationInvoke(
+          dex,
+          instructions.first,
+          constructor ? 0x70 : 0x6f,
+          '$superDescriptor->$signature',
+          List.generate(incoming, (i) => i),
+        )) {
+      return result(
+        'Application wrapper does more than forward to its superclass',
+      );
+    }
+    if (instructions.length == 3) {
+      final install = instructions[1];
+      const installer =
+          'Landroidx/multidex/MultiDex;->install(Landroid/content/Context;)V';
+      if (!_applicationInvoke(dex, install, 0x71, installer, const [0]) &&
+          !_applicationInvoke(dex, install, 0x71, installer, const [1])) {
+        return result('Application wrapper has an unsupported MultiDex call');
+      }
+      usesMultiDex = true;
+    }
+  }
+  if (constructorCount != 1) {
+    return result(
+      'Application wrapper must have one public no-argument constructor',
+    );
+  }
+  return result();
+}
+
+// Number of incoming register words, including the unchanged receiver. Only
+// Android Application's void lifecycle callbacks can be elided this way.
+const _applicationLifecycleArguments = <String, int>{
+  'onCreate()V': 1,
+  'onTerminate()V': 1,
+  'onConfigurationChanged(Landroid/content/res/Configuration;)V': 2,
+  'onLowMemory()V': 1,
+  'onTrimMemory(I)V': 2,
+};
+
+bool _applicationInvoke(
+  _Dex dex,
+  _Instruction instruction,
+  int opcode,
+  String descriptor,
+  List<int> arguments,
+) {
+  final words = instruction.words;
+  if (instruction.payload ||
+      words.length != 3 ||
+      dex.methodDescriptor(words[1]) != descriptor) {
+    return false;
+  }
+  if (instruction.op == opcode) {
+    var packed = 0;
+    for (var i = 0; i < arguments.length; i++) {
+      packed |= arguments[i] << (i * 4);
+    }
+    // Compare unused register nibbles too; they must be zero.
+    return words[0] == (opcode | (arguments.length << 12)) &&
+        words[2] == packed;
+  }
+  if (instruction.op != opcode + 6 ||
+      words[0] != ((opcode + 6) | (arguments.length << 8)) ||
+      words[2] != arguments.first) {
+    return false;
+  }
+  return List.generate(
+    arguments.length,
+    (i) => arguments[i] == arguments.first + i,
+  ).every((matches) => matches);
+}
+
+/// Rejects explicit dependencies on replaced wrappers outside their validated
+/// inheritance chain. Call on every APK DEX after validating that chain. Merely
+/// having a type_id is not a dependency; external hierarchy, signatures and
+/// instruction references are. Reflection and JNI are outside this inspection.
+/// Unrecognized instructions or dynamic call sites fail closed.
+bool hasApkApplicationWrapperDependencies(
+  Uint8List source, {
+  required Set<String> applicationNames,
+}) {
+  try {
+    final dex = _Dex(source);
+    dex.targets();
+    final wrappers = {
+      for (final name in applicationNames) 'L${name.replaceAll('.', '/')};',
+    };
+    if (wrappers.isEmpty) return false;
+    bool references(String descriptor) =>
+        wrappers.any((wrapper) => descriptor.contains(wrapper));
+    for (var i = 0; i < dex.u32(96); i++) {
+      final at = dex.u32(100) + i * 32;
+      if (wrappers.contains(dex._type(dex.u32(at)))) continue;
+      final superclass = dex.u32(at + 8);
+      if (superclass != 0xffffffff && references(dex._type(superclass))) {
+        return true;
+      }
+      final interfaces = dex.u32(at + 12);
+      if (interfaces != 0) {
+        dex._data(interfaces, 4);
+        final count = dex.u32(interfaces);
+        if (interfaces % 4 != 0 ||
+            count > (dex.bytes.length - interfaces - 4) ~/ 2) {
+          throw const FormatException('DEX class interface list bounds');
+        }
+        for (var j = 0; j < count; j++) {
+          if (references(dex._type(dex.u16(interfaces + 4 + j * 2)))) {
+            return true;
+          }
+        }
+      }
+    }
+    // Include references and declarations, but exclude the wrappers' own method
+    // ids: their constructors and lifecycle definitions necessarily name them.
+    for (var i = 0; i < dex.methodCount; i++) {
+      final at = dex.u32(92) + i * 8;
+      if (!wrappers.contains(dex._type(dex.u16(at))) &&
+          references(dex.methodDescriptor(i))) {
+        return true;
+      }
+    }
+    for (var i = 0; i < dex.u32(80); i++) {
+      if (references(dex.fieldDescriptor(i))) return true;
+    }
+    // A handle can escape through a call site or encoded value, without a normal
+    // invoke instruction. Resolve the entire handle table rather than just ids.
+    final map = dex.u32(52), mapCount = dex.u32(map);
+    for (var i = 0; i < mapCount; i++) {
+      final entry = map + 4 + i * 12;
+      if (dex.u16(entry) != 0x0008) continue;
+      final count = dex.u32(entry + 4), offset = dex.u32(entry + 8);
+      dex._data(offset, count * 8);
+      if (offset % 4 != 0) {
+        throw const FormatException('DEX method handle alignment');
+      }
+      for (var j = 0; j < count; j++) {
+        final at = offset + j * 8, kind = dex.u16(at);
+        if (kind > 8 || dex.u16(at + 2) != 0 || dex.u16(at + 6) != 0) {
+          throw const FormatException('Invalid DEX method handle');
+        }
+        final index = dex.u16(at + 4);
+        if (references(
+          kind >= 4 ? dex.methodDescriptor(index) : dex.fieldDescriptor(index),
+        )) {
+          return true;
+        }
+      }
+    }
+    for (final method in dex.methods) {
+      final at = dex.u32(92) + method.index * 8;
+      if (wrappers.contains(dex._type(dex.u16(at))) || method.codeOffset == 0) {
+        continue;
+      }
+      final instructions = _instructions(dex, method);
+      if (instructions == null) return true;
+      for (final instruction in instructions) {
+        if (instruction.payload) continue;
+        final op = instruction.op, words = instruction.words;
+        if ({0x1c, 0x1f, 0x20, 0x22, 0x23, 0x24, 0x25}.contains(op) &&
+            references(dex._type(words[1]))) {
+          return true;
+        }
+        if (op >= 0x52 &&
+            op <= 0x6d &&
+            references(dex.fieldDescriptor(words[1]))) {
+          return true;
+        }
+        if (_isInvoke(op) && references(dex.methodDescriptor(words[1]))) {
+          return true;
+        }
+        if ((op == 0xfa || op == 0xfb || op == 0xff) &&
+            _applicationPrototypeReferences(
+              dex,
+              op == 0xff ? words[1] : words[3],
+              references,
+            )) {
+          return true;
+        }
+        if (op == 0xfc || op == 0xfd) return true;
+      }
+    }
+    return false;
+  } on FormatException catch (error) {
+    throw ApkExportException('invalidApk', 'Invalid DEX: ${error.message}');
+  }
+}
+
+bool _applicationPrototypeReferences(
+  _Dex dex,
+  int index,
+  bool Function(String) references,
+) {
+  if (index >= dex.protoCount) {
+    throw const FormatException('Invalid prototype index');
+  }
+  final at = dex.u32(76) + index * 12;
+  if (references(dex._type(dex.u32(at + 4)))) return true;
+  final parameters = dex.u32(at + 8);
+  if (parameters == 0) return false;
+  dex._data(parameters, 4);
+  final count = dex.u32(parameters);
+  if (parameters % 4 != 0 || count > (dex.bytes.length - parameters - 4) ~/ 2) {
+    throw const FormatException('DEX parameter list bounds');
+  }
+  for (var i = 0; i < count; i++) {
+    if (references(dex._type(dex.u16(parameters + 4 + i * 2)))) return true;
+  }
+  return false;
+}
+
 /// Result for one DEX entry. References to a method in another DEX do not count
 /// as definitions. An APK must contain exactly one [hasTarget] entry.
 class ApkLibraryLoaderDexInspection {

@@ -2,6 +2,8 @@
 // Add --loader-only to check every DEX without loading the native libraries.
 // Add --check-build to run production code compatibility checks and stop before
 // resource rebuilding or output writes. The ephemeral identity stays in memory.
+// --check-resources also rebuilds a level slot in memory and stops before APK
+// writing; its owned marker payload tests the container, not a playable level.
 // No game fixture is embedded, and no ELF, DEX or APK output is written.
 import 'dart:convert';
 import 'dart:io';
@@ -43,7 +45,10 @@ class _NoApkOutput implements ApkFile {
       throw StateError('Unexpected output write');
 }
 
-Future<void> _checkBuildCompatibility(ApkReader source) async {
+Future<void> _checkBuildCompatibility(
+  ApkReader source, {
+  bool rebuildResources = false,
+}) async {
   const root = 'lib/bundled_plugins/level_test_cplugin/assets/payload';
   final payload = ApkHookPayload(
     dex: await File('$root/hook.dex').readAsBytes(),
@@ -58,12 +63,17 @@ Future<void> _checkBuildCompatibility(ApkReader source) async {
     await buildLevelTestApk(
       source,
       _NoApkOutput(),
-      // Resource parsing has not started at the intentional stopping point.
-      levels: {'egypt1.rton': Uint8List(0)},
+      levels: {
+        'egypt1.rton': rebuildResources
+            ? Uint8List.fromList(ascii.encode('C-Editor resource-write probe'))
+            : Uint8List(0),
+      },
       payload: payload,
       identity: ApkSigningIdentity.generate(),
       onProgress: (progress, phase) {
-        if (phase == 'unpackingRsb') throw const _CompatibilityVerified();
+        if (phase == (rebuildResources ? 'writingApk' : 'unpackingRsb')) {
+          throw const _CompatibilityVerified();
+        }
       },
     );
   } on _CompatibilityVerified {
@@ -74,9 +84,15 @@ Future<void> _checkBuildCompatibility(ApkReader source) async {
 
 Future<void> main(List<String> args) async {
   final loaderOnly = args.contains('--loader-only');
-  final checkBuild = args.contains('--check-build');
+  final checkResources = args.contains('--check-resources');
+  final checkBuild = args.contains('--check-build') || checkResources;
   final paths = args
-      .where((arg) => arg != '--loader-only' && arg != '--check-build')
+      .where(
+        (arg) =>
+            arg != '--loader-only' &&
+            arg != '--check-build' &&
+            arg != '--check-resources',
+      )
       .toList();
   if (paths.isEmpty) throw ArgumentError('Supply original APK paths');
   final results = <Map<String, Object?>>[];
@@ -217,10 +233,14 @@ Future<void> main(List<String> args) async {
       }
       _check(targetCount == 1, 'Exactly one loader across all DEX files');
       if (checkBuild) {
-        await _checkBuildCompatibility(source);
+        await _checkBuildCompatibility(
+          source,
+          rebuildResources: checkResources,
+        );
         results.add({
           'apk': File(path).uri.pathSegments.last,
           'productionCodeCompatibility': true,
+          if (checkResources) 'productionResourceCompatibility': true,
           'outputWrites': 0,
         });
       }

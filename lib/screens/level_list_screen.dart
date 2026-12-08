@@ -701,8 +701,6 @@ class _LevelListScreenState extends State<LevelListScreen> {
             SelectableText(item.name),
             const SizedBox(height: 12),
             Text(l10n.workspaceApkInfoBody),
-            const SizedBox(height: 12),
-            SelectableText(item.path),
           ],
         ),
         actions: [

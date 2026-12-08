@@ -117,17 +117,13 @@ Future<ApkBuildReport> buildLevelTestApk(
   final manifest = ApkManifest.parse(manifestBytes);
   if (!manifest.packageName.startsWith('com.popcap.pvz2cthd') ||
       manifest.minSdk < 24 ||
-      manifest.extractNativeLibs == false ||
-      ![
-        originalTestApplication,
-        hookedTestApplication,
-      ].contains(manifest.applicationName)) {
+      manifest.extractNativeLibs == false) {
     throw const ApkExportException('unsupportedApk');
   }
   // Confirm that the supplied original certificate is present in the original
   // signing material before installing a certificate-specific query adapter.
   // This is a compatibility check, not a claim of authenticating the source.
-  if (manifest.applicationName == originalTestApplication &&
+  if (manifest.applicationName != hookedTestApplication &&
       !await _containsOriginalCertificate(
         archive,
         source,
@@ -135,6 +131,11 @@ Future<ApkBuildReport> buildLevelTestApk(
       )) {
     throw const ApkExportException('unsupportedApk');
   }
+  final originalApplication = await _verifyApplicationEntry(
+    archive,
+    manifest.applicationName,
+    isCancelled,
+  );
   final dexName = await _hookDexName(archive, isCancelled);
   final supportedAbis = <String, Uint8List>{
     if (archive.contains('lib/armeabi-v7a/libSrc.so'))
@@ -153,7 +154,9 @@ Future<ApkBuildReport> buildLevelTestApk(
     progress(0.06 + value * 0.4, phase);
   });
   final replacements = <String, Uint8List>{
-    'AndroidManifest.xml': manifest.withTestingApplication(),
+    'AndroidManifest.xml': manifest.withTestingApplication(
+      expectedApplication: originalApplication,
+    ),
     'assets/dynamic.rsb.smf': dynamic,
     'assets/dynamic.rsb.tag.smf': Uint8List.fromList(
       ascii.encode(md5.convert(dynamic).toString().toUpperCase()),
@@ -220,6 +223,86 @@ Future<ApkBuildReport> buildLevelTestApk(
     replacedSlots: levels.keys.toList(growable: false),
     bytes: await output.length(),
   );
+}
+
+/// The payload retains TwApplication initialization. Additional API 24+ channel
+/// wrappers may be removed only after their complete lifecycle bodies and
+/// absence of explicit external type dependencies have been checked.
+Future<String> _verifyApplicationEntry(
+  ApkZipArchive archive,
+  String applicationName,
+  ApkCancellationCheck? isCancelled,
+) async {
+  if (applicationName == originalTestApplication ||
+      applicationName == hookedTestApplication) {
+    return applicationName;
+  }
+  final dexEntries = archive.entries
+      .where((entry) => RegExp(r'^classes(\d*)\.dex$').hasMatch(entry.name))
+      .toList(growable: false);
+  final classes = <String, ApkApplicationClassInspection>{};
+  Future<ApkApplicationClassInspection> findClass(String name) async {
+    if (classes.containsKey(name)) return classes[name]!;
+    ApkApplicationClassInspection? found;
+    for (final entry in dexEntries) {
+      checkApkCancellation(isCancelled);
+      final inspected = inspectApkApplicationWrapper(
+        await archive.readEntry(entry.name, maxBytes: 32 * 1024 * 1024),
+        applicationName: name,
+      );
+      if (inspected == null) continue;
+      if (found != null) {
+        throw ApkExportException(
+          'unsupportedApk',
+          'Duplicate Application definition: $name',
+        );
+      }
+      found = inspected;
+    }
+    if (found == null) {
+      throw ApkExportException(
+        'unsupportedApk',
+        'Missing Application definition: $name',
+      );
+    }
+    classes[name] = found;
+    return found;
+  }
+
+  final wrappers = <String>{};
+  var current = applicationName;
+  while (current != originalTestApplication) {
+    if (current.isEmpty || wrappers.length >= 16 || !wrappers.add(current)) {
+      throw const ApkExportException(
+        'unsupportedApk',
+        'Invalid Application inheritance chain',
+      );
+    }
+    final inspected = await findClass(current);
+    if (!inspected.isTransparent || inspected.superClassName == null) {
+      throw ApkExportException(
+        'unsupportedApk',
+        'Unsupported Application initializer: $current '
+            '(${inspected.rejectionReason ?? 'unknown superclass'})',
+      );
+    }
+    current = inspected.superClassName!;
+  }
+  // A superclass reference alone does not establish that the base is present.
+  await findClass(originalTestApplication);
+  for (final entry in dexEntries) {
+    checkApkCancellation(isCancelled);
+    if (hasApkApplicationWrapperDependencies(
+      await archive.readEntry(entry.name, maxBytes: 32 * 1024 * 1024),
+      applicationNames: wrappers,
+    )) {
+      throw const ApkExportException(
+        'unsupportedApk',
+        'Application wrapper has external type dependencies',
+      );
+    }
+  }
+  return applicationName;
 }
 
 Future<Map<String, Uint8List>> _patchSelectedGameCode(

@@ -106,6 +106,7 @@ class ApkManifest {
   String get versionName => _value('manifest', 'versionName')?.toString() ?? '';
   int get versionCode => _value('manifest', 'versionCode') as int? ?? 0;
   int get minSdk => _value('uses-sdk', 'minSdkVersion') as int? ?? 1;
+
   /// Null means the application did not explicitly declare this attribute.
   bool? get extractNativeLibs {
     final value = _value('application', 'extractNativeLibs');
@@ -115,6 +116,7 @@ class ApkManifest {
     }
     return value != 0;
   }
+
   String get applicationName {
     final value = _value('application', 'name')?.toString() ?? '';
     if (value.startsWith('.')) return '$packageName$value';
@@ -122,11 +124,15 @@ class ApkManifest {
     return value;
   }
 
-  Uint8List withTestingApplication() {
+  /// [expectedApplication] must first be verified against the APK's DEX when it
+  /// differs from the original TwApplication. This only performs the XML edit.
+  Uint8List withTestingApplication({
+    String expectedApplication = originalTestApplication,
+  }) {
     if (applicationName == hookedTestApplication) {
       return Uint8List.fromList(bytes);
     }
-    if (applicationName != originalTestApplication) {
+    if (expectedApplication.isEmpty || applicationName != expectedApplication) {
       throw const FormatException('Unsupported Application class');
     }
     final app = _nodes.where((n) => n.tag == 'application').single;

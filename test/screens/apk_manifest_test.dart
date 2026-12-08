@@ -64,6 +64,52 @@ void main() {
     );
   });
 
+  test('rewrites only an explicitly verified original Application', () {
+    const channelApplication = 'com.talkweb.twOfflineSdk.MiApplication';
+    for (final useUtf8 in [false, true]) {
+      final fixture = _manifest(
+        utf8Pool: useUtf8,
+        application: channelApplication,
+      );
+      final before = Uint8List.fromList(fixture);
+      final parsed = ApkManifest.parse(fixture);
+      expect(() => parsed.withTestingApplication(), throwsFormatException);
+      expect(
+        () => parsed.withTestingApplication(expectedApplication: 'other.App'),
+        throwsFormatException,
+      );
+      final changed = ApkManifest.parse(
+        parsed.withTestingApplication(expectedApplication: channelApplication),
+      );
+      expect(changed.applicationName, hookedTestApplication);
+      expect(changed.packageName, parsed.packageName);
+      expect(changed.minSdk, parsed.minSdk);
+      expect(fixture, before);
+    }
+    expect(
+      () => ApkManifest.parse(
+        _manifest(application: channelApplication, shared: true),
+      ).withTestingApplication(expectedApplication: channelApplication),
+      throwsFormatException,
+    );
+  });
+
+  test('verified Application names use the manifest canonical class name', () {
+    final parsed = ApkManifest.parse(_manifest(application: '.ChannelApp'));
+    expect(
+      () => parsed.withTestingApplication(expectedApplication: '.ChannelApp'),
+      throwsFormatException,
+    );
+    expect(
+      ApkManifest.parse(
+        parsed.withTestingApplication(
+          expectedApplication: 'com.popcap.pvz2cthd.test.ChannelApp',
+        ),
+      ).applicationName,
+      hookedTestApplication,
+    );
+  });
+
   test('rejects incompatible Application and truncated binary XML', () {
     expect(
       () => ApkManifest.parse(
@@ -86,11 +132,22 @@ void main() {
   });
 }
 
+/// Shared owned AXML for production compatibility-gate regressions.
+Uint8List applicationManifestFixture({
+  required String application,
+  int minSdk = 24,
+}) => _manifest(
+  application: application,
+  extractNativeLibs: true,
+  minSdk: minSdk,
+);
+
 Uint8List _manifest({
   bool utf8Pool = false,
   bool shared = false,
   String application = originalTestApplication,
   bool? extractNativeLibs,
+  int minSdk = 24,
 }) {
   final strings = [
     'manifest',
@@ -143,7 +200,7 @@ Uint8List _manifest({
   pool.add(stringData.takeBytes());
   final chunks = BytesBuilder()..add(pool.takeBytes());
   chunks.add(_tag(0, [(1, 3, 2), (3, 3, 4), (5, 0x10, 1910)]));
-  chunks.add(_tag(6, [(7, 0x10, 24)]));
+  chunks.add(_tag(6, [(7, 0x10, minSdk)]));
   chunks.add(
     _tag(8, [
       (9, 3, 10),

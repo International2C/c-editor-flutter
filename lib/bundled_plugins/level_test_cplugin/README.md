@@ -64,3 +64,11 @@ loading branches. Changes to unrelated channel SDK code, DEX table indices or
 file offsets do not require registering another whole-file hash. Ambiguous or
 changed loading logic is rejected. Native game libraries still require an exact
 supported build profile for the device-binding patch.
+
+Application entries may also be verified API 24+ wrappers around TwApplication,
+including the Xiaomi MiApplication layout. Their complete constructors and
+supported lifecycle methods must only delegate to the superclass or use the
+known AndroidX MultiDex initialization template. Extra state, initialization or
+explicit external dependencies on a wrapper's type are rejected. The original
+certificate check still applies to every unhooked channel, and TwApplication's
+own initialization remains in the inheritance chain.
