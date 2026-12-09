@@ -85,7 +85,9 @@ class EditorWarningBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: title != null
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               children: [
                 Icon(editorWarningIcon, color: fg),
                 const SizedBox(width: 8),

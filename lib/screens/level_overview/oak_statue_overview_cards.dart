@@ -7,6 +7,7 @@ import 'package:c_editor/screens/level_overview/overview_equal_height_wrap.dart'
 import 'package:c_editor/screens/level_overview/overview_info_chip.dart';
 import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
 import 'package:c_editor/screens/level_overview/overview_preview_browser.dart';
+import 'package:c_editor/screens/level_overview/overview_section_header.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 import 'package:c_editor/widgets/oak_train_warnings.dart';
 import 'package:c_editor/widgets/statue_maze_playback_preview.dart';
@@ -225,25 +226,7 @@ class _ModeOverviewCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(icon, size: 20, color: accent),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              OverviewSectionHeader(icon: icon, title: title, color: accent),
               const SizedBox(height: 16),
               ...children,
             ],

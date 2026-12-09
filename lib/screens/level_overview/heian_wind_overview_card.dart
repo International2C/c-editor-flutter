@@ -3,6 +3,7 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/common/level_preview_grid_helpers.dart';
 import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
 import 'package:c_editor/screens/level_overview/overview_info_row.dart';
+import 'package:c_editor/screens/level_overview/overview_section_header.dart';
 import 'package:flutter/material.dart';
 
 /// A read-only summary of the configured wind appearances and affected rows.
@@ -44,21 +45,10 @@ class HeianWindOverviewCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.air, size: 20, color: accent),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.heianWind,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+              OverviewSectionHeader(
+                icon: Icons.air,
+                title: l10n.heianWind,
+                color: accent,
               ),
               const SizedBox(height: 16),
               for (final (index, info) in data.waveWindInfos.indexed) ...[

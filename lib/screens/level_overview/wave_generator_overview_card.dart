@@ -6,6 +6,7 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/level_overview/level_overview_widgets.dart';
 import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
 import 'package:c_editor/screens/level_overview/overview_info_row.dart';
+import 'package:c_editor/screens/level_overview/overview_section_header.dart';
 import 'package:flutter/material.dart';
 
 /// Global settings only; wave contents belong to the level's content preview.
@@ -44,25 +45,12 @@ class WaveGeneratorOverviewCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    ModuleRegistry.getMetadata('WaveGeneratorProperties').icon,
-                    size: 20,
-                    color: accent,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.moduleTitle_WaveGeneratorProperties,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+              OverviewSectionHeader(
+                icon: ModuleRegistry.getMetadata(
+                  'WaveGeneratorProperties',
+                ).icon,
+                title: l10n.moduleTitle_WaveGeneratorProperties,
+                color: accent,
               ),
               const SizedBox(height: 16),
               _Section(

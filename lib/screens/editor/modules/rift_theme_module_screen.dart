@@ -213,6 +213,7 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
                               showRiftThemeDetailsDialog(context, id),
                           borderRadius: BorderRadius.circular(12),
                           child: ListTile(
+                            minTileHeight: 72,
                             leading: SizedBox(
                               width: 76,
                               child: Row(
@@ -235,13 +236,24 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
                                 ],
                               ),
                             ),
-                            title: Text(
-                              displayName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
+                            title: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  displayName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  id,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
-                            subtitle: Text(id),
                             trailing: isUnknown
                                 ? Row(
                                     mainAxisSize: MainAxisSize.min,

@@ -8,6 +8,7 @@ import 'package:c_editor/screens/level_overview/overview_equal_height_wrap.dart'
 import 'package:c_editor/screens/level_overview/overview_info_chip.dart';
 import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
 import 'package:c_editor/screens/level_overview/overview_preview_browser.dart';
+import 'package:c_editor/screens/level_overview/overview_section_header.dart';
 import 'package:c_editor/widgets/camel_spawn_distance_preview.dart';
 import 'package:c_editor/widgets/cannon_lane_canvas.dart';
 import 'package:flutter/material.dart';
@@ -506,22 +507,7 @@ class _MinigameCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(icon, size: 20, color: accent),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              OverviewSectionHeader(icon: icon, title: title, color: accent),
               const SizedBox(height: 16),
               ...children,
             ],

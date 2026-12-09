@@ -13,6 +13,7 @@ import 'package:c_editor/widgets/custom_stage_editor_widgets.dart'
 import 'package:c_editor/data/repository/tool_repository.dart';
 import 'package:c_editor/data/custom_zombie_level_utils.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/zombie_display_utils.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 import 'package:collection/collection.dart';
@@ -94,10 +95,7 @@ class UniversalIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final clean = id.replaceAll(
-      RegExp(r'^RTID\(|@CurrentLevel\)$|@LevelModules\)$'),
-      '',
-    );
+    final clean = ZombieDisplayUtils.codename(id);
 
     if (clean == 'plantfood' || clean == 'tool_plantfood') {
       return _IconWrapper(
@@ -285,14 +283,16 @@ class ZombieIcon extends StatelessWidget {
       }
     }
 
-    final targetId = baseId ?? id;
+    // Callers may pass a complete ZombieTypes/CurrentLevel reference. Resolve
+    // its alias before looking up catalogue art or building a localization key.
+    final targetId = ZombieDisplayUtils.codename(baseId ?? id);
     final repo = ZombieRepository();
     final info =
         repo.getZombieById(targetId) ??
         repo.getZombieById(_normalizeId(targetId));
 
     final nameKey = isCustom
-        ? id
+        ? ZombieDisplayUtils.codename(id)
         : (info != null ? repo.getName(info.id) : repo.getName(targetId));
     final tooltip = ResourceNames.lookup(context, nameKey);
 

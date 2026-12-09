@@ -1,14 +1,18 @@
 import 'dart:convert';
 
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
+import 'package:c_editor/screens/level_overview/level_overview_widgets.dart';
 import 'package:c_editor/screens/level_overview/overview_info_row.dart';
 import 'package:c_editor/screens/level_overview/wave_generator_overview_card.dart';
 import 'package:c_editor/theme/app_theme.dart';
+import 'package:c_editor/widgets/asset_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _cardKey = ValueKey('generator-overview-under-test');
 const _firstPoolType = 'overview_global_pool_probe_a';
@@ -164,7 +168,11 @@ void _expectRowFits(WidgetTester tester, String label) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(ResourceNames.ensureLoaded);
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await ZombieRepository().init();
+    await ResourceNames.ensureLoaded();
+  });
 
   for (final language in ['zh', 'en', 'ru']) {
     for (final brightness in Brightness.values) {
@@ -247,6 +255,84 @@ void main() {
           await tester.ensureVisible(_row(poolLabels.last));
           await tester.pumpAndSettle();
           expect(find.text(poolLabels.last).hitTestable(), findsOneWidget);
+          expect(jsonEncode(level.toJson()), original);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
+  for (final language in ['zh', 'en', 'ru']) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        '$language $brightness: initial pool RTIDs resolve art and tooltip names',
+        (tester) async {
+          const builtinRtid = 'RTID(kongfu_basic@ZombieTypes)';
+          const customAlias = 'pool_custom_kongfu';
+          const customRtid = 'RTID($customAlias@CurrentLevel)';
+          const iconPath = 'assets/images/zombies/zombie_kongfu_basic.webp';
+          const localizedNames = {
+            'zh': '功夫僵尸',
+            'en': 'Kongfu Zombie',
+            'ru': 'Кунг-фу зомби',
+          };
+          final level = _level(
+            data: {
+              'AddToZombiePool': [
+                {'Type': builtinRtid},
+                {'Type': customRtid},
+              ],
+              'Waves': [],
+            },
+          );
+          level.objects.add(
+            PvzObject(
+              aliases: [customAlias],
+              objClass: 'ZombieType',
+              objData: {'TypeName': 'kongfu_basic'},
+            ),
+          );
+          final original = jsonEncode(level.toJson());
+          await _pumpCard(
+            tester,
+            level,
+            language: language,
+            brightness: brightness,
+          );
+
+          Finder icon(String id) => find.byWidgetPredicate(
+            (widget) => widget is ZombieIcon && widget.id == id,
+          );
+          for (final id in [builtinRtid, customRtid]) {
+            final image = find.descendant(
+              of: icon(id),
+              matching: find.byType(AssetImageWidget),
+            );
+            expect(image, findsOneWidget);
+            expect(tester.widget<AssetImageWidget>(image).assetPath, iconPath);
+          }
+          final builtinTooltip = find.descendant(
+            of: icon(builtinRtid),
+            matching: find.byType(Tooltip),
+          );
+          expect(
+            tester.widget<Tooltip>(builtinTooltip).message,
+            localizedNames[language],
+          );
+          final customTooltip = find.descendant(
+            of: icon(customRtid),
+            matching: find.byType(Tooltip),
+          );
+          expect(tester.widget<Tooltip>(customTooltip).message, customAlias);
+          expect(
+            find.descendant(of: icon(builtinRtid), matching: find.text('C')),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: icon(customRtid), matching: find.text('C')),
+            findsOneWidget,
+          );
+          expect(find.text(localizedNames[language]!), findsNWidgets(2));
           expect(jsonEncode(level.toJson()), original);
           expect(tester.takeException(), isNull);
         },

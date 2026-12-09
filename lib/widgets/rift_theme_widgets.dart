@@ -19,6 +19,8 @@ class RiftThemeIcon extends StatelessWidget {
   });
 
   final String themeId;
+
+  /// Display width; theme artwork uses a 100 × 107 canvas.
   final double size;
   final double borderRadius;
 
@@ -30,7 +32,7 @@ class RiftThemeIcon extends StatelessWidget {
         assetPath: RiftThemeRepository.iconAssetPath(themeId),
         altCandidates: const [_pursuitThemeIconPath],
         width: size,
-        height: size,
+        height: size * 107 / 100,
         fit: BoxFit.contain,
         errorWidget: Icon(
           Icons.auto_awesome,

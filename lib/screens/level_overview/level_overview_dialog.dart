@@ -39,6 +39,7 @@ import 'package:c_editor/screens/level_overview/overview_equal_height_wrap.dart'
 import 'package:c_editor/screens/level_overview/overview_info_chip.dart';
 import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
 import 'package:c_editor/screens/level_overview/overview_info_row.dart';
+import 'package:c_editor/screens/level_overview/overview_section_header.dart';
 import 'package:c_editor/screens/level_overview/overview_grid_visibility.dart';
 import 'package:c_editor/screens/level_overview/overview_preview_browser.dart';
 import 'package:c_editor/widgets/lawn_grid.dart';
@@ -677,16 +678,6 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     );
   }
 
-  Widget _buildSectionTitle(String title, ThemeData theme, {Color? color}) {
-    return Text(
-      title,
-      style: theme.textTheme.titleMedium?.copyWith(
-        color: color ?? theme.colorScheme.primary.withValues(alpha: 0.9),
-        fontWeight: FontWeight.bold,
-      ),
-    );
-  }
-
   Widget _buildSubSectionTitle(String title, ThemeData theme) {
     return Text(
       title,
@@ -1000,17 +991,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                  ),
-                  _buildSectionTitle(l10n.levelBasicInfo, theme),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.info_outline,
+                title: l10n.levelBasicInfo,
+                color: theme.colorScheme.primary.withValues(alpha: 0.9),
               ),
             ),
             LayoutBuilder(
@@ -1315,7 +1299,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.start,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Icon(Icons.grass, size: 16, color: theme.colorScheme.primary),
                   Text(
@@ -1405,19 +1389,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Icon(
-                    Icons.inventory_2_outlined,
-                    size: 20,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSectionTitle(_p('previewSeedBank', 'Seed Bank'), theme),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.inventory_2_outlined,
+                title: _p('previewSeedBank', 'Seed Bank'),
+                color: theme.colorScheme.primary.withValues(alpha: 0.9),
               ),
             ),
 
@@ -1582,22 +1557,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Icon(
-                    Icons.conveyor_belt,
-                    size: 20,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSectionTitle(
-                    l10n.moduleTitle_ConveyorSeedBankProperties,
-                    theme,
-                  ),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.conveyor_belt,
+                title: l10n.moduleTitle_ConveyorSeedBankProperties,
+                color: theme.colorScheme.primary.withValues(alpha: 0.9),
               ),
             ),
 
@@ -1973,21 +1936,11 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                     ? _buildPrePlacedTabSwitcher(l10n, allGridCategories)
                     : const SizedBox.shrink();
 
-                final titlePart = Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  children: [
-                    Icon(
-                      Icons.grid_view,
-                      size: 20,
-                      color: tabColor.withValues(alpha: 0.9),
-                    ),
-                    _buildSectionTitle(
-                      _p('previewPrePlaced', 'Placement'),
-                      theme,
-                      color: tabColor,
-                    ),
-                  ],
+                final titlePart = OverviewSectionHeader(
+                  icon: Icons.grid_view,
+                  title: _p('previewPrePlaced', 'Placement'),
+                  color: tabColor,
+                  iconColor: tabColor.withValues(alpha: 0.9),
                 );
 
                 if (constraints.maxWidth > 550) {
@@ -3665,20 +3618,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               padding: const EdgeInsets.only(bottom: 16),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final titlePart = Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    children: [
-                      Icon(
-                        Icons.layers_outlined,
-                        size: 20,
-                        color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                      ),
-                      _buildSectionTitle(
-                        _p('previewLevelContent', 'Level Content'),
-                        theme,
-                      ),
-                    ],
+                  final titlePart = OverviewSectionHeader(
+                    icon: Icons.layers_outlined,
+                    title: _p('previewLevelContent', 'Level Content'),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
                   );
 
                   if (constraints.maxWidth > 500) {
@@ -3777,21 +3720,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Icon(
-                    Icons.question_mark,
-                    size: 20,
-                    color: const Color(0xFF4AC380),
-                  ),
-                  _buildSectionTitle(
-                    title,
-                    theme,
-                    color: const Color(0xFF4AC380),
-                  ),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.question_mark,
+                title: title,
+                color: const Color(0xFF4AC380),
               ),
             ),
             if (data.plantBlackList.isNotEmpty) ...[
@@ -3874,17 +3806,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  const Icon(Icons.star, size: 20, color: accent),
-                  _buildSectionTitle(
-                    l10n.moduleTitle_PVZ1SeeingStarsModuleProperties,
-                    theme,
-                    color: accent,
-                  ),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.star,
+                title: l10n.moduleTitle_PVZ1SeeingStarsModuleProperties,
+                color: accent,
               ),
             ),
             OverviewEqualHeightWrap(
@@ -3988,13 +3913,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  const Icon(Icons.sledding, size: 20, color: accent),
-                  _buildSectionTitle(title, theme, color: accent),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.sledding,
+                title: title,
+                color: accent,
               ),
             ),
             if (data != null) ...[
@@ -4222,21 +4144,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Icon(
-                    Icons.umbrella,
-                    size: 20,
-                    color: const Color(0xFF4CAF50),
-                  ),
-                  _buildSectionTitle(
-                    title,
-                    theme,
-                    color: const Color(0xFF4CAF50),
-                  ),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.umbrella,
+                title: title,
+                color: const Color(0xFF4CAF50),
               ),
             ),
             _buildPlantListSection(
@@ -4600,17 +4511,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final isWide = constraints.maxWidth > 500;
-                  final titlePart = Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    children: [
-                      Icon(
-                        Icons.auto_awesome,
-                        size: 20,
-                        color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                      ),
-                      _buildSectionTitle(featuresLabel, theme),
-                    ],
+                  final titlePart = OverviewSectionHeader(
+                    icon: Icons.auto_awesome,
+                    title: featuresLabel,
+                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
                   );
 
                   final statusPart = statusIcons.isNotEmpty

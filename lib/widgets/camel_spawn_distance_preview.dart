@@ -136,10 +136,10 @@ class CamelSpawnDistancePreview extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 4, right: 8),
+                  padding: const EdgeInsets.only(right: 8),
                   child: Icon(Icons.circle, color: marker.$4, size: 12),
                 ),
                 Expanded(

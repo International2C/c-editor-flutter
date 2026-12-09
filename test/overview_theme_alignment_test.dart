@@ -98,6 +98,9 @@ void main() {
               (widget) => widget is RiftThemeIcon && widget.themeId == themeId,
             );
             expect(icon, findsOneWidget);
+            final iconSize = tester.getSize(icon);
+            expect(iconSize.width, closeTo(22, .01));
+            expect(iconSize.height, closeTo(22 * 107 / 100, .01));
             final chip = find.byKey(ValueKey('overviewRiftTheme-$themeId'));
             expect(chip, findsOneWidget);
             await tester.ensureVisible(chip);
