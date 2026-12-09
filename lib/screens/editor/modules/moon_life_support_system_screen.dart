@@ -188,18 +188,20 @@ class _MoonLifeSupportSystemScreenState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Card(
-              child: SwitchListTile(
-                secondary: Icon(Icons.battery_charging_full, color: color),
-                title: Text(l10n?.customLocalParams ?? 'Custom local params'),
-                subtitle: Text(
-                  isCustom
-                      ? (l10n?.currentModeLocal ??
-                            'Current: local (@CurrentLevel)')
-                      : (l10n?.currentModeSystem ??
-                            'Current: system default (@LevelModules)'),
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  secondary: Icon(Icons.battery_charging_full, color: color),
+                  title: Text(l10n?.customLocalParams ?? 'Custom local params'),
+                  subtitle: Text(
+                    isCustom
+                        ? (l10n?.currentModeLocal ??
+                              'Current: local (@CurrentLevel)')
+                        : (l10n?.currentModeSystem ??
+                              'Current: system default (@LevelModules)'),
+                  ),
+                  value: isCustom,
+                  onChanged: _toggleCustom,
                 ),
-                value: isCustom,
-                onChanged: _toggleCustom,
               ),
             ),
             if (isCustom) ...[

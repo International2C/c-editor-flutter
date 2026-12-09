@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/registry/issue_registry.dart';
 import 'package:c_editor/data/module_instance_display_name.dart';
+import 'package:c_editor/data/module_removal_plan.dart';
+import 'package:c_editor/data/registry/event_registry.dart';
+import 'package:c_editor/data/repository/challenge_repository.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/data/registry/module_registry.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
 import 'package:c_editor/data/rtid_parser.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
+import 'package:c_editor/screens/select/event_selection_screen.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 
 bool _isExpeditionTilesModule({
@@ -69,6 +73,7 @@ class LevelSettingsTab extends StatefulWidget {
     required this.onEditBasicInfo,
     required this.onEditModule,
     required this.onRemoveModule,
+    this.onRemoveModuleWithRelated,
     required this.onReorderModules,
     required this.onNavigateToAddModule,
   });
@@ -82,6 +87,8 @@ class LevelSettingsTab extends StatefulWidget {
   final VoidCallback onEditBasicInfo;
   final ValueChanged<String> onEditModule;
   final ValueChanged<String> onRemoveModule;
+  final void Function(String rtid, bool removeRelated)?
+  onRemoveModuleWithRelated;
   final void Function({
     required bool isCoreSection,
     required int oldIndex,
@@ -103,8 +110,6 @@ class _LevelSettingsTabState extends State<LevelSettingsTab> {
     'ZombossBattleIntroProperties',
     'ZombossLastStandMinigameProperties',
   };
-
-  String? pendingDeleteRtid;
 
   static bool _hasEditor(ModuleMetadata metadata, String objClass) {
     return (metadata.routeId != 'Unknown' &&
@@ -252,7 +257,7 @@ class _LevelSettingsTabState extends State<LevelSettingsTab> {
                 removeTooltip: l10n?.removeModule ?? 'Remove module',
                 reorderHint: _moduleReorderHint(context, l10n),
                 onEditModule: widget.onEditModule,
-                onDelete: (rtid) => setState(() => pendingDeleteRtid = rtid),
+                onDelete: _confirmRemoveModule,
                 onReorder: (oldIndex, newIndex) => widget.onReorderModules(
                   isCoreSection: true,
                   oldIndex: oldIndex,
@@ -276,7 +281,7 @@ class _LevelSettingsTabState extends State<LevelSettingsTab> {
                 removeTooltip: l10n?.removeModule ?? 'Remove module',
                 reorderHint: _moduleReorderHint(context, l10n),
                 onEditModule: widget.onEditModule,
-                onDelete: (rtid) => setState(() => pendingDeleteRtid = rtid),
+                onDelete: _confirmRemoveModule,
                 onReorder: (oldIndex, newIndex) => widget.onReorderModules(
                   isCoreSection: false,
                   oldIndex: oldIndex,
@@ -353,36 +358,155 @@ class _LevelSettingsTabState extends State<LevelSettingsTab> {
             ],
           ],
         ),
-        if (pendingDeleteRtid != null)
-          AlertDialog(
-            title: Text(l10n?.removeModule ?? 'Remove module'),
-            content: Text(
-              l10n?.removeModuleConfirm ??
-                  'Remove this module? Local custom modules (@CurrentLevel) and their data will be deleted permanently.',
+      ],
+    );
+  }
+
+  Future<void> _confirmRemoveModule(String rtid) async {
+    final levelDef = widget.levelDef;
+    if (levelDef == null) return;
+    final plan = ModuleRemovalPlan.forModule(
+      levelFile: _levelFileWithDefinition(),
+      levelDef: levelDef,
+      rtid: rtid,
+    );
+    final hasRelated =
+        widget.onRemoveModuleWithRelated != null &&
+        plan.relatedObjects.isNotEmpty;
+    final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final removeRelated = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: Text(
+          hasRelated
+              ? (l10n?.removeModuleRelatedTitle ??
+                    'Remove module and related data?')
+              : (l10n?.removeModule ?? 'Remove module'),
+        ),
+        content: hasRelated
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n?.removeModuleRelatedConfirm ??
+                        'This module also uses the local objects below. Delete them as well? Deleted data cannot be restored. Shared objects that are still referenced elsewhere will be kept.',
+                  ),
+                  const SizedBox(height: 12),
+                  for (final object in plan.relatedObjects)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: _relatedObjectSummary(object),
+                    ),
+                ],
+              )
+            : Text(l10n?.removeModuleConfirm ?? 'Remove this module?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n?.cancel ?? 'Cancel'),
+          ),
+          if (hasRelated) ...[
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n?.removeModuleOnly ?? 'Remove module only'),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => setState(() => pendingDeleteRtid = null),
-                child: Text(l10n?.cancel ?? 'Cancel'),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.error,
+                foregroundColor: colors.onError,
               ),
-              TextButton(
-                onPressed: () {
-                  widget.onRemoveModule(pendingDeleteRtid!);
-                  setState(() => pendingDeleteRtid = null);
-                },
-                child: Text(
-                  l10n?.confirmRemove ?? 'Remove',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+              child: Text(
+                l10n?.removeModuleAndRelated ?? 'Delete related data too',
+              ),
+            ),
+          ] else
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              style: TextButton.styleFrom(foregroundColor: colors.error),
+              child: Text(l10n?.confirmRemove ?? 'Remove'),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || removeRelated == null) return;
+    final removeWithRelated = widget.onRemoveModuleWithRelated;
+    if (removeWithRelated != null) {
+      removeWithRelated(rtid, removeRelated);
+    } else {
+      widget.onRemoveModule(rtid);
+    }
+  }
+
+  Widget _relatedObjectSummary(PvzObject object) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final event = EventRegistry.getByObjClass(object.objClass);
+    final challenge = ChallengeRepository.getInfo(object.objClass);
+    final aliases = object.aliases?.join(', ') ?? '';
+    final metadata = ModuleRegistry.getMetadataForAlias(
+      object.aliases?.firstOrNull ?? '',
+      object.objClass,
+    );
+    final title = switch (object.objClass) {
+      'WaveManagerProperties' => l10n.localObjectWaveContainer,
+      'BoardGridMapProps' => l10n.localObjectMoldLayout,
+      'GladiatorRowModuleProperties' => l10n.localObjectGladiatorConfig,
+      _ when event != null => EventSelectionScreen.resolveEventTitle(
+        context,
+        event,
+        l10n,
+      ),
+      _ when challenge != null => challenge.localizedTitle(context),
+      _ => metadata.getTitle(context),
+    };
+    final icon = switch (object.objClass) {
+      'WaveManagerProperties' => Icons.timeline,
+      'BoardGridMapProps' => Icons.grid_on,
+      'GladiatorRowModuleProperties' => Icons.tune,
+      _ => event?.icon ?? challenge?.icon ?? metadata.icon,
+    };
+    final color = event == null
+        ? theme.colorScheme.primary
+        : theme.brightness == Brightness.dark
+        ? event.darkColor
+        : event.color;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2, right: 10),
+          child: Icon(icon, size: 20, color: color),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                aliases.isEmpty ? title : '$aliases ($title)',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                object.objClass,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
           ),
+        ),
       ],
     );
   }
 
   PvzLevelFile _levelFileWithDefinition() {
-    final objects = <PvzObject>[...widget.objectMap.values];
+    final objects = (Set<PvzObject>.identity()..addAll(widget.objectMap.values))
+        .toList();
     if (widget.levelDef != null &&
         !objects.any((o) => o.objClass == 'LevelDefinition')) {
       objects.insert(

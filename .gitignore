@@ -54,6 +54,8 @@ app.*.map.json
 # of the box; recompile it with tool/build_web when the sen pipeline changes.
 web/rsb_worker.dart.js.deps
 web/rsb_worker.dart.js.map
+web/apk_worker.dart.js.deps
+web/apk_worker.dart.js.map
 
 # Other
 /z-editor-original

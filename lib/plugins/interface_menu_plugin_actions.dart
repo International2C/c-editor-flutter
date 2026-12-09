@@ -5,22 +5,53 @@ import 'package:c_editor/plugin_api/c_plugin_host.dart';
 import 'package:c_editor/plugins/plugin_manager.dart';
 import 'package:c_editor/plugins/plugin_screen_registry.dart';
 
-/// Resolves configurable workspace entries from the active plugin registry.
-/// Keeping the preference separate from registration preserves the chosen
-/// order and placement when its plugin is disabled and enabled again.
-PluginUiElement? workspacePluginMenuElement(String actionId) {
-  if (actionId != InterfaceMenuActionIds.levelTestingMod ||
-      !PluginManager.isInitialized) {
-    return null;
+String workspacePluginActionId(PluginUiElement element) {
+  // Preserve the bundled action's established saved placements.
+  if (element.pluginId == kLevelTestingModPluginId &&
+      element.id == 'level_testing_mod_overflow') {
+    return InterfaceMenuActionIds.levelTestingMod;
   }
-  final activeRegistry = PluginManager.instance.screenRegistry;
+  return 'plugin::${element.key}';
+}
+
+PluginScreenRegistry? _activeRegistry() =>
+    PluginManager.isInitialized ? PluginManager.instance.screenRegistry : null;
+
+PluginUiElement? workspacePluginMenuElement(
+  String actionId, {
+  PluginScreenRegistry? registry,
+}) {
+  final activeRegistry = registry ?? _activeRegistry();
+  if (activeRegistry == null) return null;
   for (final element in activeRegistry.elementsForSlot(
     CPluginUiSlots.levelListOverflow,
   )) {
-    if (element.pluginId == kLevelTestingModPluginId &&
-        element.id == 'level_testing_mod_overflow') {
-      return element;
-    }
+    if (workspacePluginActionId(element) == actionId) return element;
   }
   return null;
+}
+
+/// Appends new contributions while preserving positions of disabled entries.
+List<InterfaceMenuActionPreference> workspacePluginMenuActions(
+  List<InterfaceMenuActionPreference> saved, {
+  PluginScreenRegistry? registry,
+}) {
+  final actions = [...saved];
+  final seen = saved.map((action) => action.id).toSet();
+  final activeRegistry = registry ?? _activeRegistry();
+  if (activeRegistry == null) return actions;
+  for (final element in activeRegistry.elementsForSlot(
+    CPluginUiSlots.levelListOverflow,
+  )) {
+    final id = workspacePluginActionId(element);
+    if (seen.add(id)) {
+      actions.add(
+        InterfaceMenuActionPreference(
+          id: id,
+          placement: InterfaceMenuPlacement.overflow,
+        ),
+      );
+    }
+  }
+  return actions;
 }

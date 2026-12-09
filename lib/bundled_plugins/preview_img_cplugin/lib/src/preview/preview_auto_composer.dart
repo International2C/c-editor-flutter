@@ -763,6 +763,10 @@ class PreviewAutoComposer {
       }
     }
 
+    for (final target in readInitialProtectedPlants(levelFile)) {
+      addPlant(target.plantType, protectLabel);
+    }
+
     final vaseData = readVaseBreakerData(levelFile);
     if (vaseData != null) {
       for (final v in vaseData.vases) {
@@ -925,7 +929,10 @@ class PreviewAutoComposer {
       final id =
           GridItemRepository.displayTypeNameForLevel(clean, levelFile) ?? clean;
       if (id.isEmpty) return;
-      addItem(id: id, assetPath: GridItemRepository.getIconPath(id));
+      addItem(
+        id: id,
+        assetPath: GridItemRepository.getIconPath(id, levelFile: levelFile),
+      );
     }
 
     // True InitialGridItemProperties placements.

@@ -117,7 +117,10 @@ class _ArmrackModuleScreenState extends State<ArmrackModuleScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text(l10n?.warning ?? 'Warning'),
+          title: Text(
+            l10n?.gridOverrideWaveSpawnUnsupportedTitle ??
+                'Cannot spawn items by wave',
+          ),
           content: Text(
             l10n?.gridOverrideModuleWaveSpawnTimelineNote ??
                 'Wave Manager cannot spawn grid items by wave using this module.',

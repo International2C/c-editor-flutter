@@ -521,9 +521,9 @@
         "ResilienceJuggler"
       ],
       "objdata": {
-        "Amount": 1000,
+        "Amount": 600,
         "WeakType": 1,
-        "RecoverSpeed": 80,
+        "RecoverSpeed": 40,
         "DamageThresholdPerSecond": 1500,
         "ResilienceBaseDamageThreshold": 40,
         "ResilienceExtraDamageThreshold": 60,

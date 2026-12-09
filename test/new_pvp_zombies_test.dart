@@ -62,7 +62,7 @@ void main() {
 
     expect(configuredPvpIds, hasLength(referencePvpIds.length));
     expect(configuredPvpIds.toSet(), referencePvpIds.toSet());
-    expect(configuredPvpIds, hasLength(76));
+    expect(configuredPvpIds, hasLength(81));
   });
 
   test('PvP zombies inherit base metadata and use PvP then Chinese tags', () {
@@ -124,10 +124,19 @@ void main() {
   });
 
   test('PvP names append localized suffixes with ASCII parentheses', () {
-    const suffixes = {
-      'en': 'Two-Player Mode',
-      'zh': '双人对决',
-      'ru': 'Режим для двух игроков',
+    const suffixes = {'en': 'Two-Player Mode', 'zh': '双人对决', 'ru': 'PvP'};
+    // Curated Russian PvP names keep their own notes, spelling and capitalization.
+    const russianStemOverrides = {
+      'new_pvp_explorer': 'Зомби-исследователь',
+      'new_pvp_pharaoh': 'Фараон',
+      'new_pvp_kongfu_selfexplode': 'Зомби-камикадзе',
+      'new_pvp_kongfu_strong_bronze': 'Бронзовый гаргантюа с битой',
+      'new_pvp_dino_gargantuar': 'Первобытный Гаргантюа',
+      'new_pvp_eighties_glitter': 'Сверкающий зомби',
+      'new_pvp_beghouled_newspaper': 'Зомби-газетчик',
+      'new_pvp_zombie_gatlingpea': 'Зомботаник-горохомёт',
+      'new_pvp_zombie_jalapeno': 'Зомботаник-халапеньо',
+      'new_pvp_heian_hanabi': 'Зомби с фейерверком',
     };
     for (final locale in suffixes.keys) {
       for (final pvpId in referencePvpIds) {
@@ -136,7 +145,10 @@ void main() {
         final pvpKey = zombiesById[pvpId]!['name'] as String;
         final baseName = ResourceNames.lookupWithLocale(locale, baseKey);
         final pvpName = ResourceNames.lookupWithLocale(locale, pvpKey);
-        expect(pvpName, '$baseName (${suffixes[locale]})', reason: pvpId);
+        final stem = locale == 'ru'
+            ? (russianStemOverrides[pvpId] ?? baseName)
+            : baseName;
+        expect(pvpName, '$stem (${suffixes[locale]})', reason: pvpId);
         expect(pvpName, isNot(contains('（')), reason: pvpId);
         expect(pvpName, isNot(contains('）')), reason: pvpId);
       }
@@ -214,7 +226,12 @@ void main() {
         .toList();
     expect(repositoryZombies.map((zombie) => zombie.id), catalogIds);
     expect(catalogIds.last, 'stay_tuned');
-    expect(catalogIds[catalogIds.length - 2], 'fairy_tale_imp_Elite');
+    final worldZombies = repositoryZombies.where(
+      (zombie) =>
+          zombie.id != 'stay_tuned' &&
+          zombieWorldTagOrder.any(zombie.tags.contains),
+    );
+    expect(worldZombies.last.id, 'fairy_tale_imp_Elite');
     expect(repositoryZombies.last.id, 'stay_tuned');
     expect(
       ZombieRepository()
@@ -230,12 +247,26 @@ void main() {
     var previousWorldIndex = -1;
     for (final zombie in repositoryZombies) {
       if (zombie.id == 'stay_tuned') continue;
-      final worldIndex = _worldGroupIndex(zombie);
+      // Plant/artifact summons belong to Other, after the world-group entries.
+      if (zombie.tags.contains(ZombieTag.fromPlants) ||
+          zombie.tags.contains(ZombieTag.fromArtifacts)) {
+        continue;
+      }
+      // Multi-world entries may intentionally sit in a later matching block,
+      // such as Heian/Memory variants after Roman. Greedily choose the first
+      // assigned world at or after the previous block; an absent match still
+      // fails the ordering check, and choosing the earliest viable match keeps
+      // all later placements possible.
+      final worldIndex = zombieWorldTagOrder.indexWhere(
+        (tag) => zombie.tags.contains(tag),
+        previousWorldIndex < 0 ? 0 : previousWorldIndex,
+      );
       expect(worldIndex, greaterThanOrEqualTo(0), reason: zombie.id);
       expect(
         worldIndex,
         greaterThanOrEqualTo(previousWorldIndex),
-        reason: '${zombie.id} must belong to its earliest assigned world tag',
+        reason:
+            '${zombie.id} must belong to the current or a later world block',
       );
       if (worldIndex != previousWorldIndex) {
         groups.add(zombieWorldTagOrder[worldIndex]);
@@ -276,24 +307,27 @@ void main() {
         .where((zombie) => (zombie['tags'] as List).contains('Roman'))
         .map((zombie) => zombie['id'] as String)
         .toList();
+    final romanWorldIds = romanIds.where((id) => id != 'stay_tuned').toList();
     expect(westIds, hasLength(51));
-    expect(romanIds, hasLength(33));
+    expect(romanWorldIds, hasLength(34));
+    expect(romanIds.last, 'stay_tuned');
     final firstWest = catalogIds.indexOf(westIds.first);
     final firstRoman = catalogIds.indexOf(romanIds.first);
     final firstMemory = repositoryZombies.indexWhere(
       (zombie) =>
-          _worldGroupIndex(zombie) ==
-          zombieWorldTagOrder.indexOf(ZombieTag.memory),
+          zombie.tags.contains(ZombieTag.memory) &&
+          !zombie.tags.contains(ZombieTag.roman),
+      firstRoman,
     );
     expect(catalogIds[firstWest - 1], 'zombie_van');
     expect(catalogIds.sublist(firstWest, firstRoman), westIds);
-    expect(catalogIds.sublist(firstRoman, firstMemory), romanIds);
-    final lastMemory = repositoryZombies.lastIndexWhere(
-      (zombie) =>
-          _worldGroupIndex(zombie) ==
-          zombieWorldTagOrder.indexOf(ZombieTag.memory),
+    expect(catalogIds.sublist(firstRoman, firstMemory), romanWorldIds);
+    final firstUniverse = repositoryZombies.indexWhere(
+      (zombie) => zombie.tags.contains(ZombieTag.universe),
+      firstMemory,
     );
-    expect(catalogIds[lastMemory], 'carnie_dove');
+    expect(firstUniverse, greaterThan(firstMemory));
+    expect(catalogIds[firstUniverse - 1], 'carnie_dove');
 
     // Memo variants retain their explicit Roman placement even without a
     // Memory tag; actual dual-world variants are also kept in the Roman block.

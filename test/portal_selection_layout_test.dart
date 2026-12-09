@@ -104,6 +104,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'list-style portal picker preserves custom editing on narrow screens',
+    (tester) async {
+      await setNarrowView(tester);
+      final level = PvzLevelFile(
+        objects: [
+          PvzObject(
+            aliases: ['GridItemZombiePortalMemo'],
+            objClass: 'GridItemZombiePortalProps',
+            objData: PortalRepository.blankPropertiesData(),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: PortalTypeSelectionScreen(
+            currentPortalType: 'memo',
+            levelFile: level,
+            listStyle: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final egypt = find.byKey(const ValueKey('portalTypeChoice_egypt'));
+      final custom = find.byKey(const ValueKey('portalTypeChoice_memo'));
+      expect(tester.getSize(egypt).width, closeTo(288, 0.1));
+      expect(tester.getSize(custom).width, tester.getSize(egypt).width);
+      expect(find.text('New custom portal'), findsNothing);
+      expect(
+        find.descendant(of: custom, matching: find.byIcon(Icons.edit)),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(of: egypt, matching: find.byIcon(Icons.info_outline)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('This portal spawns:'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('read-only portal fields expose the zombie preview', (
     tester,
   ) async {
@@ -128,6 +175,56 @@ void main() {
     expect(find.text('This portal spawns:'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final listStyle in [false, true]) {
+    testWidgets(
+      'empty single portal fields select through one chevron entry (listStyle: $listStyle)',
+      (tester) async {
+        await setNarrowView(tester);
+        var value = '';
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) => PortalTypeSingleSelectField(
+                  label: 'Portal type (PortalType)',
+                  value: value,
+                  useListPicker: listStyle,
+                  onChanged: (next) => setState(() => value = next),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.add_circle_outline), findsNothing);
+        expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+        expect(find.text('No portal type selected'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.chevron_right));
+        await tester.pumpAndSettle();
+        expect(find.byType(PortalTypeSelectionScreen), findsOneWidget);
+        final chooser = find.byType(PortalTypeChooserGrid);
+        expect(
+          tester.widget<PortalTypeChooserGrid>(chooser).listStyle,
+          listStyle,
+        );
+        final choice = PortalRepository.portalDefinitions.first;
+        await tester.tap(
+          find.descendant(
+            of: chooser,
+            matching: find.text(portalTypeDisplayName(null, choice)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(value, choice.typeCode);
+        expect(find.byType(PortalTypeSelectionScreen), findsNothing);
+        expect(find.byIcon(Icons.add_circle_outline), findsNothing);
+        expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+        expect(find.text('No portal type selected'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('portal info icon is labelled as zombie preview in Chinese', (
     tester,

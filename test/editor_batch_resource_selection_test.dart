@@ -4,7 +4,10 @@ import 'dart:convert';
 import 'package:c_editor/bloc/editor/editor_cubit.dart';
 import 'package:c_editor/bloc/settings/settings_cubit.dart';
 import 'package:c_editor/data/level_parser.dart';
+import 'package:c_editor/data/gladiator_row_utils.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/registry/module_registry.dart';
+import 'package:c_editor/data/repository/gladiator_row_config_repository.dart';
 import 'package:c_editor/data/repository/plant_repository.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
 import 'package:c_editor/data/repository/zombie_properties_repository.dart';
@@ -13,11 +16,13 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/editor/events/modify_conveyor_event_screen.dart';
 import 'package:c_editor/screens/editor/modules/conveyor_seedbank_properties_screen.dart';
+import 'package:c_editor/screens/editor/modules/gladiator_row_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/wave_manager_module_screen.dart';
 import 'package:c_editor/screens/editor/tabs/level_settings_tab.dart';
 import 'package:c_editor/screens/editor/tabs/wave_timeline_tab.dart';
 import 'package:c_editor/screens/editor_screen.dart';
 import 'package:c_editor/screens/select/plant_selection_screen.dart';
+import 'package:c_editor/screens/select/module_selection_screen.dart';
 import 'package:c_editor/screens/select/zombie_selection_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -156,12 +161,54 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Future.wait([
       ReferenceRepository.init(),
+      GladiatorRowConfigRepository.init(),
       PlantRepository().init(),
       ZombieRepository().init(),
       ZombiePropertiesRepository.init(),
       ResourceNames.ensureLoaded(),
     ]);
   });
+
+  testWidgets(
+    'adding gladiator inherits the default BaseConfig without local overrides',
+    (tester) async {
+      final level = _level();
+      final definition = _object(level, 'LevelDefinition').objData as Map;
+      definition['Modules'] = List<String>.from(definition['Modules'] as List);
+      final editor = await _pumpEditor(tester, level);
+      tester
+          .widget<LevelSettingsTab>(find.byType(LevelSettingsTab))
+          .onNavigateToAddModule();
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(ModuleSelectionScreen))).pop(
+        ModuleSelectionResult(
+          metadata: ModuleRegistry.getMetadata('GladiatorRowModuleProperties'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final module = _object(level, 'GladiatorRowModule');
+      expect(gladiatorBaseConfigObject(level, module), isNull);
+      expect(
+        module.objData['BaseConfig'],
+        'RTID(DefaultGladiatorRowConfig@PropertySheets)',
+      );
+      expect(
+        (module.objData as Map).containsKey('ZombieWinPunishmentZombiePool'),
+        isFalse,
+      );
+      expect(
+        (module.objData as Map).containsKey('ZombieWinPunishmentZombieLevel'),
+        isFalse,
+      );
+      final modules =
+          _object(level, 'LevelDefinition').objData['Modules'] as List;
+      expect(modules, contains('RTID(GladiatorRowModule@CurrentLevel)'));
+      expect(modules, isNot(contains('RTID(GladiatorRowConfig@CurrentLevel)')));
+      expect(find.byType(GladiatorRowModuleScreen), findsNothing);
+      expect(editor.state.hasChanges, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('dragging a module past the last row keeps it at the end', (
     tester,

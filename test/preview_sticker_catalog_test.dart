@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:c_editor/bundled_plugins/preview_img_cplugin/lib/src/preview/preview_sticker_catalog.dart';
+import 'package:c_editor/data/asset_loader.dart';
 import 'package:c_editor/data/dino_type_catalog.dart';
 import 'package:c_editor/data/repository/fish_type_repository.dart';
+import 'package:c_editor/data/repository/stage_repository.dart';
 import 'package:c_editor/data/repository/tool_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
@@ -67,7 +69,7 @@ void main() {
         'assets/images/others/last.webp',
       ]);
       expect(kPreviewStickerTags.last, 'others');
-      expect(kPreviewStickerTags.take(8), [
+      expect(kPreviewStickerTags.take(9), [
         'plants',
         'zombies',
         'griditems',
@@ -75,6 +77,7 @@ void main() {
         'tool_packets',
         'components',
         'npcs',
+        'armors',
         'round_icons',
       ]);
     },
@@ -275,6 +278,106 @@ void main() {
     );
   });
 
+  test('Roman Glory uses its renamed localized map sticker', () {
+    final roman = stickers.singleWhere(
+      (entry) =>
+          entry.assetPath == 'assets/images/round_icons/Stage_Roman.webp',
+    );
+    expect(roman.tag, 'round_icons');
+    expect(roman.resourceNameKey, 'stage_UnchartedRomaStage');
+    expect(images, contains(roman.assetPath));
+    expect(
+      stickers.any((entry) => entry.assetPath.endsWith('/Suffix_Roman.webp')),
+      isFalse,
+    );
+  });
+
+  test('Expedition Gate retains its named GIF and original stage order', () {
+    const path = 'assets/images/round_icons/Stage_SouDaChe.gif';
+    expect(images, contains(path));
+    final stage = StageRepository.allItems.singleWhere(
+      (entry) => entry.alias == 'SouDaCheStage',
+    );
+    expect(stage.iconName, 'Stage_SouDaChe.gif');
+    final sticker = stickers.singleWhere((entry) => entry.assetPath == path);
+    expect(sticker.resourceNameKey, 'stage_SouDaCheStage');
+    expect(sticker.searchTerms, contains('SouDaCheStage'));
+    final roundIcons = stickers
+        .where((entry) => entry.tag == 'round_icons')
+        .map((entry) => entry.assetPath)
+        .toList();
+    expect(
+      roundIcons.indexOf('assets/images/round_icons/Stage_DaveCup.webp'),
+      lessThan(roundIcons.indexOf(path)),
+    );
+    expect(
+      roundIcons.indexOf(path),
+      lessThan(
+        roundIcons.indexOf('assets/images/round_icons/Stage_Twister.webp'),
+      ),
+    );
+  });
+
+  test(
+    'Spacetime Energy stickers follow module order before loose resources',
+    () {
+      const types = ['wormhole', 'portal', 'blackhole'];
+      final others = stickers.where((entry) => entry.tag == 'others').toList();
+      final paths = others.map((entry) => entry.assetPath).toList();
+      final timePaths = [
+        for (final type in types) 'assets/images/others/timeenergy_$type.webp',
+      ];
+      expect(images, containsAll(timePaths));
+      final first = paths.indexOf(timePaths.first);
+      expect(first, greaterThan(-1));
+      expect(paths.sublist(first, first + 3), timePaths);
+      expect(
+        paths.indexOf('assets/images/others/oaktrain_triple.webp'),
+        lessThan(first),
+      );
+      expect(
+        first + 2,
+        lessThan(paths.indexOf('assets/images/others/sun_large.webp')),
+      );
+      expect(
+        first + 2,
+        lessThan(paths.indexOf('assets/images/others/unknown.webp')),
+      );
+      for (final entry in others.where(
+        (entry) => timePaths.contains(entry.assetPath),
+      )) {
+        expect(entry.nameResolver, isNotNull);
+        expect(entry.searchTerms, contains('TimeEnergy'));
+      }
+    },
+  );
+
+  test('pool music stickers use the new suffix icons and localized names', () {
+    for (final expected in const [
+      (suffix: 'Pool', zh: '泳池白天', en: 'Pool (Day)'),
+      (suffix: 'Fog', zh: '泳池夜晚', en: 'Pool (Night)'),
+    ]) {
+      final path = 'assets/images/round_icons/Suffix_${expected.suffix}.webp';
+      final sticker = stickers.singleWhere((entry) => entry.assetPath == path);
+      expect(sticker.tag, 'round_icons');
+      expect(sticker.resourceNameKey, 'musicSuffix_${expected.suffix}');
+      expect(sticker.searchTerms, contains(expected.suffix));
+      expect(images, contains(path));
+      expect(
+        ResourceNames.lookupWithLocale('zh', sticker.resourceNameKey!),
+        expected.zh,
+      );
+      expect(
+        ResourceNames.lookupWithLocale('en', sticker.resourceNameKey!),
+        expected.en,
+      );
+      expect(
+        ResourceNames.lookupWithLocale('ru', sticker.resourceNameKey!),
+        isNot(sticker.resourceNameKey),
+      );
+    }
+  });
+
   test('mode and NPC icons use dedicated tags and three-language names', () {
     for (final entry in kPreviewModeStickerLabels.entries) {
       final path = 'assets/images/round_icons/${entry.key}.webp';
@@ -297,6 +400,88 @@ void main() {
       }
     }
   });
+
+  test('armor stickers use their own category and shared data names', () {
+    expect(_messages('zh')['previewStickerTagArmors'], '僵尸防具');
+    expect(_messages('en')['previewStickerTagArmors'], 'Zombie armors');
+    expect(_messages('ru')['previewStickerTagArmors'], isNotEmpty);
+    final armorStickers = stickers.where((entry) => entry.tag == 'armors');
+    String stem(String path) => path.replaceFirst(RegExp(r'\.[^/.]+$'), '');
+    expect(
+      armorStickers.map((entry) => stem(entry.assetPath)),
+      unorderedEquals(
+        images
+            .where((path) => path.startsWith('assets/images/armors/'))
+            .map(stem)
+            .toSet(),
+      ),
+    );
+    for (final (image, key) in const [
+      ('Pogo', 'armor_Pogo'),
+      ('CosmicEnergyShield', 'armor_CosmicEnergyShield'),
+      ('ZCorpConeDefault', 'armor_ZCorpConeDefault'),
+      ('CamelSignHeadDefault', 'armor_CamelSignHeadDefault'),
+    ]) {
+      final sticker = armorStickers.singleWhere(
+        (entry) => entry.assetPath == 'assets/images/armors/$image.webp',
+      );
+      expect(sticker.resourceNameKey, key);
+    }
+  });
+
+  test(
+    'armor stickers follow the first wearer in the zombie catalog',
+    () async {
+      final zombies =
+          jsonDecode(await loadJsonString('assets/resources/Zombies.json'))
+              as List;
+      final zombieOrder = {
+        for (final (index, zombie) in zombies.indexed) zombie['id']: index,
+      };
+      final wearers = {
+        'Cone': 'mummy_armor1',
+        'CamelSignBlankDefault': 'camel_segment',
+        'Stick': 'treasureyeti_egypt',
+        'Crown': 'dark_armor3',
+        'Shell': 'beach_shell',
+        'KongfuMarshalHelmet': 'kongfu_basic_armor3',
+        'Eggshell': 'dino_eggshell',
+        'Newspaper': 'modern_newspaper',
+        'MiningTool': 'modern_miner',
+        'Box': 'Neuropathy',
+        'Ladder': 'ladder',
+        'Sled': 'sled_armor_punk',
+        'Pogo': 'pogo',
+        'ScreenDoor': 'ScreenDoor',
+        'Gliding': 'renai_gliding',
+        'ShovelRomeo': 'renai_romeo',
+        'Meteorite': 'moon_armor3',
+        'CosmicEnergyShield': 'moon_ship5000',
+        'FairyTaleArmedGargantuarArmor': 'fairy_tale_armed_gargantuar',
+        'ZCorpConeDefault': 'zcorp_armor1',
+        'StickJourneyToTheWest': 'journey_to_the_west_miner',
+        'GladiatorShield': 'gladiator_zombie',
+        'MiningToolUncharted': 'uncharted_miner',
+        'GoalkeeperGlove': 'Goalkeeper_Zombie',
+        'GiftBox': 'giftbox',
+        'NutCrackerArm': 'nutcracker',
+      };
+      final expected = wearers.keys.toList()
+        ..sort(
+          (a, b) =>
+              zombieOrder[wearers[a]]!.compareTo(zombieOrder[wearers[b]]!),
+        );
+      final selectedPaths = expected.map(
+        (name) => 'assets/images/armors/$name.webp',
+      );
+      expect(
+        stickers
+            .where((sticker) => selectedPaths.contains(sticker.assetPath))
+            .map((sticker) => sticker.assetPath),
+        selectedPaths,
+      );
+    },
+  );
 
   test('lawn components keep their module labels and internal ordering', () {
     final components = stickers
@@ -323,6 +508,10 @@ void main() {
           .every((sticker) => sticker.tag == 'components'),
       isTrue,
     );
+    final iceRoad = components.singleWhere(
+      (sticker) => sticker.assetPath == 'assets/images/tunnels/IceRoad.webp',
+    );
+    expect(iceRoad.nameResolver, isNotNull);
     expect(
       components
           .where((sticker) => sticker.assetPath.contains('MAUSOLEUM'))
@@ -372,7 +561,7 @@ void main() {
         previousRank = rank;
         final resourceIsNamed =
             sticker.resourceNameKey != null &&
-            ['en', 'zh'].every(
+            ['en', 'zh', 'ru'].every(
               (locale) =>
                   ResourceNames.lookupWithLocale(
                     locale,
@@ -388,7 +577,7 @@ void main() {
           reason: 'Missing a real localized name for ${sticker.assetPath}',
         );
         if (sticker.labelKey != null) {
-          for (final locale in ['en', 'zh']) {
+          for (final locale in ['en', 'zh', 'ru']) {
             expect(
               _messages(locale)[sticker.labelKey],
               isNotEmpty,
@@ -400,7 +589,7 @@ void main() {
     },
   );
 
-  for (final locale in ['en', 'zh']) {
+  for (final locale in ['en', 'zh', 'ru']) {
     testWidgets('every $locale hint is localized, never a raw filename', (
       tester,
     ) async {
@@ -442,7 +631,7 @@ void main() {
         stickers
             .firstWhere((entry) => entry.assetPath.endsWith('/sun_large.webp'))
             .localizedName(appContext, translate),
-        locale == 'zh' ? '阳光' : 'Sun',
+        {'zh': '阳光', 'en': 'Sun', 'ru': 'Солнце'}[locale],
       );
       final unknown = stickers.firstWhere(
         (entry) => entry.assetPath == 'assets/images/others/unknown.webp',
@@ -450,11 +639,50 @@ void main() {
       expect(unknown.labelKey, 'previewStickerNameUnknown');
       expect(
         unknown.localizedName(appContext, translate),
-        locale == 'zh' ? '未知' : 'Unknown',
+        {'zh': '未知', 'en': 'Unknown', 'ru': 'Неизвестно'}[locale],
       );
       expect(
         messages['previewGenUnknownBanner'],
-        locale == 'zh' ? '时空主界面' : 'Spacetime Main Menu',
+        {
+          'zh': '时空主界面',
+          'en': 'Spacetime Main Menu',
+          'ru': 'Главное меню пространства-времени',
+        }[locale],
+      );
+      final l10n = AppLocalizations.of(appContext)!;
+      final sharedCone = stickers.singleWhere(
+        (entry) => entry.assetPath == 'assets/images/armors/Cone.webp',
+      );
+      final coneNames = sharedCone
+          .localizedName(appContext, translate)
+          .split(' / ');
+      expect(
+        coneNames,
+        containsAll({
+          ResourceNames.lookupWithLocale(locale, 'armor_Cone'),
+          ResourceNames.lookupWithLocale(locale, 'armor_BasicCone'),
+        }),
+      );
+      expect(coneNames, hasLength(coneNames.toSet().length));
+      for (final expected in {
+        'wormhole': l10n.timeEnergyTriggerWormhole,
+        'portal': l10n.timeEnergyTriggerPortal,
+        'blackhole': l10n.timeEnergyTriggerBlackhole,
+      }.entries) {
+        final sticker = stickers.singleWhere(
+          (entry) =>
+              entry.assetPath ==
+              'assets/images/others/timeenergy_${expected.key}.webp',
+        );
+        expect(sticker.localizedName(appContext, translate), expected.value);
+      }
+      final expedition = stickers.singleWhere(
+        (entry) =>
+            entry.assetPath == 'assets/images/round_icons/Stage_SouDaChe.gif',
+      );
+      expect(
+        expedition.localizedName(appContext, translate),
+        ResourceNames.lookupWithLocale(locale, 'stage_SouDaCheStage'),
       );
     });
   }

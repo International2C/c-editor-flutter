@@ -8,7 +8,11 @@ import 'package:c_editor/screens/editor/modules/level_powerup_module_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/level_test_host.dart';
+
 void main() {
+  setUpAll(loadLevelTestAssets);
+
   test('segment zombies use the matching one-part metadata and ordering', () {
     final zombies =
         (jsonDecode(File('assets/resources/Zombies.json').readAsStringSync())
@@ -78,26 +82,24 @@ void main() {
     expect(decoded.entryFor('powerupflickzombie').freeUseCount, 3);
   });
 
-  test('Power Ups success guidance covers processes that hold the package', () {
+  test('Power Ups order and APK success guidance remain localized', () {
     final zh = lookupAppLocalizations(const Locale('zh'));
-    final en = lookupAppLocalizations(const Locale('en'));
+    final zhTest = levelTestL10n('zh');
+    final en = levelTestL10n();
 
     expect(
       zh.powerUpsOrderInfo,
       '游戏中的金手指会按照此处的顺序排列。拖动 ⋮⋮ 可调整顺序。将金手指从列表中移除后，该金手指将不会在游戏中出现；需要时可在本模块中重新添加。',
     );
-    expect(zh.exportSuccessMessage('dynamic.rsb.smf'), contains('彻底关闭游戏进程'));
+    expect(zhTest.exportSuccessMessage('test.apk'), contains('在 Android 设备上完成安装'));
+    expect(zhTest.exportSuccessMessage('test.apk'), contains('签名与官方游戏签名不同'));
     expect(
-      zh.exportSuccessMessage('dynamic.rsb.smf'),
-      contains('正在占用目标目录的文件管理器'),
+      en.exportSuccessMessage('test.apk'),
+      contains('Install the APK on an Android device'),
     );
     expect(
-      en.exportSuccessMessage('dynamic.rsb.smf'),
-      contains('fully close the game process'),
-    );
-    expect(
-      en.exportSuccessMessage('dynamic.rsb.smf'),
-      contains('file manager currently accessing the target directory'),
+      en.exportSuccessMessage('test.apk'),
+      contains('different signature from the official game'),
     );
   });
 

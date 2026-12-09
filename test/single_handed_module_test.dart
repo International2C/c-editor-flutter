@@ -9,6 +9,8 @@ import 'package:c_editor/screens/editor/tabs/single_handed_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/level_test_host.dart';
+
 Widget _localizedApp(Widget home, {Locale locale = const Locale('en')}) {
   return MaterialApp(
     locale: locale,
@@ -59,6 +61,8 @@ PvzLevelFile _singleHandedLevel(Map<String, dynamic> data) => PvzLevelFile(
 );
 
 void main() {
+  setUpAll(loadLevelTestAssets);
+
   test('Single Handed data round-trips the reference level schema', () {
     final json = _sampleData()..['FutureOfficialField'] = 42;
     final data = SingleHandedPropertiesData.fromJson(json);
@@ -423,16 +427,13 @@ void main() {
     expect(conflicts, hasLength(1));
     expect(
       conflicts.single.second,
-      'All by Oneself conflicts with the Intro Animation module. Using them together will cause the transition effect at the start of the level to behave incorrectly.',
+      'All by Oneself conflicts with intro modules. Using them together will cause the transition effect at the start of the level to behave incorrectly.',
     );
   });
 
-  test('export note keeps Note and item 1 on the same line', () {
-    final zh = lookupAppLocalizations(const Locale('zh'));
-    expect(zh.exportSuccessMessage('dynamic.rsb.smf'), contains('注意：1. 替换前'));
-    expect(
-      zh.exportSuccessMessage('dynamic.rsb.smf'),
-      isNot(contains('注意：\n1.')),
-    );
+  test('APK success guidance explains signatures and transfer cooldown', () {
+    final zh = levelTestL10n('zh');
+    expect(zh.exportSuccessMessage('test.apk'), contains('签名与官方游戏签名不同'));
+    expect(zh.exportSuccessMessage('test.apk'), contains('1小时的设备换绑冷却时间'));
   });
 }

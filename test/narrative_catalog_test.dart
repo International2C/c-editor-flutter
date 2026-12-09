@@ -12,6 +12,54 @@ void main() {
   setUp(NarrativeCatalog.clearCacheForTesting);
 
   test(
+    'narrative labels distinguish first play from replay in every locale',
+    () async {
+      for (final (language, expected) in const [
+        ('zh', ['关卡首次开始前对话', '关卡首次胜利后对话', '关卡再次开始前对话', '关卡再次胜利后对话']),
+        (
+          'en',
+          [
+            'Dialogue before playing the level for the first time',
+            'Dialogue after the first victory',
+            'Dialogue before replaying the level',
+            'Dialogue after winning the level again',
+          ],
+        ),
+        (
+          'ru',
+          [
+            'Диалог перед первым запуском уровня',
+            'Диалог после первой победы',
+            'Диалог перед повторным запуском уровня',
+            'Диалог после повторной победы',
+          ],
+        ),
+      ]) {
+        final catalog = await NarrativeCatalog.load(Locale(language));
+        expect(
+          [
+            catalog.strings.firstIntro,
+            catalog.strings.firstOutro,
+            catalog.strings.replayIntro,
+            catalog.strings.replayOutro,
+          ],
+          expected,
+          reason: language,
+        );
+        expect(
+          catalog.strings.keys,
+          containsAll([
+            'firstIntro',
+            'firstOutro',
+            'replayIntro',
+            'replayOutro',
+          ]),
+        );
+      }
+    },
+  );
+
+  test(
     'dialogue search matches phrases across strikethrough formatting',
     () async {
       final catalog = await NarrativeCatalog.load(const Locale('en'));
@@ -120,10 +168,10 @@ void main() {
       final ru = await NarrativeCatalog.load(const Locale('ru'));
 
       for (final catalog in [zh, en, ru]) {
-        expect(catalog.dialogues, hasLength(669));
+        expect(catalog.dialogues, hasLength(677));
         expect(
           catalog.dialogues.where((entry) => entry.selectable),
-          hasLength(668),
+          hasLength(676),
         );
         expect(
           catalog.dialogues.any(
@@ -139,11 +187,11 @@ void main() {
         );
         expect(
           catalog.forCategory(NarrativeCategory.memoryLane),
-          hasLength(96),
+          hasLength(97),
         );
         expect(
           catalog.forCategory(NarrativeCategory.otherModes),
-          hasLength(141),
+          hasLength(148),
         );
         expect(
           catalog.forCategory(NarrativeCategory.systemTutorials),
@@ -187,6 +235,90 @@ void main() {
         isTrue,
         reason: 'Memory Lane Season 32 is part of the complete safe catalogue.',
       );
+    },
+  );
+
+  test('season challenge titles identify Hard Mode in every locale', () async {
+    for (final (language, marker, floatingCityTitle) in [
+      ('zh', '困难模式', '回忆之旅第32赛季困难模式 - 第13关：浮空城市'),
+      (
+        'en',
+        'Hard Mode',
+        'Memory Lane Season 32 Hard Mode - Level 13: Floating City',
+      ),
+      (
+        'ru',
+        'сложный режим',
+        'Дорога Воспоминаний, сезон 32, сложный режим — уровень 13: Парящий город',
+      ),
+    ]) {
+      final catalog = await NarrativeCatalog.load(Locale(language));
+      final challenges = catalog.dialogues.where(
+        (entry) => RegExp(r'^PVZ1_S\d+_\d+_H_INTRO$').hasMatch(entry.groupId),
+      );
+      expect(challenges, hasLength(93));
+      expect(challenges.every((entry) => entry.title.contains(marker)), isTrue);
+      expect(
+        catalog.findByValue('PVZ1_S32_13_H_INTRO')!.title,
+        floatingCityTitle,
+      );
+      expect(
+        catalog.findByValue('PVZ1MODE_1_INTRO')!.title,
+        isNot(contains(marker)),
+      );
+    }
+  });
+
+  test(
+    'Season 33 Klotski hint keeps its invocation and Dave stage cues',
+    () async {
+      for (final (language, title, speech) in [
+        ('zh', '回忆之旅第33赛季第八周 - 第4关：汽车华容道', '拖动场上的车辆可以推动轮胎。'),
+        (
+          'en',
+          'Memory Lane Season 33 Week 8 - Level 4: Huarong Road',
+          'Drag the vehicles on the lawn to push the tires.',
+        ),
+        (
+          'ru',
+          'Дорога Воспоминаний, сезон 33, неделя 8 — уровень 4: Автомобильный клоцки',
+          'Перетаскивайте машины на поле, чтобы толкать шины.',
+        ),
+      ]) {
+        final catalog = await NarrativeCatalog.load(Locale(language));
+        final entry = catalog.findByValue('S34_060_KLOTSKI_HINT')!;
+        expect(entry.value, 'S34_060_KLOTSKI_HINT');
+        expect(entry.title, title);
+        expect(entry.selectable, isTrue);
+        expect(entry.category, NarrativeCategory.memoryLane);
+        expect(
+          catalog.sectionForEntry(entry).id,
+          NarrativeSectionId.memorySeason33,
+        );
+        expect(entry.characters, ['crazydave']);
+        expect(entry.lines.map((line) => line.kind), [
+          NarrativeLineKind.stage,
+          NarrativeLineKind.speech,
+          NarrativeLineKind.stage,
+        ]);
+        expect(entry.lines.map((line) => line.key), [
+          'NARRATIVE_S34_060_KLOTSKI_HINT_1',
+          'NARRATIVE_S34_060_KLOTSKI_HINT_1',
+          'NARRATIVE_S34_060_KLOTSKI_HINT_2',
+        ]);
+        expect(entry.lines[1].npc, 'crazydave');
+        expect(entry.lines[1].text, speech);
+        expect(entry.lines.first.text, isNotEmpty);
+        expect(entry.lines.last.text, isNotEmpty);
+        expect(
+          searchNarratives(
+            catalog,
+            NarrativeCategory.memoryLane,
+            speech,
+          ).byContent.map((entry) => entry.value),
+          contains('S34_060_KLOTSKI_HINT'),
+        );
+      }
     },
   );
 

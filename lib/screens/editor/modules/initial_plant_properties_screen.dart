@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_editor/data/placement_json_preserver.dart';
 import 'package:c_editor/data/condition_l10n.dart';
 import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/plant_conditions.dart';
@@ -41,6 +42,7 @@ class _InitialPlantPropertiesScreenState
   late String _alias;
   late PvzObject _moduleObj;
   late InitialPlantPropertiesData _data;
+  late PlacementJsonPreserver<InitialPlantPlacementData> _json;
   int _selectedX = 0;
   int _selectedY = 0;
   InitialPlantPlacementData? _editingPlacement;
@@ -77,10 +79,21 @@ class _InitialPlantPropertiesScreenState
       isInitialIntensiveCarrotPlacements:
           _data.isInitialIntensiveCarrotPlacements,
     );
+    _json = PlacementJsonPreserver<InitialPlantPlacementData>(
+      moduleJson: Map<String, dynamic>.from(_moduleObj.objData as Map),
+      items: _data.placements,
+      fieldName: 'InitialPlantPlacements',
+      itemFields: {'GridX', 'GridY', 'TypeName', 'Level', 'Condition'},
+      moduleFields: {'IsInitialIntensiveCarrotPlacements'},
+    );
   }
 
   void _sync() {
-    _moduleObj.objData = _data.toJson();
+    _moduleObj.objData = _json.encode(
+      moduleJson: _data.toJson(),
+      items: _data.placements,
+      itemJson: (item) => item.toJson(),
+    );
     widget.onChanged();
     setState(() {});
   }
@@ -127,6 +140,7 @@ class _InitialPlantPropertiesScreenState
     final newList = List<InitialPlantPlacementData>.from(_data.placements);
     final idx = newList.indexOf(oldPlacement);
     if (idx >= 0) {
+      _json.copyExtras(oldPlacement, newPlacement);
       newList[idx] = newPlacement;
       _data = InitialPlantPropertiesData(
         placements: newList,
@@ -147,6 +161,57 @@ class _InitialPlantPropertiesScreenState
     );
     _sync();
   }
+
+  void _copyPlacement(InitialPlantPlacementData item) {
+    if (!_data.placements.contains(item)) return;
+    final copy = InitialPlantPlacementData.fromJson(item.toJson());
+    _json.copyExtras(item, copy);
+    _data.placements.add(copy);
+    _sync();
+  }
+
+  void _movePlacement(Object rawItem, int column, int row) {
+    if (rawItem is! InitialPlantPlacementData ||
+        !_data.placements.contains(rawItem) ||
+        column < 0 ||
+        column >= _gridCols ||
+        row < 0 ||
+        row >= _gridRows ||
+        (rawItem.gridX == column && rawItem.gridY == row)) {
+      return;
+    }
+    rawItem.gridX = column;
+    rawItem.gridY = row;
+    _selectedX = column;
+    _selectedY = row;
+    _sync();
+  }
+
+  Widget _draggable(InitialPlantPlacementData item, Widget child) =>
+      PlacementDraggable(
+        key: ObjectKey(item),
+        scope: this,
+        item: item,
+        feedback: SizedBox.square(
+          dimension: 48,
+          child: FittedBox(child: _PlantIconSmall(item.typeName)),
+        ),
+        child: child,
+      );
+
+  Widget _dropCell(
+    InitialPlantPlacementData? item,
+    int column,
+    int row,
+    Widget child,
+  ) => PlacementDropTarget(
+    key: ValueKey('placementCell-$column-$row'),
+    scope: this,
+    column: column,
+    row: row,
+    onMove: _movePlacement,
+    child: item == null ? child : _draggable(item, child),
+  );
 
   bool get _isDeepSeaLawn {
     final parsed = LevelParser.parseLevel(widget.levelFile);
@@ -242,121 +307,95 @@ class _InitialPlantPropertiesScreenState
       ),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ModuleAliasInputField(
-                  rtid: widget.rtid,
-                  alias: _alias,
-                  levelFile: widget.levelFile,
-                  onAliasChanged: _handleAliasChanged,
-                  onChanged: widget.onChanged,
-                  accentColor: barColor,
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: SwitchListTile(
-                    title: Text(
-                      l10n.frozenPlantPlacementLastStand,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(
-                      'IsInitialIntensiveCarrotPlacements',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    value: _data.isInitialIntensiveCarrotPlacements == true,
-                    onChanged: (v) {
-                      _data = InitialPlantPropertiesData(
-                        placements: _data.placements,
-                        isInitialIntensiveCarrotPlacements: v ? true : null,
-                      );
-                      _sync();
-                    },
+          PlacementDragScrollArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ModuleAliasInputField(
+                    rtid: widget.rtid,
+                    alias: _alias,
+                    levelFile: widget.levelFile,
+                    onAliasChanged: _handleAliasChanged,
+                    onChanged: widget.onChanged,
+                    accentColor: barColor,
                   ),
-                ),
-                const SizedBox(height: 16),
-                EditorPlacementGridCard(
-                  header: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.frozenPlantPlacementSelectedPosition,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            Text(
-                              'R${_selectedY + 1} : C${_selectedX + 1}',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
+                  const SizedBox(height: 16),
+                  Card(
+                    child: ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        title: Text(
+                          l10n.frozenPlantPlacementLastStand,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
-                      ),
-                    ],
-                  ),
-                  grid: _buildGrid(),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.frozenPlantPlacementPlantList,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ...placementsAtPosition.map(
-                      (p) => _PlacementCard(
-                        placement: p,
-                        gridRows: _gridRows,
-                        gridCols: _gridCols,
-                        showCoordinates: false,
-                        onTap: () {
-                          setState(() {
-                            _selectedX = p.gridX;
-                            _selectedY = p.gridY;
-                            _editingPlacement = p;
-                          });
+                        subtitle: Text(
+                          'IsInitialIntensiveCarrotPlacements',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        value: _data.isInitialIntensiveCarrotPlacements == true,
+                        onChanged: (v) {
+                          _data = InitialPlantPropertiesData(
+                            placements: _data.placements,
+                            isInitialIntensiveCarrotPlacements: v ? true : null,
+                          );
+                          _sync();
                         },
                       ),
                     ),
-                    AddItemCard(onPressed: _handleSelectPlant),
-                  ],
-                ),
-                if (placementsOutsideLawn.isNotEmpty) ...[
-                  const SizedBox(height: 24),
+                  ),
+                  const SizedBox(height: 16),
+                  EditorPlacementGridCard(
+                    header: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.frozenPlantPlacementSelectedPosition,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              Text(
+                                'R${_selectedY + 1} : C${_selectedX + 1}',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    grid: _buildGrid(),
+                  ),
+                  const SizedBox(height: 16),
                   Text(
-                    l10n.outsideLawnItems,
+                    l10n.frozenPlantPlacementPlantList,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
+                  EditorItemCardGrid(
                     spacing: 8,
                     runSpacing: 8,
-                    children: placementsOutsideLawn
-                        .map(
-                          (p) => _PlacementCard(
+                    children: [
+                      ...placementsAtPosition.map(
+                        (p) => _draggable(
+                          p,
+                          _PlacementCard(
                             placement: p,
                             gridRows: _gridRows,
                             gridCols: _gridCols,
-                            showCoordinates: true,
+                            showCoordinates: false,
+                            onCopy: () => _copyPlacement(p),
                             onTap: () {
                               setState(() {
                                 _selectedX = p.gridX;
@@ -365,11 +404,49 @@ class _InitialPlantPropertiesScreenState
                               });
                             },
                           ),
-                        )
-                        .toList(),
+                        ),
+                      ),
+                      AddItemCard(onPressed: _handleSelectPlant),
+                    ],
                   ),
+                  if (placementsOutsideLawn.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    Text(
+                      l10n.outsideLawnItems,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: placementsOutsideLawn
+                          .map(
+                            (p) => _draggable(
+                              p,
+                              _PlacementCard(
+                                placement: p,
+                                gridRows: _gridRows,
+                                gridCols: _gridCols,
+                                showCoordinates: true,
+                                onCopy: () => _copyPlacement(p),
+                                onTap: () {
+                                  setState(() {
+                                    _selectedX = p.gridX;
+                                    _selectedY = p.gridY;
+                                    _editingPlacement = p;
+                                  });
+                                },
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           if (_editingPlacement != null) _buildEditDialog(),
@@ -412,53 +489,60 @@ class _InitialPlantPropertiesScreenState
                           : null;
                       final count = cellPlacements.length;
                       return Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() {
-                            _selectedX = col;
-                            _selectedY = row;
-                          }),
-                          child: Container(
-                            margin: const EdgeInsets.all(0.5),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? theme.colorScheme.primary.withValues(
-                                      alpha: 0.2,
-                                    )
-                                  : Colors.transparent,
-                              border: Border.all(
+                        child: _dropCell(
+                          firstPlacement,
+                          col,
+                          row,
+                          GestureDetector(
+                            onTap: () => setState(() {
+                              _selectedX = col;
+                              _selectedY = row;
+                            }),
+                            child: Container(
+                              margin: const EdgeInsets.all(0.5),
+                              decoration: BoxDecoration(
                                 color: isSelected
-                                    ? theme.colorScheme.primary
-                                    : const Color(0xFFA5D6A7),
-                                width: 0.5,
+                                    ? theme.colorScheme.primary.withValues(
+                                        alpha: 0.2,
+                                      )
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: isSelected
+                                      ? theme.colorScheme.primary
+                                      : const Color(0xFFA5D6A7),
+                                  width: 0.5,
+                                ),
                               ),
-                            ),
-                            child: count > 0 && firstPlacement != null
-                                ? LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      return Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          Positioned.fill(
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(2),
-                                              child: FittedBox(
-                                                fit: BoxFit.contain,
-                                                child: _PlantIconSmall(
-                                                  firstPlacement.typeName,
+                              child: count > 0 && firstPlacement != null
+                                  ? LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        return Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Positioned.fill(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  2,
+                                                ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.contain,
+                                                  child: _PlantIconSmall(
+                                                    firstPlacement.typeName,
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                          if (count > 1)
-                                            GridCellCountBadge(
-                                              label: '+${count - 1}',
-                                              cellWidth: constraints.maxWidth,
-                                            ),
-                                        ],
-                                      );
-                                    },
-                                  )
-                                : null,
+                                            if (count > 1)
+                                              GridCellCountBadge(
+                                                label: '+${count - 1}',
+                                                cellWidth: constraints.maxWidth,
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
                       );
@@ -521,6 +605,7 @@ class _PlacementCard extends StatelessWidget {
     required this.gridCols,
     required this.showCoordinates,
     required this.onTap,
+    required this.onCopy,
   });
 
   final InitialPlantPlacementData placement;
@@ -528,6 +613,7 @@ class _PlacementCard extends StatelessWidget {
   final int gridCols;
   final bool showCoordinates;
   final VoidCallback onTap;
+  final VoidCallback onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -547,90 +633,87 @@ class _PlacementCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          width: 100,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 8, left: 8, right: 8),
-                child: Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: AssetImageWidget(
-                      assetPath: path,
-                      width: 64,
-                      height: 64,
-                      fit: BoxFit.cover,
-                      altCandidates: imageAltCandidates(path),
-                      errorWidget: Container(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        width: 64,
-                        height: 64,
-                      ),
-                    ),
-                  ),
+          width: EditorItemCardLayout.cardWidth(context),
+          child: EditorItemCardBody(
+            onCopy: onCopy,
+            icon: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: AssetImageWidget(
+                assetPath: path,
+                width: 64,
+                height: 64,
+                fit: BoxFit.cover,
+                altCandidates: imageAltCandidates(path),
+                errorWidget: Container(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  width: 64,
+                  height: 64,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      plantName,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        overflow: TextOverflow.ellipsis,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        plantName,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '${l10n.frozenPlantPlacementLevel}: ${placement.level}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      Text(
+                        '${l10n.frozenPlantPlacementLevel}: ${placement.level}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    Text(
-                      placement.condition == null
-                          ? l10n.noConditions
-                          : ConditionL10n.plantLabel(
-                              context,
-                              placement.condition!,
-                            ),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (showCoordinates)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Row(
-                          children: [
-                            Icon(
-                              editorWarningIcon,
-                              color: editorWarningBannerForeground(
-                                theme.brightness,
+                      Text(
+                        placement.condition == null
+                            ? l10n.noConditions
+                            : ConditionL10n.plantLabel(
+                                context,
+                                placement.condition!,
                               ),
-                              size: 16,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'R${placement.gridY + 1}:C${placement.gridX + 1}',
-                              style: theme.textTheme.bodySmall?.copyWith(
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (showCoordinates)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                editorWarningIcon,
                                 color: editorWarningBannerForeground(
                                   theme.brightness,
                                 ),
+                                size: 16,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  'R${placement.gridY + 1}:C${placement.gridX + 1}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: editorWarningBannerForeground(
+                                      theme.brightness,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

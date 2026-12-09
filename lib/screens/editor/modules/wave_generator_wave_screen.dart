@@ -325,8 +325,6 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
   Widget _buildLabeledNumberField({
     required TextEditingController controller,
     required String label,
-    String? helperText,
-    int? helperMaxLines,
     bool enabled = true,
     required ValueChanged<String> onChanged,
   }) {
@@ -345,11 +343,7 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
         TextFormField(
           controller: controller,
           enabled: enabled,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            helperText: helperText,
-            helperMaxLines: helperMaxLines,
-          ),
+          decoration: const InputDecoration(border: OutlineInputBorder()),
           keyboardType: TextInputType.number,
           onChanged: onChanged,
         ),
@@ -885,7 +879,7 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
     if (blackHole != null && blackHole > 0) {
       parts.add(
         l10n?.waveGeneratorWaveSettingsBlackHoleSummary(blackHole) ??
-            'Spacetime black hole: $blackHole columns',
+            'Black Hole: $blackHole columns',
       );
     }
     return parts.isEmpty
@@ -972,16 +966,18 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Card(
-          child: SwitchListTile(
-            title: Text(
-              l10n?.waveGeneratorDisableRandomSpawns ??
-                  'Disable random spawns (DisableRandomSpawns)',
+          child: ResponsiveSwitchTile(
+            tile: SwitchListTile(
+              title: Text(
+                l10n?.waveGeneratorDisableRandomSpawns ??
+                    'Disable random spawns (DisableRandomSpawns)',
+              ),
+              value: _wave.disableRandomSpawns,
+              onChanged: (value) {
+                _wave = _copyWave(disableRandomSpawns: value);
+                _sync();
+              },
             ),
-            value: _wave.disableRandomSpawns,
-            onChanged: (value) {
-              _wave = _copyWave(disableRandomSpawns: value);
-              _sync();
-            },
           ),
         ),
         const SizedBox(height: 12),
@@ -1034,19 +1030,21 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
                   },
                 ),
                 const SizedBox(height: 4),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    l10n?.waveGeneratorWavePointOverride ??
-                        'Reset point trajectory (WavePointOverride)',
+                ResponsiveSwitchTile(
+                  tile: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      l10n?.waveGeneratorWavePointOverride ??
+                          'Reset point trajectory (WavePointOverride)',
+                    ),
+                    value: _wave.wavePointOverride ?? false,
+                    onChanged: _wave.wavePointStart == null
+                        ? null
+                        : (value) {
+                            _wave = _copyWave(wavePointOverride: value);
+                            _sync();
+                          },
                   ),
-                  value: _wave.wavePointOverride ?? false,
-                  onChanged: _wave.wavePointStart == null
-                      ? null
-                      : (value) {
-                          _wave = _copyWave(wavePointOverride: value);
-                          _sync();
-                        },
                 ),
                 const SizedBox(height: 8),
                 _buildPointTrajectoryPreview(l10n),
@@ -1171,17 +1169,19 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n?.waveGeneratorWaitUntilAllDie ??
-                    'Wait until all zombies die (WaitUntilAllZombiesDie)',
+            ResponsiveSwitchTile(
+              tile: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  l10n?.waveGeneratorWaitUntilAllDie ??
+                      'Wait until all zombies die (WaitUntilAllZombiesDie)',
+                ),
+                value: _wave.waitUntilAllZombiesDie ?? false,
+                onChanged: (value) {
+                  _wave = _copyWave(waitUntilAllZombiesDie: value);
+                  _sync();
+                },
               ),
-              value: _wave.waitUntilAllZombiesDie ?? false,
-              onChanged: (value) {
-                _wave = _copyWave(waitUntilAllZombiesDie: value);
-                _sync();
-              },
             ),
             const SizedBox(height: 12),
             _buildLabeledNumberField(
@@ -1343,7 +1343,7 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isTargetZombie)
+        if (isTargetZombie) ...[
           TextFormField(
             initialValue: zombie.targetValidTime?.toString() ?? '',
             decoration: InputDecoration(
@@ -1351,8 +1351,6 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
               labelText:
                   l10n?.waveGeneratorZombieTargetValidTime ??
                   'Target valid time (TargetValidTime)',
-              helperText: l10n?.waveGeneratorZombieTargetValidTimeHint,
-              helperMaxLines: 3,
             ),
             keyboardType: TextInputType.number,
             onChanged: (v) {
@@ -1371,6 +1369,9 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
               );
             },
           ),
+          if (l10n != null)
+            EditorFieldHint(l10n.waveGeneratorZombieTargetValidTimeHint),
+        ],
         const SizedBox(height: 12),
         if (_generatorData.isRiseFromGroundMode)
           WaveGeneratorPositionFields(
@@ -1501,14 +1502,16 @@ class _WaveGeneratorWaveScreenState extends State<WaveGeneratorWaveScreen> {
                         style: Theme.of(context).textTheme.bodySmall,
                       )
                     else ...[
-                      SwitchListTile(
-                        title: Text(l10n?.autoLevel ?? 'Auto level'),
-                        value: levelValue == 0,
-                        onChanged: (v) {
-                          final nextLevel = v ? 0 : 1;
-                          setModalState(() => levelValue = nextLevel);
-                          _setZombieLevel(index, v ? null : 1);
-                        },
+                      ResponsiveSwitchTile(
+                        tile: SwitchListTile(
+                          title: Text(l10n?.autoLevel ?? 'Auto level'),
+                          value: levelValue == 0,
+                          onChanged: (v) {
+                            final nextLevel = v ? 0 : 1;
+                            setModalState(() => levelValue = nextLevel);
+                            _setZombieLevel(index, v ? null : 1);
+                          },
+                        ),
                       ),
                       if (levelValue != 0)
                         Column(

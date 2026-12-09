@@ -331,24 +331,22 @@ class _RobotSpawnEntryCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n?.zombossMechRobotSpawnPlantfood ?? 'Plant food',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                Switch(
-                  value: entry.hasPlantfood,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onChanged: editable
-                      ? (v) {
-                          entry.hasPlantfood = v;
-                          onChanged(entry);
-                        }
-                      : null,
-                ),
-              ],
+            EditorResponsiveActionRow(
+              scaleBreakpointWithText: true,
+              content: Text(
+                l10n?.zombossMechRobotSpawnPlantfood ?? 'Plant food',
+                style: theme.textTheme.bodyMedium,
+              ),
+              action: Switch(
+                value: entry.hasPlantfood,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: editable
+                    ? (v) {
+                        entry.hasPlantfood = v;
+                        onChanged(entry);
+                      }
+                    : null,
+              ),
             ),
           ],
         ),

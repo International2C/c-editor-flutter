@@ -1,8 +1,6 @@
-import 'package:c_editor/data/oak_archery_preview.dart';
-import 'package:c_editor/data/wave_generator_level_utils.dart';
-import 'package:c_editor/data/zombie_display_utils.dart';
-import 'package:c_editor/widgets/oak_train_warnings.dart';
 import 'package:c_editor/data/gladiator_row_utils.dart';
+import 'package:c_editor/data/ice_road_tile_data.dart';
+import 'package:c_editor/widgets/ice_road_tile_preview.dart';
 import 'package:c_editor/widgets/gladiator_row_preview.dart';
 import 'dart:math' as math;
 
@@ -33,6 +31,17 @@ import 'package:c_editor/data/armrack_type_catalog.dart';
 import 'package:c_editor/data/grid_override_module_utils.dart';
 import 'package:c_editor/screens/common/level_preview_grid_helpers.dart';
 import 'package:c_editor/screens/level_overview/level_overview_widgets.dart';
+import 'package:c_editor/screens/level_overview/heian_wind_overview_card.dart';
+import 'package:c_editor/screens/level_overview/wave_generator_overview_card.dart';
+import 'package:c_editor/screens/level_overview/memory_cannon_overview_cards.dart';
+import 'package:c_editor/screens/level_overview/oak_statue_overview_cards.dart';
+import 'package:c_editor/screens/level_overview/overview_equal_height_wrap.dart';
+import 'package:c_editor/screens/level_overview/overview_info_chip.dart';
+import 'package:c_editor/screens/level_overview/overview_info_palette.dart';
+import 'package:c_editor/screens/level_overview/overview_info_row.dart';
+import 'package:c_editor/screens/level_overview/overview_section_header.dart';
+import 'package:c_editor/screens/level_overview/overview_grid_visibility.dart';
+import 'package:c_editor/screens/level_overview/overview_preview_browser.dart';
 import 'package:c_editor/widgets/lawn_grid.dart';
 import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
@@ -241,12 +250,13 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
 
     if (mounted) {
       final l10n = AppLocalizations.of(context)!;
-      final cats = collectGridPreviewCategories(
-        context,
+      final cats = filterOverviewGridCategories(
         widget.levelFile,
-        l10n,
+        collectGridPreviewCategories(context, widget.levelFile, l10n),
       );
       _cachedGridCategories = cats;
+      _plantTypeIndex =
+          hasOverviewPlantPlacements(widget.levelFile, frozen: false) ? 0 : 1;
 
       if (cats.isNotEmpty) {
         if (cats.any((c) => c.kind == GridPreviewModuleKind.plants)) {
@@ -324,6 +334,8 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
         return l10n.moduleTitle_SouDaCheTunnelDefendDefault;
       case GridPreviewModuleKind.gulliverTunnel:
         return l10n.moduleTitle_InitialGridItemGulliverTunnelProperties;
+      case GridPreviewModuleKind.iceRoadTile:
+        return l10n.moduleTitle_IceRoadTileModuleProperties;
       case GridPreviewModuleKind.renaissance:
         return l10n.renaissanceStatues;
       case GridPreviewModuleKind.vases:
@@ -340,6 +352,11 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
         return l10n.moduleTitle_DropShipProperties;
       case GridPreviewModuleKind.protectPlants:
         return l10n.moduleTitle_ProtectThePlantChallengeProperties;
+      case GridPreviewModuleKind.initialProtectedPlants:
+        return ChallengeResourceL10n.title(
+          context,
+          'StarChallengeProtectPlantProps',
+        );
       case GridPreviewModuleKind.seeingStars:
         return l10n.moduleTitle_PVZ1SeeingStarsModuleProperties;
       case GridPreviewModuleKind.protectItems:
@@ -367,15 +384,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
 
   bool _isChallengeKind(GridPreviewModuleKind kind) {
     return kind == GridPreviewModuleKind.protectPlants ||
+        kind == GridPreviewModuleKind.initialProtectedPlants ||
         kind == GridPreviewModuleKind.protectItems ||
         kind == GridPreviewModuleKind.flowers ||
         kind == GridPreviewModuleKind.seeingStars;
-  }
-
-  int _parseCoord(dynamic val) {
-    if (val == null) return 0;
-    if (val is num) return val.toInt();
-    return double.tryParse(val.toString())?.toInt() ?? 0;
   }
 
   @override
@@ -414,28 +426,14 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     }
 
     if (levelDef == null) {
-      return Dialog(
+      return AlertDialog(
+        scrollable: true,
         constraints: const BoxConstraints(maxWidth: 400),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(widget.fileName, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 12),
-              Text(l10n.noLevelDefinitionHint),
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: widget.onClose,
-                  child: Text(l10n.close),
-                ),
-              ),
-            ],
-          ),
-        ),
+        title: Text(widget.fileName, style: theme.textTheme.titleLarge),
+        content: Text(l10n.noLevelDefinitionHint),
+        actions: [
+          TextButton(onPressed: widget.onClose, child: Text(l10n.close)),
+        ],
       );
     }
 
@@ -446,11 +444,26 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           _buildConveyorCard(context, theme, l10n),
           _buildCopycatCard(context, theme, l10n),
           _buildSeeingStarsCard(context, theme, l10n),
-          _buildOakArcheryCard(theme, l10n),
-          _buildWaveGeneratorCard(theme, l10n),
+          buildCamelMinigameOverviewCard(
+            context: context,
+            levelFile: widget.levelFile,
+          ),
+          buildCannonMinigameOverviewCard(
+            context: context,
+            levelFile: widget.levelFile,
+          ),
+          buildOakTrainOverviewCard(
+            context: context,
+            levelFile: widget.levelFile,
+          ),
+          buildStatueMazeOverviewCard(
+            context: context,
+            levelFile: widget.levelFile,
+          ),
+          WaveGeneratorOverviewCard(levelFile: widget.levelFile),
           _buildSingleHandedCard(context, theme, l10n),
           _buildSeedRainCard(context, theme, l10n),
-          _buildHeianWindCard(context, theme, l10n),
+          HeianWindOverviewCard(levelFile: widget.levelFile),
           _buildPrePlacedCard(context, theme, l10n),
           _buildEncounterCard(context, theme, l10n),
           _buildModulesCard(context, theme, l10n),
@@ -521,10 +534,11 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                         child: ScrollConfiguration(
                           behavior: ScrollConfiguration.of(
                             context,
-                          ).copyWith(scrollbars: false),
+                          ).copyWith(scrollbars: false, overscroll: false),
                           child: SingleChildScrollView(
                             key: const ValueKey('levelOverviewScroll'),
                             controller: _contentScrollController,
+                            physics: const ClampingScrollPhysics(),
                             primary: false,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -661,16 +675,6 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           ],
         );
       },
-    );
-  }
-
-  Widget _buildSectionTitle(String title, ThemeData theme, {Color? color}) {
-    return Text(
-      title,
-      style: theme.textTheme.titleMedium?.copyWith(
-        color: color ?? theme.colorScheme.primary.withValues(alpha: 0.9),
-        fontWeight: FontWeight.bold,
-      ),
     );
   }
 
@@ -987,17 +991,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                  ),
-                  _buildSectionTitle(l10n.levelBasicInfo, theme),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.info_outline,
+                title: l10n.levelBasicInfo,
+                color: theme.colorScheme.primary.withValues(alpha: 0.9),
               ),
             ),
             LayoutBuilder(
@@ -1027,34 +1024,16 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                       ),
                     ],
                     const SizedBox(height: 6),
-                    Text(
-                      '${l10n.overviewLawn}: $worldName$customSuffix',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.8,
-                        ),
-                        fontSize: 14,
-                      ),
+                    _buildSummaryTextInfo(
+                      text: '${l10n.overviewLawn}: $worldName$customSuffix',
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${l10n.musicSuffix}: $musicSuffixDisplay',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.8,
-                        ),
-                        fontSize: 14,
-                      ),
+                    _buildSummaryTextInfo(
+                      text: '${l10n.musicSuffix}: $musicSuffixDisplay',
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${l10n.musicType}: $musicTypeDisplay',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.8,
-                        ),
-                        fontSize: 14,
-                      ),
+                    _buildSummaryTextInfo(
+                      text: '${l10n.musicType}: $musicTypeDisplay',
                     ),
                     FutureBuilder<NarrativeCatalog>(
                       future: _narrativeCatalogFuture,
@@ -1067,37 +1046,47 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                             ? catalog.strings.noDialogue
                             : catalog.findByValue(value)?.title ??
                                   value.toString();
-                        final style = TextStyle(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.8,
-                          ),
-                          fontSize: 14,
-                        );
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: 4),
-                            Text(
-                              '${catalog.strings.firstIntro}: ${title(def.firstIntroNarrative)}',
-                              key: const ValueKey(
+                            _buildSummaryTextInfo(
+                              text:
+                                  '${catalog.strings.firstIntro}: ${title(def.firstIntroNarrative)}',
+                              textKey: const ValueKey(
                                 'overview-first-intro-narrative',
                               ),
-                              style: style,
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              '${catalog.strings.firstOutro}: ${title(def.firstOutroNarrative)}',
-                              key: const ValueKey(
+                            _buildSummaryTextInfo(
+                              text:
+                                  '${catalog.strings.firstOutro}: ${title(def.firstOutroNarrative)}',
+                              textKey: const ValueKey(
                                 'overview-first-outro-narrative',
                               ),
-                              style: style,
+                            ),
+                            const SizedBox(height: 4),
+                            _buildSummaryTextInfo(
+                              text:
+                                  '${catalog.strings.replayIntro}: ${title(def.replayIntroNarrative)}',
+                              textKey: const ValueKey(
+                                'overview-replay-intro-narrative',
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            _buildSummaryTextInfo(
+                              text:
+                                  '${catalog.strings.replayOutro}: ${title(def.replayOutroNarrative)}',
+                              textKey: const ValueKey(
+                                'overview-replay-outro-narrative',
+                              ),
                             ),
                           ],
                         );
                       },
                     ),
                     const SizedBox(height: 12),
-                    Wrap(
+                    OverviewEqualHeightWrap(
                       spacing: 10,
                       runSpacing: 10,
                       children: [
@@ -1308,15 +1297,16 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
             if (mowerName != null) ...[
               const SizedBox(height: 16),
               Wrap(
-                crossAxisAlignment: WrapCrossAlignment.start,
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Icon(Icons.grass, size: 16, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
                   Text(
                     '${l10n.lawnMowerTypeLabel}: ',
                     style: TextStyle(
                       fontSize: 14,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      color: theme.colorScheme.onSurface.withValues(alpha: .6),
                     ),
                   ),
                   Text(
@@ -1399,19 +1389,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Icon(
-                    Icons.inventory_2_outlined,
-                    size: 20,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSectionTitle(_p('previewSeedBank', 'Seed Bank'), theme),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.inventory_2_outlined,
+                title: _p('previewSeedBank', 'Seed Bank'),
+                color: theme.colorScheme.primary.withValues(alpha: 0.9),
               ),
             ),
 
@@ -1466,53 +1447,15 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
             ],
 
             const SizedBox(height: 20),
-            if (isZombieMode)
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.swap_horiz,
-                    size: 18,
-                    color: Colors.blueAccent,
-                  ),
-                  Text(
-                    "${l10n.reverseZombieFactionTitle}: ",
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.blueAccent,
-                    ),
-                  ),
-                  Icon(
-                    isReversedFaction ? Icons.check : Icons.close,
-                    size: 18,
-                    color: isReversedFaction
-                        ? Colors.greenAccent
-                        : Colors.redAccent,
-                  ),
-                ],
-              )
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.trending_up,
-                    size: 18,
-                    color: Colors.blueAccent,
-                  ),
-                  Text(
-                    levelText,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.blueAccent,
-                    ),
-                  ),
-                ],
-              ),
+            OverviewInfoRow(
+              icon: isZombieMode
+                  ? (isReversedFaction ? Icons.check : Icons.close)
+                  : Icons.trending_up,
+              label: isZombieMode
+                  ? '${l10n.reverseZombieFactionTitle}: '
+                        '${isReversedFaction ? '✓' : '✕'}'
+                  : levelText,
+            ),
           ],
         ),
       ),
@@ -1614,22 +1557,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Icon(
-                    Icons.conveyor_belt,
-                    size: 20,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSectionTitle(
-                    l10n.moduleTitle_ConveyorSeedBankProperties,
-                    theme,
-                  ),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.conveyor_belt,
+                title: l10n.moduleTitle_ConveyorSeedBankProperties,
+                color: theme.colorScheme.primary.withValues(alpha: 0.9),
               ),
             ),
 
@@ -1750,6 +1681,15 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
       ),
     );
   }
+
+  Widget _buildSummaryTextInfo({required String text, Key? textKey}) => Text(
+    text,
+    key: textKey,
+    style: TextStyle(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .8),
+      fontSize: 14,
+    ),
+  );
 
   Widget _buildSummaryAssetChip({
     required String iconId,
@@ -1914,6 +1854,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     ThemeData theme,
     AppLocalizations l10n,
   ) {
+    if (_cachedGridCategories.isEmpty) return const SizedBox.shrink();
     final (rows, cols) = getGridDimensions(widget.levelFile);
     final isNarrow = MediaQuery.sizeOf(context).width < 600;
 
@@ -1995,21 +1936,11 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                     ? _buildPrePlacedTabSwitcher(l10n, allGridCategories)
                     : const SizedBox.shrink();
 
-                final titlePart = Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  children: [
-                    Icon(
-                      Icons.grid_view,
-                      size: 20,
-                      color: tabColor.withValues(alpha: 0.9),
-                    ),
-                    _buildSectionTitle(
-                      _p('previewPrePlaced', 'Placement'),
-                      theme,
-                      color: tabColor,
-                    ),
-                  ],
+                final titlePart = OverviewSectionHeader(
+                  icon: Icons.grid_view,
+                  title: _p('previewPrePlaced', 'Placement'),
+                  color: tabColor,
+                  iconColor: tabColor.withValues(alpha: 0.9),
                 );
 
                 if (constraints.maxWidth > 550) {
@@ -2036,8 +1967,6 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               _buildDedicatedZombossGrid(rows, cols, l10n, theme)
             else if (activeTabIndex == 4)
               _buildDedicatedBossGrid(rows, cols, l10n, theme)
-            else if (allGridCategories.isEmpty)
-              _buildLawnGrid([], '', activeTabIndex, isEmptyGrid: true)
             else if (activeTabIndex == 1 ||
                 activeTabIndex == 2 ||
                 activeTabIndex == 5)
@@ -2048,10 +1977,17 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                       .toSet()
                       .toList();
                   final showSidebar = kinds.length > 1 || activeTabIndex == 5;
-                  final useVerticalLayout = constraints.maxWidth < 450;
-
-                  if (!showSidebar) {
-                    return Column(
+                  return OverviewPreviewBrowser(
+                    key: const ValueKey('overviewPrePlacedBrowser'),
+                    sidebar: showSidebar
+                        ? _buildModuleSidebar(
+                            gridCategories,
+                            activeGridKey,
+                            l10n,
+                            theme,
+                          )
+                        : null,
+                    preview: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildSubCategoryHeader(
@@ -2059,7 +1995,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                           activeGridKey,
                           l10n,
                           theme,
-                          showModuleLabel: activeTabIndex == 2,
+                          showModuleLabel: !showSidebar && activeTabIndex == 2,
                         ),
                         const SizedBox(height: 12),
                         _buildLawnGrid(
@@ -2079,109 +2015,22 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                           ),
                         _buildCellContentFooter(theme, l10n),
                       ],
-                    );
-                  }
-
-                  if (useVerticalLayout) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          height: 120,
-                          child: _buildModuleSidebar(
-                            gridCategories,
-                            activeGridKey,
-                            l10n,
-                            theme,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        _buildSubCategoryHeader(
-                          gridCategories,
-                          activeGridKey,
-                          l10n,
-                          theme,
-                        ),
-                        const SizedBox(height: 12),
-                        _buildLawnGrid(
-                          gridCategories,
-                          activeGridKey,
-                          activeTabIndex,
-                        ),
-                        if (activeTabIndex == 1 &&
-                            gridCategories.any(
-                              (c) => c.kind == GridPreviewModuleKind.dropShip,
-                            ))
-                          _buildDropShipFooter(
-                            gridCategories,
-                            activeGridKey,
-                            theme,
-                            l10n,
-                          ),
-                        _buildCellContentFooter(theme, l10n),
-                      ],
-                    );
-                  }
-
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 160,
-                        height: 380,
-                        child: _buildModuleSidebar(
-                          gridCategories,
-                          activeGridKey,
-                          l10n,
-                          theme,
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildSubCategoryHeader(
-                              gridCategories,
-                              activeGridKey,
-                              l10n,
-                              theme,
-                            ),
-                            const SizedBox(height: 12),
-                            _buildLawnGrid(
-                              gridCategories,
-                              activeGridKey,
-                              activeTabIndex,
-                            ),
-                            if (activeTabIndex == 1 &&
-                                gridCategories.any(
-                                  (c) =>
-                                      c.kind == GridPreviewModuleKind.dropShip,
-                                ))
-                              _buildDropShipFooter(
-                                gridCategories,
-                                activeGridKey,
-                                theme,
-                                l10n,
-                              ),
-                            _buildCellContentFooter(theme, l10n),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
                   );
                 },
               )
             else ...[
               if (activeTabIndex == 0 &&
-                  widget.levelFile.objects.any(
-                    (o) =>
-                        o.objClass == 'FrozenPlantPlacement' ||
-                        o.objClass == 'InitialPlantProperties',
-                  ))
+                  hasOverviewPlantPlacements(widget.levelFile, frozen: false) &&
+                  hasOverviewPlantPlacements(widget.levelFile, frozen: true))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _buildPlantTypeTabSwitcher(l10n),
+                )
+              else if (activeTabIndex == 0 && _plantTypeIndex == 1)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildSubSectionTitle(l10n.previewFrozenPlants, theme),
                 ),
               _buildLawnGrid(gridCategories, activeGridKey, activeTabIndex),
               _buildCellContentFooter(theme, l10n),
@@ -2483,12 +2332,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     ThemeData theme,
   ) {
     final kinds = categories.map((c) => c.kind).toSet().toList();
+    if (kinds.isEmpty) return const SizedBox.shrink();
     final selectedOption = _selectedGridCategory(categories, activeKey);
     final selectedKind = selectedOption?.kind ?? kinds.first;
 
-    final isMobile =
-        theme.platform == TargetPlatform.android ||
-        theme.platform == TargetPlatform.iOS;
     final sideColor =
         selectedKind == GridPreviewModuleKind.zombies ||
             selectedKind == GridPreviewModuleKind.dropShip
@@ -2498,66 +2345,22 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               ? const Color(0xFF2E7D32)
               : const Color(0xFFFFA726));
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-        ),
-      ),
-      child: Scrollbar(
-        controller: _sidebarScrollController,
-        thumbVisibility: !isMobile,
-        interactive: true,
-        child: ListView.builder(
-          controller: _sidebarScrollController,
-          padding: EdgeInsets.zero,
-          itemCount: kinds.length,
-          itemBuilder: (context, index) {
-            final kind = kinds[index];
-            final isSelected = kind == selectedKind;
-            return InkWell(
-              onTap: () {
-                final firstOfKind = categories.firstWhere(
-                  (c) => c.kind == kind,
-                );
-                setState(() {
-                  _gridItemCategoryKey = firstOfKind.key;
-                  _selectedX = null;
-                  _selectedY = null;
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? theme.colorScheme.onSurface.withValues(alpha: 0.05)
-                      : null,
-                  border: isSelected
-                      ? Border(left: BorderSide(color: sideColor, width: 3))
-                      : null,
-                ),
-                child: Text(
-                  _getModuleLabel(kind, l10n),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isSelected
-                        ? theme.colorScheme.onSurface
-                        : theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+    return OverviewPreviewSidebar(
+      key: const ValueKey('overviewPrePlacedSidebar'),
+      labels: [for (final kind in kinds) _getModuleLabel(kind, l10n)],
+      selectedIndex: kinds.indexOf(selectedKind),
+      controller: _sidebarScrollController,
+      accentColor: sideColor,
+      onSelected: (index) {
+        final firstOfKind = categories.firstWhere(
+          (c) => c.kind == kinds[index],
+        );
+        setState(() {
+          _gridItemCategoryKey = firstOfKind.key;
+          _selectedX = null;
+          _selectedY = null;
+        });
+      },
     );
   }
 
@@ -3050,18 +2853,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     int rows,
     int cols,
     LevelPreviewGridStyle style,
+    Iterable<ProtectPlantData> plants,
   ) {
-    final pData = readProtectPlantData(widget.levelFile);
-    if (pData == null)
-      return _buildCompositeLawnGrid(
-        rows: rows,
-        cols: cols,
-        style: style,
-        cellBuilder: (col, row) => null,
-      );
-
     final data = <String, List<String>>{};
-    for (var p in pData.plants) {
+    for (final p in plants) {
       final key = '${p.gridX},${p.gridY}';
       data[key] ??= [];
       data[key]!.add(_cleanId(p.plantType));
@@ -3189,6 +2984,43 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     );
   }
 
+  Widget _buildIceRoadTileGrid(
+    int rows,
+    int cols,
+    LevelPreviewGridStyle style,
+  ) {
+    final data = readIceRoadTileData(widget.levelFile);
+    final l10n = AppLocalizations.of(context)!;
+    return _buildCompositeLawnGrid(
+      rows: rows,
+      cols: cols,
+      style: style,
+      cellBuilder: (col, row) {
+        // The game creates a platform instead of a trail on shared cells.
+        final platform =
+            data?.hasTile(IceRoadTileKind.platform, col, row) == true;
+        if (!platform &&
+            data?.hasTile(IceRoadTileKind.trail, col, row) != true) {
+          return null;
+        }
+        final kind = platform
+            ? IceRoadTileKind.platform
+            : IceRoadTileKind.trail;
+        return Tooltip(
+          message: platform
+              ? l10n.iceRoadPlatformsLabel
+              : l10n.iceRoadTrailsLabel,
+          child: SizedBox.expand(
+            key: ValueKey(
+              'iceRoadPreview_${platform ? 'platform' : 'trail'}:$col:$row',
+            ),
+            child: IceRoadTilePreview(kind: kind),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildRoofGrid(int rows, int cols, LevelPreviewGridStyle style) {
     final data = readRoofPropertiesData(widget.levelFile);
     return _buildCompositeLawnGrid(
@@ -3219,15 +3051,12 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
   Widget _buildLawnGrid(
     List<GridPreviewCategoryOption> gridCategories,
     String activeGridKey,
-    int activeTabIndex, {
-    bool isEmptyGrid = false,
-  }) {
+    int activeTabIndex,
+  ) {
     final GridPreviewModuleKind activeKind;
     final category = _selectedGridCategory(gridCategories, activeGridKey);
 
-    if (isEmptyGrid) {
-      activeKind = GridPreviewModuleKind.empty;
-    } else if (activeTabIndex == 3) {
+    if (activeTabIndex == 3) {
       activeKind = GridPreviewModuleKind.zombossMech;
     } else if (activeTabIndex == 4) {
       activeKind = GridPreviewModuleKind.zomboss;
@@ -3442,8 +3271,22 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
         return _buildExpeditionTilesGrid(rows, cols, style);
       case GridPreviewModuleKind.gulliverTunnel:
         return _buildGulliverGrid(rows, cols, style);
+      case GridPreviewModuleKind.iceRoadTile:
+        return _buildIceRoadTileGrid(rows, cols, style);
       case GridPreviewModuleKind.protectPlants:
-        return _buildProtectPlantsGrid(rows, cols, style);
+        return _buildProtectPlantsGrid(
+          rows,
+          cols,
+          style,
+          readProtectPlantData(widget.levelFile)?.plants ?? const [],
+        );
+      case GridPreviewModuleKind.initialProtectedPlants:
+        return _buildProtectPlantsGrid(
+          rows,
+          cols,
+          style,
+          readInitialProtectedPlants(widget.levelFile),
+        );
       case GridPreviewModuleKind.seeingStars:
         return _buildSeeingStarsGrid(rows, cols, style);
       case GridPreviewModuleKind.protectItems:
@@ -3736,71 +3579,6 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     );
   }
 
-  Widget _buildOakArcheryCard(ThemeData theme, AppLocalizations l10n) {
-    final obj = findModuleObject(widget.levelFile, 'OakTrainProperties');
-    if (obj?.objData is! Map) return const SizedBox.shrink();
-    final data = OakTrainPropertiesData.fromJson(
-      Map<String, dynamic>.from(obj!.objData as Map),
-    );
-    return Card(
-      child: _OverviewCardPadding(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildSectionTitle(l10n.moduleTitle_OakTrainProperties, theme),
-            const SizedBox(height: 12),
-            OakTrainWarnings(levelFile: widget.levelFile),
-            for (final field in oakArcheryFields(data, l10n))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Image.asset(
-                      'assets/images/${field.icon}',
-                      width: 36,
-                      height: 36,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text('${field.label}: ${field.value}')),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWaveGeneratorCard(ThemeData theme, AppLocalizations l10n) {
-    final data = WaveGeneratorLevelUtils.readData(widget.levelFile);
-    if (data == null) return const SizedBox.shrink();
-    return Card(
-      child: _OverviewCardPadding(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildSectionTitle(l10n.moduleTitle_WaveGeneratorProperties, theme),
-            const SizedBox(height: 12),
-            for (final line in waveGeneratorPreviewLines(
-              data,
-              l10n,
-              (id) => ZombieDisplayUtils.localizedName(
-                context,
-                typeOrRtid: id,
-                levelFile: widget.levelFile,
-              ),
-            ))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(line),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildEncounterCard(
     BuildContext context,
     ThemeData theme,
@@ -3840,20 +3618,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               padding: const EdgeInsets.only(bottom: 16),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final titlePart = Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    children: [
-                      Icon(
-                        Icons.layers_outlined,
-                        size: 20,
-                        color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                      ),
-                      _buildSectionTitle(
-                        _p('previewLevelContent', 'Level Content'),
-                        theme,
-                      ),
-                    ],
+                  final titlePart = OverviewSectionHeader(
+                    icon: Icons.layers_outlined,
+                    title: _p('previewLevelContent', 'Level Content'),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
                   );
 
                   if (constraints.maxWidth > 500) {
@@ -3952,21 +3720,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Icon(
-                    Icons.question_mark,
-                    size: 20,
-                    color: const Color(0xFF4AC380),
-                  ),
-                  _buildSectionTitle(
-                    title,
-                    theme,
-                    color: const Color(0xFF4AC380),
-                  ),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.question_mark,
+                title: title,
+                color: const Color(0xFF4AC380),
               ),
             ),
             if (data.plantBlackList.isNotEmpty) ...[
@@ -3991,7 +3748,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               ),
               const SizedBox(height: 20),
             ],
-            Wrap(
+            OverviewEqualHeightWrap(
               spacing: 12,
               runSpacing: 10,
               children: [
@@ -4049,20 +3806,13 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  const Icon(Icons.star, size: 20, color: accent),
-                  _buildSectionTitle(
-                    l10n.moduleTitle_PVZ1SeeingStarsModuleProperties,
-                    theme,
-                    color: accent,
-                  ),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.star,
+                title: l10n.moduleTitle_PVZ1SeeingStarsModuleProperties,
+                color: accent,
               ),
             ),
-            Wrap(
+            OverviewEqualHeightWrap(
               spacing: 12,
               runSpacing: 10,
               children: [
@@ -4070,13 +3820,13 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                   icon: Icons.loop,
                   label:
                       '${l10n.seeingStarsCycleWaveLabel}: ${data.cycleIndex}',
-                  color: accent,
+                  color: overviewInfoColor(context, OverviewInfoTone.quantity),
                   theme: theme,
                 ),
                 _buildInfoChip(
                   icon: Icons.timer_outlined,
                   label: '${l10n.seeingStarsSettlementLabel}: ${settlement}s',
-                  color: accent,
+                  color: overviewInfoColor(context, OverviewInfoTone.duration),
                   theme: theme,
                 ),
               ],
@@ -4163,13 +3913,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  const Icon(Icons.sledding, size: 20, color: accent),
-                  _buildSectionTitle(title, theme, color: accent),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.sledding,
+                title: title,
+                color: accent,
               ),
             ),
             if (data != null) ...[
@@ -4180,7 +3927,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               const SizedBox(height: 10),
               _buildSingleHandedPlantPath(context, data, theme, l10n),
               const SizedBox(height: 18),
-              Wrap(
+              OverviewEqualHeightWrap(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
@@ -4188,42 +3935,51 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                     icon: Icons.rocket_launch,
                     label:
                         '${l10n.singleHandedMissileCount}: ${data.missileCount}',
-                    color: Colors.deepOrangeAccent,
+                    color: overviewInfoColor(
+                      context,
+                      OverviewInfoTone.quantity,
+                    ),
                     theme: theme,
                   ),
                   _buildInfoChip(
                     icon: Icons.schedule,
                     label:
                         '${l10n.singleHandedMissileInterval}: ${_formatSingleHandedNumber(data.missileInterval)}',
-                    color: Colors.orangeAccent,
+                    color: overviewInfoColor(
+                      context,
+                      OverviewInfoTone.duration,
+                    ),
                     theme: theme,
                   ),
                   _buildInfoChip(
                     icon: Icons.notification_important_outlined,
                     label:
                         '${l10n.singleHandedWarningTime}: ${_formatSingleHandedNumber(data.rocketHitTime)}',
-                    color: Colors.amber,
+                    color: overviewInfoColor(context, OverviewInfoTone.delay),
                     theme: theme,
                   ),
                   _buildInfoChip(
                     icon: Icons.speed,
                     label:
                         '${l10n.singleHandedRocketSpeed}: ${_formatSingleHandedNumber(data.rocketSpeed)}',
-                    color: Colors.lightBlueAccent,
+                    color: overviewInfoColor(context, OverviewInfoTone.speed),
                     theme: theme,
                   ),
                   _buildInfoChip(
                     icon: Icons.directions_run,
                     label:
                         '${l10n.singleHandedZombieSpeedMultiplier}: x${_formatSingleHandedNumber(data.zombiesWalkSpeed)}',
-                    color: Colors.purpleAccent,
+                    color: overviewInfoColor(
+                      context,
+                      OverviewInfoTone.slowdown,
+                    ),
                     theme: theme,
                   ),
                   _buildInfoChip(
                     icon: Icons.favorite_outline,
                     label:
                         '${l10n.singleHandedZombieHealthMultiplier}: x${_formatSingleHandedNumber(data.zombiesHitpointsPercent)}',
-                    color: Colors.redAccent,
+                    color: overviewInfoColor(context, OverviewInfoTone.health),
                     theme: theme,
                   ),
                 ],
@@ -4232,10 +3988,11 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                 const SizedBox(height: 20),
                 _buildSubSectionTitle(l10n.singleHandedSpecialWaves, theme),
                 const SizedBox(height: 10),
-                Wrap(
+                OverviewEqualHeightWrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: data.specialWaveDatas.map((wave) {
+                  children: data.specialWaveDatas.asMap().entries.map((entry) {
+                    final wave = entry.value;
                     final subtitle = l10n.singleHandedSpecialWaveSubtitle(
                       _formatSingleHandedNumber(wave.zombiesWalkSpeed),
                       _formatSingleHandedNumber(wave.zombiesHitpointsPercent),
@@ -4245,20 +4002,13 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                         : l10n.singleHandedHealthBarDisabled;
                     return Tooltip(
                       message: '$subtitle\n$healthBar',
-                      child: Chip(
-                        avatar: Icon(
-                          wave.showHealthBar
-                              ? Icons.monitor_heart_outlined
-                              : Icons.favorite_border,
-                          size: 17,
-                          color: accent,
-                        ),
-                        label: Text(
-                          '${l10n.singleHandedWaveNumber(wave.wave)} · $subtitle',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      child: OverviewInfoChip(
+                        icon: wave.showHealthBar
+                            ? Icons.monitor_heart_outlined
+                            : Icons.favorite_border,
+                        label:
+                            '${l10n.singleHandedWaveNumber(wave.wave)} · $subtitle',
+                        color: overviewConfigurationColor(context, entry.key),
                       ),
                     );
                   }).toList(),
@@ -4280,7 +4030,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                 icon: Icons.school_outlined,
                 label:
                     '${l10n.singleHandedTutorialWaveForStartRocket}: ${tutorialData.waveForStartRocket}',
-                color: Colors.greenAccent,
+                color: overviewInfoColor(context, OverviewInfoTone.tutorial),
                 theme: theme,
               ),
             ],
@@ -4394,21 +4144,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Icon(
-                    Icons.umbrella,
-                    size: 20,
-                    color: const Color(0xFF4CAF50),
-                  ),
-                  _buildSectionTitle(
-                    title,
-                    theme,
-                    color: const Color(0xFF4CAF50),
-                  ),
-                ],
+              child: OverviewSectionHeader(
+                icon: Icons.umbrella,
+                title: title,
+                color: const Color(0xFF4CAF50),
               ),
             ),
             _buildPlantListSection(
@@ -4424,105 +4163,13 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     );
   }
 
-  Widget _buildHeianWindCard(
-    BuildContext context,
-    ThemeData theme,
-    AppLocalizations l10n,
-  ) {
-    final data = readHeianWindData(widget.levelFile);
-    if (data == null || data.waveWindInfos.isEmpty)
-      return const SizedBox.shrink();
-
-    final title = l10n.heianWind;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.1),
-        ),
-      ),
-      child: _OverviewCardPadding(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Icon(Icons.air, size: 20, color: const Color(0xFF607D8B)),
-                  _buildSectionTitle(
-                    title,
-                    theme,
-                    color: const Color(0xFF607D8B),
-                  ),
-                ],
-              ),
-            ),
-            ...data.waveWindInfos.map((info) {
-              final wave = info.waveNumber + 1;
-              final rows = info.windInfos
-                  .map((w) => w.row == -1 ? l10n.all : l10n.rowN(w.row + 1))
-                  .join(', ');
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Icon(Icons.air, size: 16, color: Colors.blueGrey),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${l10n.customZombieWaveItem(wave)}: $rows',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.9,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildInfoChip({
     required IconData icon,
     required String label,
     required Color color,
     required ThemeData theme,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Icon(icon, size: 16, color: color),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
+    return OverviewInfoChip(icon: icon, label: label, color: color);
   }
 
   String? _getEventTitle(String? objClass, AppLocalizations l10n) {
@@ -4841,6 +4488,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
       'PlantDefeatZombieChallengeProps',
       'DefeatZombiesOfTypeChallengeProps',
       'DestroyGridItemsChallengeProps',
+      'StarChallengeProtectPlantProps',
     };
 
     final featuresLabel = _p('previewFeatures', 'Level Features');
@@ -4863,17 +4511,10 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final isWide = constraints.maxWidth > 500;
-                  final titlePart = Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    children: [
-                      Icon(
-                        Icons.auto_awesome,
-                        size: 20,
-                        color: theme.colorScheme.primary.withValues(alpha: 0.9),
-                      ),
-                      _buildSectionTitle(featuresLabel, theme),
-                    ],
+                  final titlePart = OverviewSectionHeader(
+                    icon: Icons.auto_awesome,
+                    title: featuresLabel,
+                    color: theme.colorScheme.primary.withValues(alpha: 0.9),
                   );
 
                   final statusPart = statusIcons.isNotEmpty
@@ -5065,76 +4706,72 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                 ],
               ),
               const SizedBox(height: 12),
-              ...((_challengesExpanded ? featureInfos : featureInfos.take(3)).map((
-                info,
-              ) {
-                final isClickable = targetChallengeClasses.contains(
-                  info.objClass,
-                );
-                final param = _getChallengeParam(info.objClass, info.objData);
-                final title = param != null
-                    ? '${info.title} (${info.objClass == 'StarChallengeDisablePlantProps' ? ChallengeResourceL10n.profession(context, param) : param})'
-                    : info.title;
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.start,
-                    spacing: 10,
-                    runSpacing: 4,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Icon(
-                          info.icon,
-                          size: 16,
-                          color: info.icon == Icons.star
-                              ? Colors.amber
-                              : Colors.greenAccent,
-                        ),
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          isClickable
-                              ? InkWell(
-                                  onTap: () => _showChallengeDetails(
-                                    context,
-                                    info.objClass,
-                                    info.objData,
-                                    info.title,
-                                  ),
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: Text(
-                                    title,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      color: Colors.blueAccent,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children:
+                    (_challengesExpanded ? featureInfos : featureInfos.take(3))
+                        .map((info) {
+                          final param = _getChallengeParam(
+                            info.objClass,
+                            info.objData,
+                          );
+                          final title = param != null
+                              ? '${info.title} (${info.objClass == 'StarChallengeDisablePlantProps' ? ChallengeResourceL10n.profession(context, param) : param})'
+                              : info.title;
+                          final isClickable = targetChallengeClasses.contains(
+                            info.objClass,
+                          );
+                          final linkColor = theme.brightness == Brightness.dark
+                              ? Colors.lightBlue.shade200
+                              : Colors.blue.shade700;
+                          final profession =
+                              info.objClass == 'StarChallengeDisablePlantProps'
+                              ? param
+                              : null;
+                          final row = OverviewInfoRow(
+                            icon: profession != null ? null : info.icon,
+                            leading: profession != null
+                                ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        info.icon,
+                                        size: 18,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      AssetImageWidget(
+                                        assetPath:
+                                            StarChallengeProfessions.iconAsset(
+                                              profession,
+                                            ),
+                                        width: 20,
+                                        height: 20,
+                                      ),
+                                    ],
+                                  )
+                                : null,
+                            label: title,
+                            textColor: isClickable ? linkColor : null,
+                          );
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: isClickable
+                                ? InkWell(
+                                    onTap: () => _showChallengeDetails(
+                                      context,
+                                      info.objClass,
+                                      info.objData,
+                                      info.title,
                                     ),
-                                  ),
-                                )
-                              : Text(
-                                  title,
-                                  style: const TextStyle(fontSize: 15),
-                                ),
-                          if (info.objClass ==
-                                  'StarChallengeDisablePlantProps' &&
-                              param != null)
-                            AssetImageWidget(
-                              assetPath: StarChallengeProfessions.iconAsset(
-                                param,
-                              ),
-                              width: 20,
-                              height: 20,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              })),
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: row,
+                                  )
+                                : row,
+                          );
+                        })
+                        .toList(),
+              ),
             ],
             if (riftThemes.isNotEmpty) ...[
               if (activeModules.isNotEmpty || featureInfos.isNotEmpty)
@@ -5150,20 +4787,49 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   ...displayThemes.map(
-                    (entry) => Chip(
-                      avatar: RiftThemeIcon(
-                        themeId: entry.id,
-                        size: 22,
-                        borderRadius: 5,
+                    (entry) => Container(
+                      key: ValueKey('overviewRiftTheme-${entry.id}'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      label: Text(
-                        entry.title,
-                        style: const TextStyle(fontSize: 11),
+                      decoration: ShapeDecoration(
+                        color: Colors.blue.withValues(alpha: 0.15),
+                        shape:
+                            (theme.chipTheme.shape ??
+                                    RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ))
+                                .copyWith(
+                                  side:
+                                      theme.chipTheme.side ??
+                                      BorderSide(
+                                        color: theme.colorScheme.outline,
+                                      ),
+                                ),
                       ),
-                      backgroundColor: Colors.blue.withValues(alpha: 0.15),
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          RiftThemeIcon(
+                            themeId: entry.id,
+                            size: 22,
+                            borderRadius: 5,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              entry.title,
+                              softWrap: true,
+                              style:
+                                  (theme.chipTheme.labelStyle ??
+                                          theme.textTheme.labelLarge)
+                                      ?.copyWith(fontSize: 11),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (canExpandThemes)
@@ -5364,6 +5030,28 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     final List<Widget> children = [];
 
     switch (objClass) {
+      case 'StarChallengeProtectPlantProps':
+        final plants = ProtectThePlantChallengePropertiesData.fromJson(
+          data,
+        ).plants;
+        for (final plant in plants) {
+          final id = _cleanId(plant.plantType);
+          if (id.isEmpty) continue;
+          children.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: OverviewInfoRow(
+                leading: PlantIcon(id: id),
+                label: l10n.gridPositionLabel(
+                  '${plant.gridY + 1}',
+                  '${plant.gridX + 1}',
+                ),
+              ),
+            ),
+          );
+        }
+        break;
+
       case 'ApplyZombieConditionsChallengeProps':
         final count = data['NumZombieConditionsToApply'] ?? 0;
         final burned = data['IncludeBurnedToAsh'] == true;
@@ -5421,34 +5109,53 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
             ),
           );
           children.add(const SizedBox(height: 8));
-          for (var c in conditions) {
-            final id = c.toString();
-            final name = ConditionL10n.zombieLabel(context, id);
-            children.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name != id ? name : id,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                    if (name != id)
-                      Text(
-                        id,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.4,
-                          ),
+          children.add(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: conditions.map((condition) {
+                final id = condition.toString();
+                final name = ConditionL10n.zombieLabel(context, id);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.bolt,
+                        size: 18,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            if (name != id)
+                              Text(
+                                id,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: .6,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
-              ),
-            );
-          }
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          );
         }
         break;
 
@@ -5485,29 +5192,17 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           );
           children.add(const SizedBox(height: 8));
           children.add(
-            Row(
-              children: [
-                SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: UniversalIcon(id: plantId, size: 48),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    ResourceNames.lookupOrFallback(
-                      context,
-                      'plant_$plantId',
-                      plantId,
-                    ),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-              ],
+            OverviewInfoRow(
+              leading: SizedBox(
+                width: 48,
+                height: 48,
+                child: UniversalIcon(id: plantId, size: 48),
+              ),
+              label: ResourceNames.lookupOrFallback(
+                context,
+                'plant_$plantId',
+                plantId,
+              ),
             ),
           );
         }
@@ -5535,6 +5230,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
             ChallengeResourceL10n.property(context, objClass, 'ListType'),
             ChallengeResourceL10n.listTypeOption(context, objClass, listType),
             theme,
+            tone: OverviewInfoTone.position,
           ),
         );
 
@@ -5592,41 +5288,30 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           );
           children.add(const SizedBox(height: 8));
           children.add(
-            Row(
-              children: [
-                SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: GridItemIcon(
-                    id: itemType,
-                    size: 40,
-                    isGrid: true,
-                    levelFile: widget.levelFile,
-                  ),
+            OverviewInfoRow(
+              leading: SizedBox(
+                width: 40,
+                height: 40,
+                child: GridItemIcon(
+                  id: itemType,
+                  size: 40,
+                  isGrid: true,
+                  levelFile: widget.levelFile,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    GridItemRepository.getByTypeName(itemType)?.source ==
-                                GridItemSource.custom &&
-                            !GridItemRepository.isRecognizedCustomGridItem(
-                              itemType,
-                              widget.levelFile,
-                            )
-                        ? itemType
-                        : ResourceNames.lookupOrFallback(
-                            context,
-                            'griditem_$itemType',
-                            itemType,
-                          ),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: theme.colorScheme.onSurface,
+              ),
+              label:
+                  GridItemRepository.getByTypeName(itemType)?.source ==
+                          GridItemSource.custom &&
+                      !GridItemRepository.isRecognizedCustomGridItem(
+                        itemType,
+                        widget.levelFile,
+                      )
+                  ? itemType
+                  : ResourceNames.lookupOrFallback(
+                      context,
+                      'griditem_$itemType',
+                      itemType,
                     ),
-                  ),
-                ),
-              ],
             ),
           );
         }
@@ -5636,59 +5321,70 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     return children;
   }
 
-  Widget _detailItem(String label, String value, ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _detailSwitch(String label, bool value, ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                color: theme.colorScheme.onSurface,
+  Widget _detailItem(
+    String label,
+    String value,
+    ThemeData theme, {
+    OverviewInfoTone tone = OverviewInfoTone.quantity,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      children: [
+        Icon(
+          tone == OverviewInfoTone.position
+              ? Icons.location_on_outlined
+              : Icons.tune,
+          size: 18,
+          color: theme.colorScheme.primary,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurface.withValues(alpha: .7),
+                ),
               ),
-            ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
           ),
-          Icon(
-            value ? Icons.toggle_on : Icons.toggle_off,
-            color: value
-                ? const Color(0xFFD5925E)
-                : theme.colorScheme.onSurface.withValues(alpha: 0.3),
-            size: 32,
+        ),
+      ],
+    ),
+  );
+
+  Widget _detailSwitch(String label, bool value, ThemeData theme) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(width: 8),
+        Icon(
+          value ? Icons.toggle_on : Icons.toggle_off,
+          color: value
+              ? theme.colorScheme.primary
+              : theme.colorScheme.onSurfaceVariant,
+          size: 32,
+        ),
+      ],
+    ),
+  );
 
   Widget _buildDedicatedZombossGrid(
     int rows,
@@ -5861,15 +5557,9 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           ),
         ),
         const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Text(
-            '${l10n.overviewReservedColumns}: ${data.reservedColumnCount}',
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-            ),
-          ),
+        OverviewInfoRow(
+          icon: Icons.view_column,
+          label: '${l10n.overviewReservedColumns}: ${data.reservedColumnCount}',
         ),
       ],
     );
@@ -5966,15 +5656,9 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
           ),
         ),
         const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Text(
-            '${l10n.overviewReservedColumns}: ${data.reservedColumnCount}',
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-            ),
-          ),
+        OverviewInfoRow(
+          icon: Icons.view_column,
+          label: '${l10n.overviewReservedColumns}: ${data.reservedColumnCount}',
         ),
       ],
     );
@@ -6015,14 +5699,14 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     GridPreviewCategoryOption category,
   ) {
     final data = readDropShipData(widget.levelFile);
-    final waveIndex = category.index;
+    final waveIndex = category.index ?? 0;
     return _buildCompositeLawnGrid(
       rows: rows,
       cols: cols,
       style: style,
       cellBuilder: (col, row) {
         if (data != null &&
-            waveIndex != null &&
+            waveIndex >= 0 &&
             waveIndex < data.appearWaves.length) {
           final wave = data.appearWaves[waveIndex];
           if (col >= wave.colRange.min &&
@@ -6047,19 +5731,18 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     if (category == null || category.kind != GridPreviewModuleKind.dropShip)
       return const SizedBox.shrink();
     final data = readDropShipData(widget.levelFile);
-    if (data == null ||
-        category.index == null ||
-        category.index! >= data.appearWaves.length)
+    final waveIndex = category.index ?? 0;
+    if (data == null || waveIndex < 0 || waveIndex >= data.appearWaves.length)
       return const SizedBox.shrink();
 
-    final wave = data.appearWaves[category.index!];
+    final wave = data.appearWaves[waveIndex];
 
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
+          OverviewEqualHeightWrap(
             spacing: 12,
             runSpacing: 10,
             children: [
@@ -6727,21 +6410,8 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     return _getPlacementGridData(activeTabIndex);
   }
 
-  Map<String, List<String>> _getCommonGridData() {
-    final result = <String, List<String>>{};
-    for (var obj in widget.levelFile.objects) {
-      if (obj.objClass != 'InitialGridItemProperties') continue;
-      final data = obj.objData;
-      if (data is Map)
-        _addPlacementsToGrid(
-          result,
-          data['InitialGridItemPlacements'] ?? data['GridItems'],
-          'TypeName',
-        );
-    }
-
-    return result;
-  }
+  Map<String, List<String>> _getCommonGridData() =>
+      readOverviewPlacementGrid(widget.levelFile, GridPreviewModuleKind.common);
 
   Map<String, List<String>> _getInitialLawnGridData() {
     final result = _getCommonGridData();
@@ -6758,81 +6428,14 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
     return result;
   }
 
-  Map<String, List<String>> _getPlacementGridData(int activeTabIndex) {
-    final result = <String, List<String>>{};
-    for (var obj in widget.levelFile.objects) {
-      final data = obj.objData;
-      if (data is! Map) continue;
-      if (activeTabIndex == 0) {
-        if (_plantTypeIndex == 0) {
-          if (obj.objClass == 'InitialPlantEntryProperties')
-            _addPlacementsToGrid(
-              result,
-              data['Plants'] ??
-                  data['Placements'] ??
-                  data['InitialPlantPlacements'] ??
-                  data['InitialPlantList'],
-              'TypeName',
-            );
-        } else {
-          if (obj.objClass == 'FrozenPlantPlacement') {
-            _addPlacementsToGrid(
-              result,
-              data['InitialPlantPlacements'] ?? data['InitialPlantList'],
-              'PlantType',
-            );
-          } else if (obj.objClass == 'InitialPlantProperties') {
-            _addPlacementsToGrid(
-              result,
-              data['Plants'] ??
-                  data['Placements'] ??
-                  data['InitialPlantPlacements'] ??
-                  data['InitialPlantList'],
-              'TypeName',
-            );
-          }
-        }
-      } else if (activeTabIndex == 1 &&
-          obj.objClass == 'InitialZombieProperties') {
-        _addPlacementsToGrid(
-          result,
-          data['InitialZombiePlacements'] ?? data['Zombies'],
-          'TypeName',
-        );
-      }
-    }
-    return result;
-  }
-
-  void _addPlacementsToGrid(
-    Map<String, List<String>> result,
-    dynamic list,
-    String typeKey,
-  ) {
-    if (list is! List) return;
-    for (var e in list) {
-      if (e is! Map) continue;
-      final dynamic rawX = e['GridX'] ?? e['gridX'] ?? e['mX'] ?? e['X'];
-      final dynamic rawY = e['GridY'] ?? e['gridY'] ?? e['mY'] ?? e['Y'];
-      dynamic rawType =
-          e[typeKey] ??
-          e['TypeName'] ??
-          e['PlantType'] ??
-          e['ZombieType'] ??
-          e['Type'];
-      if (rawType == null &&
-          e['PlantTypes'] is List &&
-          (e['PlantTypes'] as List).isNotEmpty)
-        rawType = (e['PlantTypes'] as List).first;
-      if (rawX != null && rawY != null && rawType is String) {
-        final x = _parseCoord(rawX);
-        final y = _parseCoord(rawY);
-        final key = '$x,$y';
-        result[key] ??= [];
-        result[key]!.add(_cleanId(rawType));
-      }
-    }
-  }
+  Map<String, List<String>> _getPlacementGridData(int activeTabIndex) =>
+      readOverviewPlacementGrid(
+        widget.levelFile,
+        activeTabIndex == 0
+            ? GridPreviewModuleKind.plants
+            : GridPreviewModuleKind.zombies,
+        frozen: activeTabIndex == 0 && _plantTypeIndex == 1,
+      );
 
   Widget _getIconForId(
     String id,

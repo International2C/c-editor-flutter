@@ -21,6 +21,8 @@ import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/data/repository/zombie_properties_repository.dart';
 import 'package:c_editor/data/rtid_parser.dart';
 import 'package:c_editor/data/speed_up_tile_catalog.dart';
+import 'package:c_editor/data/time_energy_module_data.dart';
+import 'package:c_editor/data/zombie_armor_catalog.dart';
 import 'package:c_editor/data/zombie_discovery.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
@@ -37,6 +39,7 @@ const kPreviewStickerTags = <String>[
   'tool_packets',
   'components',
   'npcs',
+  'armors',
   'round_icons',
   'ui',
   'worlds',
@@ -52,6 +55,7 @@ const kPreviewModeStickerLabels = <String, String>{
   'Mode_MemoryLaneS30': 'previewStickerNameModeMemoryLaneS30',
   'Mode_MemoryLaneS31': 'previewStickerNameModeMemoryLaneS31',
   'Mode_MemoryLaneS32': 'previewStickerNameModeMemoryLaneS32',
+  'Mode_MemoryLaneS33': 'previewStickerNameModeMemoryLaneS33',
   'Mode_NewPvP': 'previewStickerNameModeNewPvP',
   'Mode_PennysPursuit': 'previewStickerNameModePennysPursuit',
   'Mode_PinataParty': 'previewStickerNameModePinataParty',
@@ -199,7 +203,10 @@ Set<String> previewCurrentLevelStickerAssetPaths({
           clean,
           levelFile,
         );
-        final path = GridItemRepository.getIconPath(display ?? clean);
+        final path = GridItemRepository.getIconPath(
+          display ?? clean,
+          levelFile: levelFile,
+        );
         if (!path.endsWith('/unknown.webp')) assets.add(path);
         final tool =
             ToolRepository.get(clean) ?? ToolRepository.get('tool_$clean');
@@ -282,6 +289,8 @@ Set<String> previewCurrentLevelStickerAssetPaths({
     } else if (value is Map) {
       for (final entry in value.entries) {
         final field = '${entry.key}'.toLowerCase();
+        // Equipped armor is resolved through the wearer's type and property sheet.
+        if (field == 'zombiearmorprops') continue;
         final nextScope = switch (field) {
           _ when field.contains('rifttheme') => 'ui',
           'stagemodule' || 'musicsuffix' => 'round_icons',
@@ -391,6 +400,84 @@ Set<String> previewCurrentLevelStickerAssetPaths({
   return assets;
 }
 
+Iterable<String> _equippedArmorIcons(
+  PvzLevelFile levelFile,
+  Iterable<String> zombieReferences,
+  List<ZombieArmorOption> gameOptions,
+) sync* {
+  final levelObjects = <String, PvzObject>{};
+  final levelZombieTypes = <String, PvzObject>{};
+  for (final object in levelFile.objects) {
+    for (final alias in object.aliases ?? const <String>[]) {
+      levelObjects.putIfAbsent(alias, () => object);
+      if (object.objClass == 'ZombieType') {
+        levelZombieTypes.putIfAbsent(alias, () => object);
+      }
+    }
+  }
+  final armorOptions = [
+    ...ZombieArmorOption.levelOptions(levelFile),
+    ...gameOptions,
+  ];
+  for (final reference in zombieReferences) {
+    final rtid = RtidParser.parse(reference);
+    final alias = rtid?.alias ?? reference;
+    final typeName = ZombiePropertiesRepository.getTypeNameByAlias(alias);
+    final typeObject = switch (rtid?.source) {
+      'CurrentLevel' || '.' => levelZombieTypes[alias],
+      'ZombieTypes' => ZombiePropertiesRepository.getOriginalTypeObject(
+        typeName,
+      ),
+      null =>
+        levelZombieTypes[alias] ??
+            ZombiePropertiesRepository.getOriginalTypeObject(typeName),
+      _ => null,
+    };
+    final type = typeObject?.objData;
+    if (type is! Map) continue;
+    final isLevelType = identical(typeObject, levelZombieTypes[alias]);
+    final wearer = type['TypeName'];
+    final animation = type['PopAnim'];
+    if (wearer is String) {
+      final baseName = ZombiePropertiesRepository.getTypeNameByAlias(wearer);
+      final base = ZombiePropertiesRepository.getOriginalTypeObject(
+        baseName,
+      )?.objData;
+      if (base is Map &&
+          type['ZombieClass'] == base['ZombieClass'] &&
+          animation == base['PopAnim']) {
+        yield* ZombieArmorOption.nativeArmorIconsForWearer(baseName);
+      }
+    }
+
+    final propertyReference = type['Properties'];
+    if (propertyReference is! String) continue;
+    final propertyRtid = RtidParser.parse(propertyReference);
+    final propertyObject = switch (propertyRtid?.source) {
+      'CurrentLevel' ||
+      '.' when isLevelType => levelObjects[propertyRtid!.alias],
+      'PropertySheets' || r'$PropertySheets' || 'CurrentLevel' || '.' =>
+        ZombiePropertiesRepository.getPropertySheetByAlias(propertyRtid!.alias),
+      _ => null,
+    };
+    final propertyData = propertyObject?.objData;
+    if (propertyData is! Map) continue;
+    final helmet = ZombieArmorOption.legacyHelmetAppearance(
+      propertyData['Helm'],
+      zombieTypeName: wearer is String ? wearer : null,
+      animation: animation is String ? animation : null,
+    );
+    if (helmet?.icon case final icon?) yield icon;
+    final attachments = propertyData['ZombieArmorProps'];
+    if (attachments is List) {
+      for (final attachment in attachments) {
+        final option = ZombieArmorOption.resolve(attachment, armorOptions);
+        if (option?.icon case final icon?) yield icon;
+      }
+    }
+  }
+}
+
 /// Include the level's boss and mech action resources even when the user has
 /// removed their icon panel from the preview. The document is only an extra
 /// resolved-resource source; editing it must not hide resources on the level.
@@ -399,6 +486,7 @@ Future<Set<String>> loadPreviewCurrentLevelStickerAssetPaths({
   required PvzLevelFile levelFile,
   required ParsedLevelData parsed,
   PreviewDocument? document,
+  List<ZombieArmorOption>? gameArmorOptions,
 }) async {
   final assets = previewCurrentLevelStickerAssetPaths(
     stickers: stickers,
@@ -412,6 +500,21 @@ Future<Set<String>> loadPreviewCurrentLevelStickerAssetPaths({
     for (final item in extras.bossItems) item.assetPath,
     for (final item in extras.spawnItems) item.assetPath,
   ]);
+  final zombieReferences = {
+    ...ZombieDiscovery.discoverZombieReferences(levelFile, parsed),
+    for (final item in extras.spawnItems) item.id,
+  };
+  if (zombieReferences.isNotEmpty) {
+    final options =
+        gameArmorOptions ?? await ZombieArmorOption.loadGameOptions(rootBundle);
+    assets.addAll(
+      _equippedArmorIcons(
+        levelFile,
+        zombieReferences,
+        options,
+      ).map((icon) => 'assets/images/armors/$icon.webp'),
+    );
+  }
   return assets;
 }
 
@@ -492,7 +595,9 @@ List<PreviewSticker> orderPreviewStickers({
   return List.unmodifiable(buckets.values.expand((entries) => entries));
 }
 
-Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
+Future<List<PreviewSticker>> loadPreviewStickerCatalog({
+  ZombieArmorStickerCatalog? armorCatalog,
+}) async {
   final catalogPaths = [
     'Plants',
     'Zombies',
@@ -518,6 +623,8 @@ Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
     ResourceNames.ensureLoaded(),
   ]);
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+  final armors =
+      armorCatalog ?? await ZombieArmorOption.loadStickerCatalog(rootBundle);
   final ordered = <PreviewSticker>[];
   for (var catalogIndex = 0; catalogIndex < catalogs.length; catalogIndex++) {
     final folder = catalogIndex == 0
@@ -536,9 +643,6 @@ Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
           assetPath: 'assets/images/$folder/$icon',
           tag: folder,
           resourceNameKey: key,
-          labelKey: id == 'gravestone_tutorial'
-              ? 'previewStickerNameTutorialGravestone'
-              : null,
           searchTerms: [
             id,
             ...(raw['variations'] as List? ?? []).cast<String>(),
@@ -599,6 +703,37 @@ Future<List<PreviewSticker>> loadPreviewStickerCatalog() async {
         tag: 'npcs',
         labelKey: entry.value,
         searchTerms: [entry.key, entry.key.replaceFirst('npc_', '')],
+      ),
+    );
+  }
+  final armorAliasesByIcon = <String, Set<String>>{};
+  for (final armor in armors.gameOptions) {
+    if (armor.icon case final icon?) {
+      (armorAliasesByIcon[icon] ??= {}).add(armor.alias);
+    }
+  }
+  for (final entry in armors.stickerNameKeys.entries) {
+    final nameKeys = entry.value;
+    ordered.add(
+      PreviewSticker(
+        assetPath: 'assets/images/armors/${entry.key}.webp',
+        tag: 'armors',
+        resourceNameKey: nameKeys.first,
+        nameResolver: nameKeys.length == 1
+            ? null
+            : (context) => {
+                for (final key in nameKeys)
+                  ResourceNames.lookupOrFallback(
+                    context,
+                    key,
+                    ResourceNames.lookupWithLocale('en', key),
+                  ),
+              }.join(' / '),
+        searchTerms: [
+          entry.key,
+          ...?armorAliasesByIcon[entry.key],
+          for (final key in nameKeys) key.replaceFirst('armor_', ''),
+        ],
       ),
     );
   }
@@ -745,6 +880,23 @@ Iterable<PreviewSticker> _supplementalStickers() sync* {
       searchTerms: [entry.key],
     );
   }
+  // Use the same event order and translations as the Spacetime Energy editor.
+  for (final type in timeEnergyTriggerTypes) {
+    yield PreviewSticker(
+      assetPath: 'assets/images/others/timeenergy_$type.webp',
+      tag: 'others',
+      nameResolver: (context) {
+        final l10n = AppLocalizations.of(context)!;
+        return switch (type) {
+          'wormhole' => l10n.timeEnergyTriggerWormhole,
+          'portal' => l10n.timeEnergyTriggerPortal,
+          'blackhole' => l10n.timeEnergyTriggerBlackhole,
+          _ => l10n.timeEnergyUnknownTrigger,
+        };
+      },
+      searchTerms: ['timeenergy_$type', 'TimeEnergy', type],
+    );
+  }
   const resources = <String, String>{
     'zombies/zombie_general_zmech_phase': 'zombie_general_zmech_phase1',
     'zombies/zombie_zombie_towerdefend_boss': 'zombie_zombie_towerdefend_boss',
@@ -815,6 +967,12 @@ Iterable<PreviewSticker> _supplementalStickers() sync* {
       searchTerms: [entry.key.split('/').last],
     );
   }
+  yield PreviewSticker(
+    assetPath: 'assets/images/tunnels/IceRoad.webp',
+    tag: 'components',
+    nameResolver: (context) => AppLocalizations.of(context)!.iceRoadTrailsLabel,
+    searchTerms: ['IceRoad'],
+  );
   yield PreviewSticker(
     assetPath: 'assets/images/others/to_be_continued.webp',
     tag: 'others',

@@ -33,6 +33,11 @@ class PowerTilePropertiesScreen extends StatefulWidget {
 
 typedef _GroupInfo = (String id, String label, Color accent, String fileName);
 
+String _formatPropagationDelay(double value) =>
+    value.isFinite && value == value.roundToDouble()
+    ? value.toInt().toString()
+    : value.toString();
+
 class _PowerTilePropertiesScreenState extends State<PowerTilePropertiesScreen> {
   static const _objClass = 'PowerTileProperties';
   late String _alias;
@@ -41,15 +46,15 @@ class _PowerTilePropertiesScreenState extends State<PowerTilePropertiesScreen> {
   String _selectedGroup = 'alpha';
 
   static const List<_GroupInfo> _groups = [
-    ('alpha', 'Alpha (Green)', Color(0xFF41FF4B), 'tool_powertile_alpha.png'),
-    ('beta', 'Beta (Red)', Color(0xFFFF493A), 'tool_powertile_beta.png'),
-    ('gamma', 'Gamma (Cyan)', Color(0xFF3CFFFF), 'tool_powertile_gamma.png'),
-    ('delta', 'Delta (Yellow)', Color(0xFFFFE837), 'tool_powertile_delta.png'),
+    ('alpha', 'Alpha (Green)', Color(0xFF41FF4B), 'tool_powertile_alpha.webp'),
+    ('beta', 'Beta (Red)', Color(0xFFFF493A), 'tool_powertile_beta.webp'),
+    ('gamma', 'Gamma (Cyan)', Color(0xFF3CFFFF), 'tool_powertile_gamma.webp'),
+    ('delta', 'Delta (Yellow)', Color(0xFFFFE837), 'tool_powertile_delta.webp'),
     (
       'epsilon',
       'Epsilon (Purple)',
       Color(0xFFAB47BC),
-      'tool_powertile_epsilon.png',
+      'tool_powertile_epsilon.webp',
     ),
   ];
 
@@ -562,16 +567,22 @@ class _PropagationDelayFieldState extends State<_PropagationDelayField> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: _fmt(widget.initialDelay));
+    _controller = TextEditingController(
+      text: _formatPropagationDelay(widget.initialDelay),
+    );
     _focus = FocusNode()..addListener(() => setState(() {}));
   }
 
   @override
   void didUpdateWidget(covariant _PropagationDelayField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialDelay != widget.initialDelay) {
-      final t = _fmt(widget.initialDelay);
-      if (_controller.text != t) _controller.text = t;
+    if (oldWidget.initialDelay != widget.initialDelay &&
+        double.tryParse(_controller.text.trim()) != widget.initialDelay) {
+      final t = _formatPropagationDelay(widget.initialDelay);
+      _controller.value = TextEditingValue(
+        text: t,
+        selection: TextSelection.collapsed(offset: t.length),
+      );
     }
   }
 
@@ -580,11 +591,6 @@ class _PropagationDelayFieldState extends State<_PropagationDelayField> {
     _controller.dispose();
     _focus.dispose();
     super.dispose();
-  }
-
-  String _fmt(double v) {
-    if ((v * 100).round() % 100 == 0) return v.toStringAsFixed(0);
-    return v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
   }
 
   @override
@@ -655,7 +661,7 @@ class _CellEditDialogState extends State<_CellEditDialog> {
     super.initState();
     _group = widget.existing?.group;
     _delayController = TextEditingController(
-      text: _fmtDelay(widget.existing?.propagationDelay ?? 1.5),
+      text: _formatPropagationDelay(widget.existing?.propagationDelay ?? 1.5),
     );
     _delayFocus = FocusNode()..addListener(() => setState(() {}));
   }
@@ -667,11 +673,6 @@ class _CellEditDialogState extends State<_CellEditDialog> {
     super.dispose();
   }
 
-  String _fmtDelay(double v) {
-    if ((v * 100).round() % 100 == 0) return v.toStringAsFixed(0);
-    return v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -679,7 +680,7 @@ class _CellEditDialogState extends State<_CellEditDialog> {
     final accent = theme.colorScheme.primary;
 
     return AlertDialog(
-    constraints: const BoxConstraints.tightFor(width: 560),
+      constraints: const BoxConstraints.tightFor(width: 560),
       title: Text(l10n?.powerTileDialogEditCell ?? 'Edit cell'),
       content: SingleChildScrollView(
         child: Column(

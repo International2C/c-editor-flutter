@@ -4,7 +4,7 @@
   "@pluginName": {
     "description": "Plugin display name"
   },
-  "pluginDescription": "Generate and export PNG preview images for levels, with layout and toolbar settings",
+  "pluginDescription": "Generates and exports PNG preview images for levels, with layout and toolbar settings",
   "@pluginDescription": {
     "description": "Plugin display description"
   },
@@ -282,6 +282,7 @@
   "previewStickerTagToolPackets": "Tool packets",
   "previewStickerTagComponents": "Components",
   "previewStickerTagNPC": "NPC",
+  "previewStickerTagArmors": "Zombie armors",
   "previewStickerTagMapAndMusic": "Modes and music",
   "previewStickerTagUI": "Tags and conditions",
   "previewStickerTagWorlds": "Worlds",
@@ -294,6 +295,7 @@
   "previewStickerNameModeMemoryLaneS30": "Memory Lane - Season 30",
   "previewStickerNameModeMemoryLaneS31": "Memory Lane - Season 31",
   "previewStickerNameModeMemoryLaneS32": "Memory Lane - Season 32",
+  "previewStickerNameModeMemoryLaneS33": "Memory Lane - Season 33",
   "previewStickerNameModeNewPvP": "Two-Player Mode",
   "previewStickerNameModePennysPursuit": "Penny's Pursuit",
   "previewStickerNameModePinataParty": "Piñata Party",

@@ -3,9 +3,11 @@
   "locale": "ru",
   "strings": {
     "sectionTitle": "Настройки сюжета",
-    "helpBody": "Здесь можно добавить диалог, который воспроизводится до или после уровня. Можно выбрать только уже существующие в игре диалоги; собственный текст не поддерживается. В режиме Творческого двора сюжетный диалог воспроизводится при каждом входе на уровень.",
-    "firstIntro": "Диалог перед уровнем",
-    "firstOutro": "Диалог после уровня",
+    "helpBody": "Здесь можно добавить диалог, который воспроизводится до начала уровня или после его завершения. Можно выбрать только уже существующие в игре диалоги; собственный текст не поддерживается.\nВ режиме Творческого двора диалоги, заданные в полях «Диалог перед первым запуском уровня» (FirstIntroNarrative) и «Диалог после первой победы» (FirstOutroNarrative), воспроизводятся каждый раз, когда вы играете на уровне. Если для тестирования вы заменяете уже пройденный уровень основного мира, можно настроить поля «Диалог перед повторным запуском уровня» (ReplayIntroNarrative) и «Диалог после повторной победы» (ReplayOutroNarrative), чтобы проверить воспроизведение диалогов.",
+    "firstIntro": "Диалог перед первым запуском уровня",
+    "firstOutro": "Диалог после первой победы",
+    "replayIntro": "Диалог перед повторным запуском уровня",
+    "replayOutro": "Диалог после повторной победы",
     "noDialogue": "Без диалога",
     "selectTitle": "Выбор сюжетного диалога",
     "searchHint": "Поиск по названию, тексту или персонажу",
@@ -51,6 +53,7 @@
     "sectionMemorySeason30": "Сезон 30",
     "sectionMemorySeason31": "Сезон 31",
     "sectionMemorySeason32": "Сезон 32",
+    "sectionMemorySeason33": "Сезон 33",
     "sectionSecretRealm": "Тайны пространства-времени",
     "sectionPvpMode": "Режим PvP",
     "sectionCardClash": "Карточная битва",
@@ -17589,7 +17592,7 @@
       "number": "3.1.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 1: Считать каждую монету",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 1: Считать каждую монету",
       "characters": [
         "winnie",
         "crazydave"
@@ -17629,7 +17632,7 @@
       "number": "3.1.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 2: Полная огневая мощь",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 2: Полная огневая мощь",
       "characters": [
         "crazydave",
         "winnie"
@@ -17670,7 +17673,7 @@
       "number": "3.1.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 3: Всеобщая контратака",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 3: Всеобщая контратака",
       "characters": [
         "winnie",
         "crazydave"
@@ -17717,7 +17720,7 @@
       "number": "3.1.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 4: Механический натиск",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 4: Механический натиск",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -17784,7 +17787,7 @@
       "number": "3.1.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 5: Атака с небес",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 5: Атака с небес",
       "characters": [
         "crazydave",
         "winnie"
@@ -17831,7 +17834,7 @@
       "number": "3.1.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 6: Учебная эвакуация",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 6: Учебная эвакуация",
       "characters": [
         "winnie",
         "crazydave"
@@ -17906,7 +17909,7 @@
       "number": "3.1.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 7: Резервное питание",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 7: Резервное питание",
       "characters": [
         "crazydave",
         "winnie"
@@ -17953,7 +17956,7 @@
       "number": "3.1.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 8: Выживание сильнейших",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 8: Выживание сильнейших",
       "characters": [
         "crazydave",
         "winnie"
@@ -18000,7 +18003,7 @@
       "number": "3.1.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 9: Память о прошлом Земли",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 9: Память о прошлом Земли",
       "characters": [
         "crazydave",
         "winnie"
@@ -18047,7 +18050,7 @@
       "number": "3.1.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 10: Мобилиарбус",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 10: Мобилиарбус",
       "characters": [
         "crazydave",
         "winnie"
@@ -18101,7 +18104,7 @@
       "number": "3.1.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 11: Тёмный лес",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 11: Тёмный лес",
       "characters": [
         "winnie",
         "crazydave"
@@ -18148,7 +18151,7 @@
       "number": "3.1.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 12: Естественный отбор",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 12: Естественный отбор",
       "characters": [
         "winnie",
         "crazydave"
@@ -18196,7 +18199,7 @@
       "number": "3.1.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 13: Вечная жизнь Смерти",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 13: Вечная жизнь Смерти",
       "characters": [
         "crazydave",
         "winnie"
@@ -18243,7 +18246,7 @@
       "number": "3.1.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 14: Быстрее ветра и молнии",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 14: Быстрее ветра и молнии",
       "characters": [
         "winnie",
         "crazydave"
@@ -18290,7 +18293,7 @@
       "number": "3.1.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 15: Спутник в снегах",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 15: Спутник в снегах",
       "characters": [
         "winnie",
         "crazydave"
@@ -18337,7 +18340,7 @@
       "number": "3.1.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS27.webp",
-      "title": "Дорога Воспоминаний, сезон 27 — уровень 16: Ночь ужасов",
+      "title": "Дорога Воспоминаний, сезон 27, сложный режим — уровень 16: Ночь ужасов",
       "characters": [
         "crazydave",
         "winnie",
@@ -18397,7 +18400,7 @@
       "number": "3.2.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 1: Деление тяжёлого ядра",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 1: Деление тяжёлого ядра",
       "characters": [
         "crazydave",
         "winnie"
@@ -18444,7 +18447,7 @@
       "number": "3.2.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 2: Небесная буря",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 2: Небесная буря",
       "characters": [
         "winnie",
         "crazydave"
@@ -18491,7 +18494,7 @@
       "number": "3.2.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 3: Метеоритное разрушение",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 3: Метеоритное разрушение",
       "characters": [
         "winnie",
         "crazydave"
@@ -18545,7 +18548,7 @@
       "number": "3.2.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 4: Эффектный финал",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 4: Эффектный финал",
       "characters": [
         "zombossicon",
         "winnie",
@@ -18606,7 +18609,7 @@
       "number": "3.2.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 5: Судный день",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 5: Судный день",
       "characters": [
         "winnie"
       ],
@@ -18652,7 +18655,7 @@
       "number": "3.2.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 6: Полная заморозка",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 6: Полная заморозка",
       "characters": [
         "crazydave",
         "winnie"
@@ -18700,7 +18703,7 @@
       "number": "3.2.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 7: В свете прожекторов",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 7: В свете прожекторов",
       "characters": [
         "crazydave",
         "winnie"
@@ -18747,7 +18750,7 @@
       "number": "3.2.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 8: Всемирное тяготение",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 8: Всемирное тяготение",
       "characters": [
         "crazydave",
         "winnie",
@@ -18808,7 +18811,7 @@
       "number": "3.2.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 9: Вперёд или отстать",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 9: Вперёд или отстать",
       "characters": [
         "winnie",
         "crazydave"
@@ -18855,7 +18858,7 @@
       "number": "3.2.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 10: Ослепительное зрелище",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 10: Ослепительное зрелище",
       "characters": [
         "winnie",
         "crazydave"
@@ -18902,7 +18905,7 @@
       "number": "3.2.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 11: Хаос пространства-времени",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 11: Хаос пространства-времени",
       "characters": [
         "crazydave",
         "winnie"
@@ -18957,7 +18960,7 @@
       "number": "3.2.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 12: Последний рубеж",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 12: Последний рубеж",
       "characters": [
         "crazydave",
         "winnie"
@@ -19013,7 +19016,7 @@
       "number": "3.2.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 13: Пылающее сердце",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 13: Пылающее сердце",
       "characters": [
         "winnie",
         "crazydave"
@@ -19067,7 +19070,7 @@
       "number": "3.2.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 14: Неотразимая атака",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 14: Неотразимая атака",
       "characters": [
         "crazydave",
         "winnie"
@@ -19114,7 +19117,7 @@
       "number": "3.2.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 15: Яростный лазурный прилив",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 15: Яростный лазурный прилив",
       "characters": [
         "crazydave",
         "winnie"
@@ -19169,7 +19172,7 @@
       "number": "3.2.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS28.webp",
-      "title": "Дорога Воспоминаний, сезон 28 — уровень 16: Ступая по инею к крепкому льду",
+      "title": "Дорога Воспоминаний, сезон 28, сложный режим — уровень 16: Ступая по инею к крепкому льду",
       "characters": [
         "zombossicon",
         "winnie",
@@ -19243,7 +19246,7 @@
       "number": "3.3.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 1: Злой волк наступает",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 1: Злой волк наступает",
       "characters": [
         "crazydave",
         "winnie"
@@ -19291,7 +19294,7 @@
       "number": "3.3.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 2: Пояс астероидов",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 2: Пояс астероидов",
       "characters": [
         "crazydave",
         "winnie"
@@ -19345,7 +19348,7 @@
       "number": "3.3.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 3: Полёт сердитой вороны",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 3: Полёт сердитой вороны",
       "characters": [
         "crazydave",
         "winnie"
@@ -19392,7 +19395,7 @@
       "number": "3.3.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 4: Торнадо уничтожает парковку",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 4: Торнадо уничтожает парковку",
       "characters": [
         "zombossicon",
         "winnie",
@@ -19452,7 +19455,7 @@
       "number": "3.3.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 5: Движение снаряда",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 5: Движение снаряда",
       "characters": [
         "winnie",
         "crazydave"
@@ -19492,7 +19495,7 @@
       "number": "3.3.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 6: Новые рубежи",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 6: Новые рубежи",
       "characters": [
         "crazydave",
         "winnie"
@@ -19533,7 +19536,7 @@
       "number": "3.3.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 7: Отбросить врага издалека",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 7: Отбросить врага издалека",
       "characters": [
         "crazydave",
         "winnie"
@@ -19580,7 +19583,7 @@
       "number": "3.3.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 8: Сияние всех форм",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 8: Сияние всех форм",
       "characters": [
         "winnie",
         "crazydave"
@@ -19620,7 +19623,7 @@
       "number": "3.3.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 9: Оборона у обрыва",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 9: Оборона у обрыва",
       "characters": [
         "crazydave",
         "winnie"
@@ -19667,7 +19670,7 @@
       "number": "3.3.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 10: По рукам и ногам",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 10: По рукам и ногам",
       "characters": [
         "crazydave",
         "winnie"
@@ -19714,7 +19717,7 @@
       "number": "3.3.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 11: Драконий хребет сотрясает пустоши",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 11: Драконий хребет сотрясает пустоши",
       "characters": [
         "winnie",
         "crazydave"
@@ -19761,7 +19764,7 @@
       "number": "3.3.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 12: Бомба замедленного действия",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 12: Бомба замедленного действия",
       "characters": [
         "winnie",
         "crazydave"
@@ -19809,7 +19812,7 @@
       "number": "3.3.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 13: Пафияна Джонс",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 13: Пафияна Джонс",
       "characters": [
         "winnie",
         "crazydave"
@@ -19849,7 +19852,7 @@
       "number": "3.3.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 14: Пресечь в зародыше",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 14: Пресечь в зародыше",
       "characters": [
         "winnie",
         "crazydave"
@@ -19896,7 +19899,7 @@
       "number": "3.3.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 15: Точный прицел",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 15: Точный прицел",
       "characters": [
         "winnie",
         "crazydave"
@@ -19943,7 +19946,7 @@
       "number": "3.3.16",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS29.webp",
-      "title": "Дорога Воспоминаний, сезон 29 — уровень 16: Короли, полководцы и министры",
+      "title": "Дорога Воспоминаний, сезон 29, сложный режим — уровень 16: Короли, полководцы и министры",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -20003,7 +20006,7 @@
       "number": "3.4.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 1: Электромагнитная индукция",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 1: Электромагнитная индукция",
       "characters": [
         "crazydave",
         "winnie"
@@ -20050,7 +20053,7 @@
       "number": "3.4.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 2: Слияние льда и пламени",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 2: Слияние льда и пламени",
       "characters": [
         "winnie",
         "crazydave"
@@ -20097,7 +20100,7 @@
       "number": "3.4.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 3: Реактивное движение",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 3: Реактивное движение",
       "characters": [
         "winnie",
         "crazydave"
@@ -20145,7 +20148,7 @@
       "number": "3.4.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 5: Натравить тигра на волка",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 5: Натравить тигра на волка",
       "characters": [
         "winnie",
         "crazydave"
@@ -20192,7 +20195,7 @@
       "number": "3.4.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 6: Заманить зомби в строй",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 6: Заманить зомби в строй",
       "characters": [
         "winnie",
         "crazydave"
@@ -20239,7 +20242,7 @@
       "number": "3.4.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 7: Всё на кон",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 7: Всё на кон",
       "characters": [
         "winnie",
         "crazydave"
@@ -20286,7 +20289,7 @@
       "number": "3.4.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 8: Зомби против зомби",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 8: Зомби против зомби",
       "characters": [
         "winnie",
         "crazydave"
@@ -20326,7 +20329,7 @@
       "number": "3.4.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 9: Тайна города в тумане",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 9: Тайна города в тумане",
       "characters": [
         "winnie",
         "crazydave"
@@ -20373,7 +20376,7 @@
       "number": "3.4.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 10: Взрыв против насилия",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 10: Взрыв против насилия",
       "characters": [
         "crazydave",
         "winnie"
@@ -20421,7 +20424,7 @@
       "number": "3.4.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 11: Битва, пронзающая небеса",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 11: Битва, пронзающая небеса",
       "characters": [
         "winnie",
         "crazydave"
@@ -20468,7 +20471,7 @@
       "number": "3.4.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 12: Тело титана",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 12: Тело титана",
       "characters": [
         "crazydave",
         "zbcommander"
@@ -20542,7 +20545,7 @@
       "number": "3.4.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 13: Удар с фланга",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 13: Удар с фланга",
       "characters": [
         "crazydave",
         "winnie"
@@ -20589,7 +20592,7 @@
       "number": "3.4.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 14: Некуда отступать",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 14: Некуда отступать",
       "characters": [
         "winnie",
         "crazydave"
@@ -20636,7 +20639,7 @@
       "number": "3.4.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 15: Бесконечные прыжки",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 15: Бесконечные прыжки",
       "characters": [
         "crazydave",
         "winnie"
@@ -20683,7 +20686,7 @@
       "number": "3.4.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS30.webp",
-      "title": "Дорога Воспоминаний, сезон 30 — уровень 16: Яростные ветры",
+      "title": "Дорога Воспоминаний, сезон 30, сложный режим — уровень 16: Яростные ветры",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -20743,7 +20746,7 @@
       "number": "3.5.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 1: Кризис Гаргантюа",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 1: Кризис Гаргантюа",
       "characters": [
         "winnie",
         "crazydave"
@@ -20797,7 +20800,7 @@
       "number": "3.5.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 2: Первая часть",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 2: Первая часть",
       "characters": [
         "crazydave",
         "winnie"
@@ -20844,7 +20847,7 @@
       "number": "3.5.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 3: Мишень номер один",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 3: Мишень номер один",
       "characters": [
         "crazydave",
         "winnie"
@@ -20891,7 +20894,7 @@
       "number": "3.5.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 5: Три фута льда",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 5: Три фута льда",
       "characters": [
         "crazydave",
         "winnie"
@@ -20938,7 +20941,7 @@
       "number": "3.5.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 6: Очищающее пламя",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 6: Очищающее пламя",
       "characters": [
         "crazydave",
         "winnie"
@@ -20978,7 +20981,7 @@
       "number": "3.5.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 7: Проект переустройства",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 7: Проект переустройства",
       "characters": [
         "crazydave",
         "winnie"
@@ -21018,7 +21021,7 @@
       "number": "3.5.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 8: Спортивное зрелище",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 8: Спортивное зрелище",
       "characters": [
         "zombossicon",
         "crazydave"
@@ -21070,7 +21073,7 @@
       "number": "3.5.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 9: Из врагов в друзья",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 9: Из врагов в друзья",
       "characters": [
         "crazydave",
         "winnie"
@@ -21117,7 +21120,7 @@
       "number": "3.5.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 10: Ледяной страж",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 10: Ледяной страж",
       "characters": [
         "winnie",
         "crazydave"
@@ -21164,7 +21167,7 @@
       "number": "3.5.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 11: Путь к концу",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 11: Путь к концу",
       "characters": [
         "crazydave",
         "winnie"
@@ -21211,7 +21214,7 @@
       "number": "3.5.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 12: Врата преисподней",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 12: Врата преисподней",
       "characters": [
         "crazydave",
         "winnie"
@@ -21251,7 +21254,7 @@
       "number": "3.5.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 13: Столкновение света и тени",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 13: Столкновение света и тени",
       "characters": [
         "crazydave",
         "winnie"
@@ -21298,7 +21301,7 @@
       "number": "3.5.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 14: Ночь без грибов",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 14: Ночь без грибов",
       "characters": [
         "crazydave",
         "winnie"
@@ -21345,7 +21348,7 @@
       "number": "3.5.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 15: Ягнёнок на заклание",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 15: Ягнёнок на заклание",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -21405,7 +21408,7 @@
       "number": "3.5.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS31.webp",
-      "title": "Дорога Воспоминаний, сезон 31 — уровень 16: Двойной удар",
+      "title": "Дорога Воспоминаний, сезон 31, сложный режим — уровень 16: Двойной удар",
       "characters": [
         "crazydave",
         "winnie",
@@ -21472,7 +21475,7 @@
       "number": "3.6.1",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 2: Холоднее инея",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 2: Холоднее инея",
       "characters": [
         "winnie",
         "crazydave"
@@ -21519,7 +21522,7 @@
       "number": "3.6.2",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 3: Ледяной ветер и тень пламени",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 3: Ледяной ветер и тень пламени",
       "characters": [
         "crazydave",
         "winnie"
@@ -21566,7 +21569,7 @@
       "number": "3.6.3",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 4: Тревога высокой мощности",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 4: Тревога высокой мощности",
       "characters": [
         "zombossicon"
       ],
@@ -21612,7 +21615,7 @@
       "number": "3.6.4",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 5: План умножения",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 5: План умножения",
       "characters": [
         "crazydave"
       ],
@@ -21659,7 +21662,7 @@
       "number": "3.6.5",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 6: Между приливами",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 6: Между приливами",
       "characters": [
         "winnie",
         "crazydave"
@@ -21713,7 +21716,7 @@
       "number": "3.6.6",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 7: Идеальные напарники",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 7: Идеальные напарники",
       "characters": [
         "crazydave",
         "winnie"
@@ -21767,7 +21770,7 @@
       "number": "3.6.7",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 8: Ход назад не взять",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 8: Ход назад не взять",
       "characters": [
         "winnie",
         "crazydave"
@@ -21814,7 +21817,7 @@
       "number": "3.6.8",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 9: Снабжаться за счёт врага",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 9: Снабжаться за счёт врага",
       "characters": [
         "winnie",
         "crazydave"
@@ -21861,7 +21864,7 @@
       "number": "3.6.9",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 10: Ковбой в бегах",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 10: Ковбой в бегах",
       "characters": [
         "winnie",
         "crazydave"
@@ -21908,7 +21911,7 @@
       "number": "3.6.10",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 11: Враг у ворот",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 11: Враг у ворот",
       "characters": [
         "crazydave",
         "winnie"
@@ -21955,7 +21958,7 @@
       "number": "3.6.11",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 12: Уйти с линии удара",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 12: Уйти с линии удара",
       "characters": [
         "winnie",
         "crazydave"
@@ -22002,7 +22005,7 @@
       "number": "3.6.12",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 13: Парящий город",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 13: Парящий город",
       "characters": [
         "crazydave",
         "winnie"
@@ -22049,7 +22052,7 @@
       "number": "3.6.13",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 14: На волоске",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 14: На волоске",
       "characters": [
         "winnie",
         "crazydave"
@@ -22096,7 +22099,7 @@
       "number": "3.6.14",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 15: Беда с небес",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 15: Беда с небес",
       "characters": [
         "crazydave",
         "winnie"
@@ -22143,7 +22146,7 @@
       "number": "3.6.15",
       "tag": "memoryLane",
       "icon": "assets/images/round_icons/Mode_MemoryLaneS32.webp",
-      "title": "Дорога Воспоминаний, сезон 32 — уровень 16: Взаимное уничтожение",
+      "title": "Дорога Воспоминаний, сезон 32, сложный режим — уровень 16: Взаимное уничтожение",
       "characters": [
         "zombossicon",
         "crazydave",
@@ -22193,6 +22196,38 @@
           "key": "NARRATIVE_PVZ1_S32_16_H_INTRO_4",
           "kind": "stage",
           "text": "(Доктор Зомбосс, Безумный Дейв и Пенни уходят.)"
+        }
+      ]
+    },
+    {
+      "value": "S34_060_KLOTSKI_HINT",
+      "id": "S34_060_KLOTSKI_HINT",
+      "groupId": "S34_060_KLOTSKI_HINT",
+      "number": "3.8.1",
+      "tag": "memoryLane",
+      "icon": "assets/images/round_icons/Mode_MemoryLaneS33.webp",
+      "title": "Дорога Воспоминаний, сезон 33, неделя 8 — уровень 4: Автомобильный клоцки",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_1",
+          "kind": "speech",
+          "text": "Перетаскивайте машины на поле, чтобы толкать шины.",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_S34_060_KLOTSKI_HINT_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
         }
       ]
     },
@@ -25298,13 +25333,254 @@
       ]
     },
     {
+      "value": "TUTORIAL_ZENGARDEN_SHOP",
+      "id": "TUTORIAL_ZENGARDEN_SHOP",
+      "groupId": "TUTORIAL_ZENGARDEN_SHOP",
+      "number": "4.4.5",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение покупкам в садовом магазине",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1",
+          "kind": "speech",
+          "text": "Добро пожаловать в Дзен-сад! Все растения здесь ждут твоей заботы.",
+          "speaker": "Безумный Дейв",
+          "emotion": "игриво",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_2",
+          "kind": "speech",
+          "text": "Для начала загляни в садовый магазин справа. Там можно купить всё необходимое для ухода за растениями!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_3",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "number": "4.4.6",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение сбору садовых монет",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
+          "kind": "speech",
+          "text": "Когда ты ухаживаешь за растениями, они приносят садовые монеты. Нажми на монету, чтобы забрать её себе.",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
+      "number": "4.4.7",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение подкормке растений",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
+          "kind": "speech",
+          "text": "После полива растениям нужна ещё и подкормка. Когда увидишь пузырёк с удобрением, нажми на него, чтобы удобрить растение и помочь ему расти дальше!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
+      "number": "4.4.8",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение работе с садовым помощником",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1",
+          "kind": "speech",
+          "text": "Смотри, вот и наш садовый помощник! Он сам подойдёт и соберёт монеты, выпавшие из растений.",
+          "speaker": "Безумный Дейв",
+          "emotion": "игриво",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_2",
+          "kind": "speech",
+          "text": "На этот раз не нажимай на монеты. Подожди, пока помощник их соберёт!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_3",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
+      "number": "4.4.9",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — знакомство с заказами",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
+          "kind": "speech",
+          "text": "Ухаживая за растениями, ты можешь ещё и выполнять садовые заказы. Нажми на кнопку заказов справа, чтобы посмотреть!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
+      "number": "4.4.10",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение получению наград за заказы",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
+          "kind": "speech",
+          "text": "Смотри, награды за заказ уже получены! Теперь нажми на кнопку «Закрыть», чтобы вернуться в сад.",
+          "speaker": "Безумный Дейв",
+          "emotion": "игриво",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "id": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
+      "number": "4.4.11",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — напоминание о заказах",
+      "characters": [
+        "crazydave"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_1",
+          "kind": "speech",
+          "text": "Не забывай заглядывать в садовые заказы! Заботясь о растениях, ты сможешь получать ещё больше наград!",
+          "speaker": "Безумный Дейв",
+          "npc": "crazydave"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_2",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
       "value": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "id": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "groupId": "ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP",
       "number": "4.4.1",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение ускорению роста Подсолнуха",
+      "title": "Дзен-сад — обучение ускорению роста Подсолнуха (Международная версия)",
       "characters": [
         "winnie"
       ],
@@ -25344,7 +25620,7 @@
       "number": "4.4.2",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение усиленным растениям",
+      "title": "Дзен-сад — обучение усиленным растениям (Международная версия)",
       "characters": [
         "crazydave"
       ],
@@ -25393,7 +25669,7 @@
       "number": "4.4.3",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение ускорению роста Ромашки",
+      "title": "Дзен-сад — обучение ускорению роста Ромашки (Международная версия)",
       "characters": [
         "winnie"
       ],
@@ -25433,7 +25709,7 @@
       "number": "4.4.4",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение поливу Ромашки",
+      "title": "Дзен-сад — обучение поливу Ромашки (Международная версия)",
       "characters": [
         "crazydave"
       ],

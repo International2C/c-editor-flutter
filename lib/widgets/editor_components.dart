@@ -14,10 +14,18 @@ import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/widgets/local_scrollbar_region.dart';
 import 'package:c_editor/widgets/persistent_scrollbar_scroll_behavior.dart';
+import 'package:c_editor/widgets/measured_action_row.dart';
+import 'package:c_editor/widgets/responsive_switch_tile.dart'
+    show switchContentFitsInline;
+import 'package:c_editor/widgets/placement_transfer_widgets.dart'
+    show PlacementCopyButton, PlacementActionDragGuard;
 import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 
 export 'package:c_editor/widgets/editor_filled_button.dart';
+export 'package:c_editor/widgets/editor_item_card_grid.dart';
+export 'package:c_editor/widgets/placement_transfer_widgets.dart';
+export 'package:c_editor/widgets/responsive_switch_tile.dart';
 export 'package:c_editor/theme/app_theme.dart'
     show
         editorWarningIcon,
@@ -77,7 +85,9 @@ class EditorWarningBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: title != null
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               children: [
                 Icon(editorWarningIcon, color: fg),
                 const SizedBox(width: 8),
@@ -233,8 +243,8 @@ abstract final class EditorItemCardLayout {
   static bool compact(BuildContext context) =>
       MediaQuery.sizeOf(context).width < 400;
 
-  static double cardWidth(BuildContext context, {double base = 100}) =>
-      compact(context) ? base * 0.92 : base;
+  static double cardWidth(BuildContext context, {double base = 140}) =>
+      math.max(140.0, compact(context) ? base * 0.92 : base);
 
   static double iconSlotSize(BuildContext context, {double base = 64}) =>
       compact(context) ? base * 0.875 : base;
@@ -532,6 +542,30 @@ _EditorResponsiveLabelHeightGroup? _automaticLabelHeightGroupFor(
       _EditorResponsiveLabelHeightGroup();
 }
 
+/// Supporting text aligned with the field's outer edge.
+class EditorFieldHint extends StatelessWidget {
+  const EditorFieldHint(this.text, {super.key, this.color}) : span = null;
+  const EditorFieldHint.rich(this.span, {super.key, this.color}) : text = null;
+
+  final String? text;
+  final InlineSpan? span;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: color ?? theme.colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: span == null
+          ? Text(text!, style: style)
+          : Text.rich(span!, style: style),
+    );
+  }
+}
+
 /// Keeps an outlined input label readable at large text scales. Short labels
 /// stay in the field; if any label on the same page cannot fit, every field on
 /// that page moves its label above so the form remains visually consistent.
@@ -543,6 +577,7 @@ class EditorResponsiveInputField extends StatefulWidget {
     this.decoration = const InputDecoration(border: OutlineInputBorder()),
     this.labelSpacing = 8,
     this.externalLabelStyle,
+    this.helper,
   });
 
   final String label;
@@ -550,6 +585,7 @@ class EditorResponsiveInputField extends StatefulWidget {
   final InputDecoration decoration;
   final double labelSpacing;
   final TextStyle? externalLabelStyle;
+  final Widget? helper;
 
   @override
   State<EditorResponsiveInputField> createState() =>
@@ -688,6 +724,7 @@ class _EditorResponsiveInputFieldState
             ),
             SizedBox(height: showExternalLabel ? widget.labelSpacing : 0),
             field,
+            ?widget.helper,
           ],
         );
       },
@@ -705,6 +742,7 @@ class EditorResponsiveActionRow extends StatelessWidget {
     this.breakpoint = 520,
     this.spacing = 12,
     this.compactActionAlignment = Alignment.centerRight,
+    this.scaleBreakpointWithText = false,
   });
 
   final Widget content;
@@ -712,12 +750,34 @@ class EditorResponsiveActionRow extends StatelessWidget {
   final double breakpoint;
   final double spacing;
   final AlignmentGeometry compactActionAlignment;
+  final bool scaleBreakpointWithText;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < breakpoint) {
+        final scale = scaleBreakpointWithText
+            ? math.max(1, MediaQuery.textScalerOf(context).scale(16) / 16)
+            : 1;
+        final switchFits = switchContentFitsInline(
+          context,
+          content: content,
+          control: action,
+          maxWidth: constraints.maxWidth,
+          spacing: spacing,
+        );
+        if (switchFits == null &&
+            breakpoint > 0 &&
+            constraints.hasBoundedWidth &&
+            canMeasureActionRowContent(content)) {
+          return MeasuredActionRow(
+            content: content,
+            action: action,
+            spacing: spacing,
+            compactActionAlignment: compactActionAlignment,
+          );
+        }
+        if (!(switchFits ?? constraints.maxWidth >= breakpoint * scale)) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -773,6 +833,7 @@ class EditorResponsiveSwitchRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: EditorResponsiveActionRow(
             breakpoint: breakpoint,
+            scaleBreakpointWithText: true,
             spacing: 8,
             content: Text(
               key: labelKey,
@@ -822,6 +883,8 @@ class EditorResponsiveStepperRow extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final int min;
   final int max;
+
+  /// Retained for source compatibility; child sizes now determine wrapping.
   final double breakpoint;
   final TextStyle? labelStyle;
   final TextStyle? valueStyle;
@@ -844,8 +907,8 @@ class EditorResponsiveStepperRow extends StatelessWidget {
           onPressed: value > min ? () => onChanged(value - 1) : null,
           icon: Icon(decreaseIcon),
         ),
-        SizedBox(
-          width: 40,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 40),
           child: Text(
             '$value',
             textAlign: TextAlign.center,
@@ -862,17 +925,142 @@ class EditorResponsiveStepperRow extends StatelessWidget {
 
     return Tooltip(
       message: tooltip.isNotEmpty ? tooltip : label,
-      child: EditorResponsiveActionRow(
-        breakpoint: breakpoint,
-        content: Text(
+      child: _EditorStepperLayout(
+        textDirection: Directionality.of(context),
+        label: Text(
           key: labelKey,
           label,
           style: labelStyle ?? theme.textTheme.bodyLarge,
         ),
-        action: controls,
+        controls: controls,
       ),
     );
   }
+}
+
+/// Measures both children so themes, text scaling and numeric values all count.
+class _EditorStepperLayout extends MultiChildRenderObjectWidget {
+  _EditorStepperLayout({
+    required this.textDirection,
+    required Widget label,
+    required Widget controls,
+  }) : super(children: [label, controls]);
+
+  final TextDirection textDirection;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderEditorStepperLayout(textDirection);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderEditorStepperLayout renderObject,
+  ) => renderObject.textDirection = textDirection;
+}
+
+class _EditorStepperParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEditorStepperLayout extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _EditorStepperParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _EditorStepperParentData> {
+  _RenderEditorStepperLayout(this._textDirection);
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _EditorStepperParentData) {
+      child.parentData = _EditorStepperParentData();
+    }
+  }
+
+  ({Size size, Offset label, Offset controls}) _measure(
+    BoxConstraints constraints,
+    Size Function(RenderBox, BoxConstraints) layout,
+  ) {
+    final label = firstChild!;
+    final controls = lastChild!;
+    final loose = constraints.loosen();
+    final controlsSize = layout(controls, loose);
+    final naturalLabelSize = layout(label, loose);
+    final inlineWidth = naturalLabelSize.width + 12 + controlsSize.width;
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : constraints.constrainWidth(inlineWidth);
+    final inline = inlineWidth <= width;
+    final labelWidth = inline ? width - controlsSize.width - 12 : width;
+    final labelSize = layout(
+      label,
+      loose.tighten(width: math.max(0, labelWidth)),
+    );
+    final height = inline
+        ? math.max(labelSize.height, controlsSize.height)
+        : labelSize.height + 6 + controlsSize.height;
+    final size = constraints.constrain(Size(width, height));
+    final rtl = _textDirection == TextDirection.rtl;
+    return (
+      size: size,
+      label: Offset(
+        rtl ? size.width - labelSize.width : 0,
+        inline ? (size.height - labelSize.height) / 2 : 0,
+      ),
+      controls: Offset(
+        rtl ? 0 : size.width - controlsSize.width,
+        inline ? (size.height - controlsSize.height) / 2 : labelSize.height + 6,
+      ),
+    );
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _measure(constraints, (child, limits) => child.getDryLayout(limits)).size;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    firstChild!.getMinIntrinsicWidth(height),
+    lastChild!.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      firstChild!.getMaxIntrinsicWidth(height) +
+      12 +
+      lastChild!.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      computeDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  void performLayout() {
+    final result = _measure(constraints, (child, limits) {
+      child.layout(limits, parentUsesSize: true);
+      return child.size;
+    });
+    size = result.size;
+    (firstChild!.parentData! as _EditorStepperParentData).offset = result.label;
+    (lastChild!.parentData! as _EditorStepperParentData).offset =
+        result.controls;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// +N overlay badge for interactive lawn grid cells.
@@ -988,66 +1176,147 @@ abstract final class RenaiStatueCardLayout {
       EditorItemCardLayout.compact(context);
 }
 
-/// Icon header for editor item cards: artwork in a fixed slot, delete control
-/// in its own top-right column so it never overlaps scaled icons or badges.
-class EditorDeletableIconHeader extends StatelessWidget {
-  const EditorDeletableIconHeader({
+/// Item artwork and its side actions, above the full-width name and details.
+class EditorItemIconHeader extends StatelessWidget {
+  const EditorItemIconHeader({
     super.key,
     required this.icon,
-    required this.onDelete,
-    required this.deleteTooltip,
     this.iconSize = 64,
     this.height,
+    this.actions,
   });
 
   final Widget icon;
-  final VoidCallback onDelete;
-  final String deleteTooltip;
   final double iconSize;
   final double? height;
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final compact = EditorItemCardLayout.compact(context);
     final slotSize = EditorItemCardLayout.iconSlotSize(context, base: iconSize);
-    final headerHeight = height ?? (slotSize + (compact ? 14 : 16));
-    final deleteSize = compact ? 24.0 : 28.0;
-
-    return SizedBox(
-      height: headerHeight,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(8, 8, compact ? 2 : 4, 0),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height ?? slotSize),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: Center(
                 child: SizedBox(width: slotSize, height: slotSize, child: icon),
               ),
             ),
-            SizedBox(
-              width: deleteSize,
-              height: deleteSize,
-              child: IconButton(
-                onPressed: onDelete,
-                icon: Icon(Icons.delete_outline, size: compact ? 16 : 18),
-                tooltip: deleteTooltip,
-                color: theme.colorScheme.onSurfaceVariant,
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                constraints: BoxConstraints(
-                  minWidth: deleteSize,
-                  minHeight: deleteSize,
-                  maxWidth: deleteSize,
-                  maxHeight: deleteSize,
-                ),
-                style: IconButton.styleFrom(
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  padding: const EdgeInsets.all(2),
+            if (actions != null) ...[const SizedBox(width: 12), actions!],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps controls beside the artwork and gives text the full card width.
+class EditorItemCardBody extends StatelessWidget {
+  const EditorItemCardBody({
+    super.key,
+    required this.icon,
+    required this.child,
+    this.iconSize = 64,
+    this.iconHeight,
+    this.onCopy,
+    this.onDelete,
+    this.deleteTooltip,
+  });
+
+  final Widget icon;
+  final Widget child;
+  final double iconSize;
+  final double? iconHeight;
+  final VoidCallback? onCopy;
+  final VoidCallback? onDelete;
+  final String? deleteTooltip;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      EditorItemIconHeader(
+        icon: icon,
+        iconSize: iconSize,
+        height: iconHeight,
+        actions: onCopy == null && onDelete == null
+            ? null
+            : EditorItemCardActions(
+                onCopy: onCopy,
+                onDelete: onDelete,
+                deleteTooltip: deleteTooltip,
+              ),
+      ),
+      child,
+      const SizedBox(height: 8),
+    ],
+  );
+}
+
+/// Quiet side controls with separate touch targets for copy and delete.
+class EditorItemCardActions extends StatelessWidget {
+  const EditorItemCardActions({
+    super.key,
+    this.onCopy,
+    this.onDelete,
+    this.deleteTooltip,
+  });
+
+  final VoidCallback? onCopy;
+  final VoidCallback? onDelete;
+  final String? deleteTooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onCopy == null && onDelete == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final actionBackground = theme.colorScheme.onSurface.withValues(
+      alpha: theme.brightness == Brightness.dark ? .12 : .08,
+    );
+    return PlacementActionDragGuard(
+      child: SizedBox(
+        width: 40,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onCopy != null)
+              PlacementCopyButton(
+                onPressed: onCopy!,
+                size: 40,
+                iconSize: 20,
+                backgroundColor: actionBackground,
+              ),
+            if (onCopy != null && onDelete != null) const SizedBox(height: 12),
+            if (onDelete != null)
+              SizedBox.square(
+                dimension: 40,
+                child: IconButton(
+                  key: const ValueKey('placementDelete'),
+                  tooltip:
+                      deleteTooltip ??
+                      AppLocalizations.of(context)?.delete ??
+                      'Delete',
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 40,
+                  ),
+                  visualDensity: VisualDensity.standard,
+                  style: IconButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: actionBackground,
+                    shape: const CircleBorder(),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -1061,7 +1330,7 @@ class AddItemCard extends StatelessWidget {
   const AddItemCard({
     super.key,
     required this.onPressed,
-    this.width = 100,
+    this.width = 140,
     this.minHeight,
   });
 
@@ -1078,36 +1347,19 @@ class AddItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cardWidth = EditorItemCardLayout.cardWidth(context, base: width);
     final button = PvzAddButton(onPressed: onPressed, size: 56);
-    final content = minHeight != null
-        ? Center(
-            child: SizedBox(
-              width: 64,
-              height: 64,
-              child: Center(child: button),
-            ),
-          )
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 8, left: 8, right: 8),
-                child: Center(
-                  child: SizedBox(
-                    width: 64,
-                    height: 64,
-                    child: Center(child: button),
-                  ),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(8, 4, 8, 12),
-                child: SizedBox.shrink(),
-              ),
-            ],
-          );
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: SizedBox(width: cardWidth, height: minHeight, child: content),
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox(
+          width: cardWidth,
+          height: minHeight,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(child: button),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -2364,6 +2616,7 @@ void showEditorHelpDialog(
   BuildContext context, {
   required String title,
   required List<HelpSectionData> sections,
+  IconData icon = Icons.help_outline,
   Color? themeColor,
   bool? isEvent,
   bool useNeutralSectionTitles = false,
@@ -2380,10 +2633,7 @@ void showEditorHelpDialog(
       return AlertDialog(
         title: Row(
           children: [
-            Icon(
-              Icons.help_outline,
-              color: themeColor ?? Theme.of(ctx).colorScheme.primary,
-            ),
+            Icon(icon, color: themeColor ?? Theme.of(ctx).colorScheme.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -3330,6 +3580,7 @@ class GridItemIcon extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.borderRadius = 8,
+    this.levelFile,
   });
 
   final String typeName;
@@ -3338,12 +3589,13 @@ class GridItemIcon extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final double borderRadius;
+  final PvzLevelFile? levelFile;
 
   @override
   Widget build(BuildContext context) {
     final w = width ?? size;
     final h = height ?? size;
-    final path = GridItemRepository.getIconPath(typeName);
+    final path = GridItemRepository.getIconPath(typeName, levelFile: levelFile);
     final effectiveFit = GridItemRepository.isRenaiStatue(typeName)
         ? BoxFit.contain
         : fit;

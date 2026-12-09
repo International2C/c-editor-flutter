@@ -55,6 +55,13 @@ class _PlantSelectionViewState {
 }
 
 final Map<String, _PlantSelectionViewState> _plantSelectionViewStates = {};
+final Set<String> _forgottenPlantSelectionPrefixes = {};
+
+/// Clears one revoked plugin context without affecting editor chooser memory.
+void forgetPlantSelectionViewStates(String prefix) {
+  _forgottenPlantSelectionPrefixes.add(prefix);
+  _plantSelectionViewStates.removeWhere((key, _) => key.startsWith(prefix));
+}
 
 /// Plant selection. Ported from Z-Editor-master PlantSelectionScreen.kt
 class PlantSelectionScreen extends StatefulWidget {
@@ -127,6 +134,7 @@ class _PlantSelectionScreenState extends State<PlantSelectionScreen> {
   @override
   void initState() {
     super.initState();
+    PlantRepository().favoritesRevision.addListener(_onFavoritesChanged);
     final rememberedState = _plantSelectionViewStates[_viewStateKey];
     _selectedCategory = rememberedState?.category ?? PlantCategory.quality;
     _selectedTag = rememberedState?.tag ?? PlantTag.all;
@@ -153,8 +161,13 @@ class _PlantSelectionScreenState extends State<PlantSelectionScreen> {
     });
   }
 
+  void _onFavoritesChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    PlantRepository().favoritesRevision.removeListener(_onFavoritesChanged);
     _rememberScrollOffset();
     _scrollController.dispose();
     super.dispose();
@@ -206,6 +219,7 @@ class _PlantSelectionScreenState extends State<PlantSelectionScreen> {
   }
 
   void _rememberViewState({double? scrollOffset, double? tagScrollOffset}) {
+    if (_forgottenPlantSelectionPrefixes.any(_viewStateKey.startsWith)) return;
     final state = _plantSelectionViewStates.putIfAbsent(
       _viewStateKey,
       () => _PlantSelectionViewState(

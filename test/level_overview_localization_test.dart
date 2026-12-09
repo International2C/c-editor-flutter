@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/challenge_resource_l10n.dart';
 import 'package:c_editor/data/music_suffix_catalog.dart';
@@ -12,6 +14,7 @@ import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/level_overview/level_overview_dialog.dart';
+import 'package:c_editor/screens/level_overview/level_overview_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -194,6 +197,7 @@ void main() {
                 [
                   'RTID(Conditions@CurrentLevel)',
                   'RTID(Profession@CurrentLevel)',
+                  'RTID(Protection@CurrentLevel)',
                 ],
               ],
             },
@@ -215,7 +219,18 @@ void main() {
             objClass: 'StarChallengeDisablePlantProps',
             objData: {'Profession': 'warrior'},
           ),
+          PvzObject(
+            aliases: ['Protection'],
+            objClass: 'StarChallengeProtectPlantProps',
+            objData: ProtectThePlantChallengePropertiesData(
+              plants: [
+                ProtectPlantData(plantType: 'magnetshroom', gridX: 4, gridY: 2),
+                ProtectPlantData(plantType: 'sunflower', gridX: 0, gridY: 0),
+              ],
+            ).toJson(),
+          ),
         ]);
+        final original = jsonEncode(level.toJson());
         await tester.pumpWidget(
           MaterialApp(
             locale: Locale(locale),
@@ -243,6 +258,14 @@ void main() {
             'ApplyZombieConditionsChallengeProps',
           ),
         );
+        expect(tester.widget<Text>(title).style?.color, Colors.blue.shade700);
+        expect(
+          tester
+              .widget<Text>(find.text('$professionTitle ($profession)'))
+              .style
+              ?.color,
+          Theme.of(context).colorScheme.onSurface.withValues(alpha: .8),
+        );
         await tester.ensureVisible(title);
         await tester.tap(title);
         await tester.pumpAndSettle();
@@ -260,6 +283,49 @@ void main() {
           find.text('zombieCondition_future_unknown_condition'),
           findsNothing,
         );
+        final l10n = AppLocalizations.of(context)!;
+        await tester.tap(find.widgetWithText(TextButton, l10n.ok));
+        await tester.pumpAndSettle();
+        final protection = find
+            .widgetWithText(
+              InkWell,
+              ChallengeResourceL10n.title(
+                context,
+                'StarChallengeProtectPlantProps',
+              ),
+            )
+            .last;
+        await tester.ensureVisible(protection);
+        await tester.tap(protection);
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.gridPositionLabel('3', '5')), findsOneWidget);
+        expect(find.text(l10n.gridPositionLabel('1', '1')), findsOneWidget);
+        final protectionDialog = find.byType(Dialog).last;
+        final magnetIcon = find.descendant(
+          of: protectionDialog,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is PlantIcon && widget.id == 'magnetshroom',
+          ),
+        );
+        expect(magnetIcon, findsOneWidget);
+        final plantName = ResourceNames.lookupWithLocale(
+          locale,
+          'plant_magnetshroom',
+        );
+        expect(
+          tester
+              .widget<Tooltip>(
+                find.descendant(of: magnetIcon, matching: find.byType(Tooltip)),
+              )
+              .message,
+          plantName,
+        );
+        expect(
+          find.descendant(of: protectionDialog, matching: find.text(plantName)),
+          findsNothing,
+        );
+        expect(find.text('${l10n.gridX} 5, ${l10n.gridY} 3'), findsNothing);
+        expect(jsonEncode(level.toJson()), original);
         expect(tester.takeException(), isNull);
       },
     );

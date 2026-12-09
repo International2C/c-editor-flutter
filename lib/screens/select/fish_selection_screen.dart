@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:c_editor/data/repository/fish_type_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
-import 'package:c_editor/theme/app_theme.dart' show pvzFishDark, pvzFishLight;
+import 'package:c_editor/theme/app_theme.dart'
+    show fishAccentColor, fishOnAccentColor;
 import 'package:c_editor/utils/selection_search.dart';
 import 'package:c_editor/utils/selection_view_memory.dart';
 import 'package:c_editor/widgets/asset_image.dart'
@@ -103,8 +104,8 @@ class _FishSelectionScreenState extends State<FishSelectionScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final themeColor = isDark ? pvzFishDark : pvzFishLight;
+    final themeColor = fishAccentColor(theme.brightness);
+    final onAccent = fishOnAccentColor(theme.brightness);
     final displayList = _displayList;
 
     return GestureDetector(
@@ -116,8 +117,9 @@ class _FishSelectionScreenState extends State<FishSelectionScreen> {
             onPressed: widget.onBack,
           ),
           backgroundColor: themeColor,
-          foregroundColor: Colors.white,
+          foregroundColor: onAccent,
           title: AppBarSearchField(
+            foregroundColor: onAccent,
             hintText: l10n?.searchFish ?? 'Search fish',
             query: _searchQuery,
             onChanged: _setSearchQuery,

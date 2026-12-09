@@ -52,6 +52,7 @@ enum NarrativeSectionId {
   memorySeason30,
   memorySeason31,
   memorySeason32,
+  memorySeason33,
   secretRealm,
   twoPlayerDuel,
   pennysPursuit,
@@ -237,6 +238,12 @@ const _narrativeSections = <NarrativeSection>[
     labelKey: 'sectionMemorySeason32',
   ),
   NarrativeSection(
+    id: NarrativeSectionId.memorySeason33,
+    category: NarrativeCategory.memoryLane,
+    iconAsset: 'assets/images/round_icons/Mode_MemoryLaneS33.webp',
+    labelKey: 'sectionMemorySeason33',
+  ),
+  NarrativeSection(
     id: NarrativeSectionId.secretRealm,
     category: NarrativeCategory.otherModes,
     iconAsset: 'assets/images/round_icons/Mode_SecretRealm.webp',
@@ -399,7 +406,8 @@ class NarrativeEntry {
     );
   }
 
-  /// The value written verbatim to FirstIntroNarrative/FirstOutroNarrative.
+  /// The value written verbatim to FirstIntroNarrative, FirstOutroNarrative,
+  /// ReplayIntroNarrative, or ReplayOutroNarrative.
   /// Its String/int type is intentionally preserved.
   final Object value;
   final String id;
@@ -437,6 +445,8 @@ class NarrativeStrings {
   String get helpBody => this['helpBody'];
   String get firstIntro => this['firstIntro'];
   String get firstOutro => this['firstOutro'];
+  String get replayIntro => this['replayIntro'];
+  String get replayOutro => this['replayOutro'];
   String get noDialogue => this['noDialogue'];
   String get selectTitle => this['selectTitle'];
   String get searchHint => this['searchHint'];
@@ -663,6 +673,7 @@ NarrativeSectionId _resolveNarrativeSectionId(NarrativeEntry entry) {
     if (number.startsWith('3.4.')) return NarrativeSectionId.memorySeason30;
     if (number.startsWith('3.5.')) return NarrativeSectionId.memorySeason31;
     if (number.startsWith('3.6.')) return NarrativeSectionId.memorySeason32;
+    if (number.startsWith('3.8.')) return NarrativeSectionId.memorySeason33;
     return NarrativeSectionId.systemTutorials;
   }
 
@@ -700,7 +711,9 @@ NarrativeSectionId _resolveNarrativeSectionId(NarrativeEntry entry) {
         id.startsWith('DANGERROOM_')) {
       return NarrativeSectionId.endlessModes;
     }
-    if (id.startsWith('ZEN_GARDEN_')) return NarrativeSectionId.zenGarden;
+    if (id.startsWith('ZEN_GARDEN_') || id.startsWith('TUTORIAL_ZENGARDEN_')) {
+      return NarrativeSectionId.zenGarden;
+    }
     if (entry.iconAsset.endsWith('/Mode_PinataParty.webp')) {
       return NarrativeSectionId.pinataParty;
     }
@@ -738,6 +751,10 @@ int _compareSectionEntries(
       a,
     ).compareTo(_modeTutorialPriority(b));
     if (tutorialOrder != 0) return tutorialOrder;
+  }
+  if (sectionId == NarrativeSectionId.cardClash) {
+    final cardOrder = _cardClashOrder(a).compareTo(_cardClashOrder(b));
+    if (cardOrder != 0) return cardOrder;
   }
   if (sectionId == NarrativeSectionId.secretRealm) {
     final releaseOrder = _secretRealmReleaseOrder(
@@ -1160,12 +1177,27 @@ const _mainWorldTimelineOrders = <NarrativeSectionId, List<String>>{
   ],
 };
 
+int _cardClashOrder(NarrativeEntry entry) => switch (entry.groupId) {
+  'TUTORIAL_CARD_GAME_INTRO' => 0,
+  'CARD_GAME_START_INTRO' => 1,
+  'CARD_GAME_TURN2_INTRO' => 2,
+  'CARD_GAME_END_INTRO' => 3,
+  _ => 1000,
+};
+
 int _zenGardenOrder(NarrativeEntry entry) {
   const order = <String, int>{
-    'ZEN_GARDEN_MARIGOLD_TUTORIAL_WELCOME': 0,
-    'ZEN_GARDEN_MARIGOLD_TUTORIAL_SPEED_UP': 1,
-    'ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP': 2,
-    'ZEN_GARDEN_INTRO_TUTORIAL_WELCOME': 3,
+    'TUTORIAL_ZENGARDEN_SHOP': 0,
+    'TUTORIAL_ZENGARDEN_PLANT_STEP2': 1,
+    'TUTORIAL_ZENGARDEN_PLANT_STEP3': 2,
+    'TUTORIAL_ZENGARDEN_PLANT_STEP4': 3,
+    'TUTORIAL_ZENGARDEN_ORDER_STEP1': 4,
+    'TUTORIAL_ZENGARDEN_ORDER_STEP2': 5,
+    'TUTORIAL_ZENGARDEN_ORDER_STEP3': 6,
+    'ZEN_GARDEN_MARIGOLD_TUTORIAL_WELCOME': 7,
+    'ZEN_GARDEN_MARIGOLD_TUTORIAL_SPEED_UP': 8,
+    'ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP': 9,
+    'ZEN_GARDEN_INTRO_TUTORIAL_WELCOME': 10,
   };
   return order[entry.groupId] ?? 1000;
 }

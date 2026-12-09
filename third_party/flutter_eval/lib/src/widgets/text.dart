@@ -173,4 +173,16 @@ class $Text implements Text, $Instance {
 
   @override
   String? get semanticsIdentifier => $value.semanticsIdentifier;
+
+  // Infer the SDK's return type; older Flutter versions use the fallback below.
+  // ignore: always_declare_return_types, override_on_non_overriding_member
+  @override
+  get hyphens => $value.hyphens;
+}
+
+// An instance getter takes precedence when the Flutter SDK provides it.
+// ignore: unused_element
+extension _LegacyTextHyphens on Text {
+  // ignore: unused_element
+  Null get hyphens => null;
 }

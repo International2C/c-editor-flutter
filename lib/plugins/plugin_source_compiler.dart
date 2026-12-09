@@ -7,6 +7,7 @@ import 'package:dart_eval/dart_eval.dart';
 import 'package:flutter_eval/flutter_eval.dart';
 import 'package:path/path.dart' as p;
 import 'package:c_editor/plugin_api/eval/c_editor_plugin_eval_plugin.dart';
+import 'package:c_editor/plugin_api/eval/native_viewport_eval_plugin.dart';
 import 'package:c_editor/plugins/c_plugin_manifest.dart';
 import 'package:c_editor/plugins/c_plugin_validator.dart';
 
@@ -77,6 +78,7 @@ CPluginPackage compilePluginDirectory(String pluginDirPath) {
   final compiler = Compiler();
   compiler.addPlugin(flutterEvalPlugin);
   compiler.addPlugin(const CEditorPluginEvalPlugin());
+  compiler.addPlugin(const PluginViewportEvalPlugin());
   compiler.entrypoints
     ..clear()
     ..add('/${p.basename(entryRelative)}')

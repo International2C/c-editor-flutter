@@ -1,8 +1,7 @@
 import 'dart:io' show Platform, Directory;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart'
-    show kDebugMode, kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
@@ -16,28 +15,72 @@ import 'package:c_editor/data/level_template_utils.dart';
 import 'package:c_editor/data/launch_external_url.dart';
 import 'package:c_editor/data/repository/level_repository.dart';
 import 'package:c_editor/data/repository/level_repository_base.dart';
+import 'package:c_editor/data/repository/web/web_transfer_progress.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/plugin_api/c_plugin_host.dart';
 import 'package:c_editor/plugins/plugin_constants.dart';
 import 'package:c_editor/plugins/plugin_install_dialog.dart';
 import 'package:c_editor/plugins/interface_menu_plugin_actions.dart';
 import 'package:c_editor/plugins/plugin_manager.dart';
+import 'package:c_editor/plugins/plugin_screen_registry.dart';
 import 'package:c_editor/plugins/plugin_ui_host.dart';
 import 'package:c_editor/screens/level_list_platform.dart';
 import 'package:c_editor/screens/image_viewer_screen.dart';
 import 'package:c_editor/screens/interface_settings_screen.dart';
 import 'package:c_editor/screens/level_overview/level_overview.dart';
 import 'package:c_editor/widgets/app_message.dart';
+import 'package:c_editor/widgets/file_rename_dialog.dart';
 import 'package:c_editor/widgets/autosave_settings_dialog.dart';
 import 'package:c_editor/widgets/editor_components.dart'
     show
         EditorChoiceDialogOption,
+        EditorFieldHint,
         EditorOptionTile,
         EditorPopupMenuTile,
         showEditorChoiceDialog;
 import 'package:c_editor/widgets/web_transfer_progress_dialog.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
+import 'package:c_editor/utils/apk_install_service.dart';
 
 enum LevelViewMode { all, favorites }
+
+/// Keeps an APK-containing folder from appearing to download successfully as
+/// an incomplete ZIP. The repository rejects it before reading file contents.
+@visibleForTesting
+Future<void> runWorkspaceFolderZipDownload(
+  BuildContext context, {
+  required Future<void> Function(WebTransferProgress report) task,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  try {
+    await runWebTransferWithProgress<void>(
+      context,
+      title: l10n.exportProgressTitle,
+      task: (report, controller) async {
+        // Let the progress route build before an immediate preflight error,
+        // so the transfer helper can always close its own dialog.
+        await WidgetsBinding.instance.endOfFrame;
+        if (context.mounted) await task(report);
+      },
+    );
+  } on ApkFolderZipUnsupportedException {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('workspaceApkFolderZipUnsupportedDialog'),
+        title: Text(l10n.download),
+        content: Text(l10n.workspaceApkFolderDownloadUnsupported),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Extensions offered by the web "Import files" picker. Passed to the browser
 /// as `accept` *and* re-checked in Dart, because Android's file chooser treats
@@ -47,6 +90,7 @@ const _webImportFileExtensions = <String>[
   'hujson',
   'rton',
   'smf',
+  'apk',
   'cplugin',
   'png',
   'jpg',
@@ -288,7 +332,6 @@ class LevelConversionRequiredDialog extends StatelessWidget {
 Future<String?> showLevelConversionOptionsDialog(
   BuildContext context, {
   required String sourceName,
-  bool includeDebugFormats = kDebugMode,
 }) {
   final l10n = AppLocalizations.of(context)!;
   final lower = sourceName.toLowerCase();
@@ -327,15 +370,6 @@ Future<String?> showLevelConversionOptionsDialog(
   } else {
     return Future.value();
   }
-  if (includeDebugFormats && !lower.endsWith('.zlib')) {
-    options.add(
-      EditorChoiceDialogOption(
-        value: '.zlib',
-        icon: Icons.compress,
-        title: l10n.compressWithZlib,
-      ),
-    );
-  }
   return showEditorChoiceDialog<String>(
     context,
     title: l10n.convertAction,
@@ -352,6 +386,7 @@ class LevelListScreen extends StatefulWidget {
     this.returnToViewMode = LevelViewMode.all,
     this.returnToSearchQuery = '',
     this.showUploadAfterLevelReturn = false,
+    this.apkInstallService,
     required this.onLevelClick,
     required this.onAboutClick,
     required this.onPluginsClick,
@@ -367,6 +402,8 @@ class LevelListScreen extends StatefulWidget {
   final LevelViewMode returnToViewMode;
   final String returnToSearchQuery;
   final bool showUploadAfterLevelReturn;
+  @visibleForTesting
+  final ApkInstallService? apkInstallService;
   final void Function(
     String fileName,
     String filePath,
@@ -381,6 +418,41 @@ class LevelListScreen extends StatefulWidget {
 
   @override
   State<LevelListScreen> createState() => _LevelListScreenState();
+}
+
+/// Loading and empty search results temporarily detach the list. Reattach at
+/// its current position, rather than replaying the initial editor-return offset.
+class _DirectoryListScrollController extends ScrollController {
+  _DirectoryListScrollController({required double initialOffset})
+    : _nextOffset = initialOffset,
+      super(initialScrollOffset: initialOffset, keepScrollOffset: false);
+
+  double _nextOffset;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => ScrollPositionWithSingleContext(
+    physics: physics,
+    context: context,
+    initialPixels: _nextOffset,
+    keepScrollOffset: false,
+    oldPosition: oldPosition,
+    debugLabel: debugLabel,
+  );
+
+  @override
+  void detach(ScrollPosition position) {
+    if (position.hasPixels) _nextOffset = position.pixels;
+    super.detach(position);
+  }
+
+  void resetToTop() {
+    _nextOffset = 0;
+    if (hasClients) jumpTo(0);
+  }
 }
 
 class _LevelListScreenState extends State<LevelListScreen> {
@@ -405,10 +477,15 @@ class _LevelListScreenState extends State<LevelListScreen> {
   String _newLevelNameInput = '';
   bool _showUiScaleDialog = false;
   LevelSortMode _sortMode = LevelSortMode.name;
-  late final ScrollController _listScrollController;
+  late final _DirectoryListScrollController _listScrollController;
+  int _directoryLoadVersion = 0;
+  int _librarySelectionVersion = 0;
   late bool _listScrollAtTop;
   bool _showUploadFabAfterLevelReturn = false;
   String? _pendingReturnLevelPath;
+  String _pluginExtensionsSignature = '';
+  late final ApkInstallCoordinator _apkInstaller;
+  bool _apkInstallDialogOpen = false;
   final GlobalKey _levelListHeaderKey = GlobalKey(
     debugLabel: 'levelListHeader',
   );
@@ -429,6 +506,9 @@ class _LevelListScreenState extends State<LevelListScreen> {
 
   /// Extension to use when the user omits one (matches [LevelRepository] level files).
   String _levelExtensionFromFileName(String fileName) {
+    if (LevelRepository.isSupportedApkFileName(fileName)) return '.apk';
+    final custom = _pluginFileType(fileName);
+    if (custom != null) return custom.extension;
     final lower = fileName.toLowerCase();
     if (lower.endsWith('.hujson')) return '.hujson';
     if (lower.endsWith('.rton')) return '.rton';
@@ -440,7 +520,13 @@ class _LevelListScreenState extends State<LevelListScreen> {
   String _ensureLevelExtension(String inputName, String referenceFileName) {
     final trimmed = inputName.trim();
     final lower = trimmed.toLowerCase();
-    if (lower.endsWith('.json') ||
+    if (LevelRepository.isSupportedApkFileName(referenceFileName)) {
+      return LevelRepository.isSupportedApkFileName(trimmed)
+          ? trimmed
+          : '$trimmed.apk';
+    }
+    if (_pluginFileType(trimmed) != null ||
+        lower.endsWith('.json') ||
         lower.endsWith('.hujson') ||
         lower.endsWith('.rton') ||
         lower.endsWith('.zlib') ||
@@ -487,6 +573,10 @@ class _LevelListScreenState extends State<LevelListScreen> {
   @override
   void initState() {
     super.initState();
+    _apkInstaller = ApkInstallCoordinator(
+      service: widget.apkInstallService ?? const ApkInstallService(),
+      onError: _showApkInstallError,
+    );
     _viewMode = widget.returnToViewMode;
     _searchQuery = widget.returnToSearchQuery;
     _searchController = TextEditingController(text: _searchQuery);
@@ -494,9 +584,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
     final returnOffset = returnPath.isEmpty
         ? 0.0
         : widget.returnToScrollOffset.clamp(0.0, double.infinity).toDouble();
-    _listScrollController = ScrollController(
-      initialScrollOffset: returnOffset,
-      keepScrollOffset: false,
+    _listScrollController = _DirectoryListScrollController(
+      initialOffset: returnOffset,
     );
     _listScrollAtTop = returnOffset <= 0;
     _pendingReturnLevelPath = returnPath.isEmpty ? null : returnPath;
@@ -504,6 +593,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
         widget.showUploadAfterLevelReturn && _pendingReturnLevelPath != null;
     _listScrollController.addListener(_onListScroll);
     if (PluginManager.isInitialized) {
+      _pluginExtensionsSignature = _registeredExtensionsSignature();
       PluginManager.instance.addListener(_onPluginsChanged);
     }
     _seedRootFromStartupCache();
@@ -543,6 +633,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
 
   @override
   void dispose() {
+    _apkInstaller.dispose();
     if (PluginManager.isInitialized) {
       PluginManager.instance.removeListener(_onPluginsChanged);
     }
@@ -553,7 +644,152 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   void _onPluginsChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final signature = _registeredExtensionsSignature();
+    final changed = signature != _pluginExtensionsSignature;
+    _pluginExtensionsSignature = signature;
+    setState(() {});
+    if (changed && _rootFolderPath != null) _loadCurrentDirectory();
+  }
+
+  PluginRegisteredFileType? _pluginFileType(String name) =>
+      PluginManager.isInitialized
+      ? PluginManager.instance.fileTypeFor(name)
+      : null;
+
+  String _registeredExtensionsSignature() {
+    if (!PluginManager.isInitialized) return '';
+    final extensions =
+        PluginManager.instance.fileTypes.map((type) => type.extension).toList()
+          ..sort();
+    return extensions.join('|');
+  }
+
+  Future<void> _openPluginFile(FileItem item) async {
+    // Resolve again on activation so an unloaded plugin's old row cannot run.
+    final type = _pluginFileType(item.name);
+    if (type == null || !mounted) return;
+    try {
+      await type.onOpen(context, item.name, item.path);
+    } catch (_) {
+      if (mounted) _showWarningMessage(AppLocalizations.of(context)!.error);
+    } finally {
+      if (mounted) await _loadCurrentDirectory();
+    }
+  }
+
+  Future<void> _showApkFileInfo(FileItem item) async {
+    final l10n = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('workspaceApkInfoDialog'),
+        scrollable: true,
+        title: Row(
+          children: [
+            Icon(
+              Icons.android,
+              color: Theme.of(dialogContext).colorScheme.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(l10n.workspaceApkFileType)),
+          ],
+        ),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SelectableText(item.name),
+            const SizedBox(height: 12),
+            Text(l10n.workspaceApkInfoBody),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showApkInstallError(String code) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final message = switch (code) {
+      'apkInstallPermissionRequired' ||
+      'apkInstallPermissionDenied' => l10n.workspaceApkInstallPermissionDenied,
+      'apkInstallSettingsUnavailable' =>
+        l10n.workspaceApkInstallSettingsUnavailable,
+      'apkInstallerUnavailable' => l10n.workspaceApkInstallerUnavailable,
+      'apkInstallFileUnavailable' => l10n.workspaceApkInstallFileUnavailable,
+      'apkInstallOutsideWorkspace' => l10n.workspaceApkInstallOutsideWorkspace,
+      'apkInstallInvalidFile' => l10n.workspaceApkInstallInvalidFile,
+      _ => l10n.workspaceApkInstallFailed,
+    };
+    _showWarningMessage(message);
+  }
+
+  Future<void> _openApkFile(FileItem item) async {
+    if (!_apkInstaller.service.isSupported) {
+      await _showApkFileInfo(item);
+      return;
+    }
+    if (_apkInstallDialogOpen || _apkInstaller.isBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    _apkInstallDialogOpen = true;
+    bool? chooseInstaller;
+    try {
+      chooseInstaller = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          key: const ValueKey('workspaceApkInstallDialog'),
+          scrollable: true,
+          title: Text(l10n.workspaceApkInstallTitle),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SelectableText(item.name),
+              const SizedBox(height: 12),
+              Text(l10n.workspaceApkInstallBody),
+            ],
+          ),
+          actions: [
+            TextButton(
+              key: const ValueKey('workspaceApkInstallCancel'),
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              key: const ValueKey('workspaceApkInstallChoose'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.workspaceApkChooseInstaller),
+            ),
+            FilledButton(
+              key: const ValueKey('workspaceApkInstallContinue'),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.workspaceApkInstallContinue),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      _apkInstallDialogOpen = false;
+    }
+    if (!mounted || chooseInstaller == null) return;
+    final root = _rootFolderPath;
+    if (root == null || root.isEmpty) {
+      _showApkInstallError('apkInstallOutsideWorkspace');
+      return;
+    }
+    await _apkInstaller.install(
+      path: item.path,
+      workspaceRoot: root,
+      chooseInstaller: chooseInstaller,
+      chooserTitle: l10n.workspaceApkChooseInstaller,
+    );
   }
 
   void _onListScroll() {
@@ -576,9 +812,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
 
   void _resetListScrollToTop() {
     _listScrollAtTop = true;
-    if (_listScrollController.hasClients) {
-      _listScrollController.jumpTo(0);
-    }
+    _listScrollController.resetToTop();
   }
 
   Future<void> _ensureStoragePermission() async {
@@ -588,19 +822,24 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   Future<void> _loadSavedPathAndList() async {
+    final selectionVersion = _librarySelectionVersion;
+    bool isCurrentSelection() =>
+        mounted && selectionVersion == _librarySelectionVersion;
     final prefs = await SharedPreferences.getInstance();
+    if (!isCurrentSelection()) return;
     final savedSortIndex = prefs.getInt('level_list_sort_mode') ?? 0;
     if (savedSortIndex < LevelSortMode.values.length) {
       _sortMode = LevelSortMode.values[savedSortIndex];
     }
 
     await _ensureStoragePermission();
+    if (!isCurrentSelection()) return;
     if (kIsWeb) {
       await LevelRepository.ensureWebStorageReady();
       const webPath = 'web://';
       final libraryLabel =
           await LevelRepository.getWebLibraryDisplayName() ?? 'My Workspace';
-      if (!mounted) return;
+      if (!isCurrentSelection()) return;
       setState(() {
         _rootFolderPath = webPath;
         _pathStack = levelListPathStackFor(
@@ -613,6 +852,7 @@ class _LevelListScreenState extends State<LevelListScreen> {
       return;
     }
     final path = await LevelRepository.getSavedFolderPath();
+    if (!isCurrentSelection()) return;
     var resolvedPath = path;
     if (resolvedPath != null && mounted) {
       final libraryPath = resolvedPath;
@@ -653,13 +893,15 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   Future<void> _applyLibraryFolder(String path) async {
+    final selectionVersion = ++_librarySelectionVersion;
+    ++_directoryLoadVersion;
+    bool isCurrentSelection() =>
+        mounted && selectionVersion == _librarySelectionVersion;
     await LevelRepository.setSavedFolderPath(path);
-    if (PluginManager.isInitialized) {
-      await PluginManager.instance.reload();
-    }
-    if (!mounted) return;
+    if (!isCurrentSelection()) return;
     if (!kIsWeb && Platform.isIOS) {
       final ok = await LevelRepository.ensureFolderAccess();
+      if (!isCurrentSelection()) return;
       if (!ok) {
         if (!mounted) return;
         _showWarningMessage(AppLocalizations.of(context)!.selectFolderPrompt);
@@ -671,8 +913,18 @@ class _LevelListScreenState extends State<LevelListScreen> {
       _rootFolderPath = path;
       final name = path.split(RegExp(r'[/\\]')).last;
       _pathStack = [(name: name.isEmpty ? 'Root' : name, path: path)];
+      _pendingReturnLevelPath = null;
+      _fileItems = [];
+      _isLoading = true;
     });
-    _loadCurrentDirectory();
+    _resetListScrollToTop();
+    // Plugin listeners must already see the new root if reloading extensions
+    // triggers a directory read. Await a final read even when no plugin changes.
+    if (PluginManager.isInitialized) {
+      await PluginManager.instance.reload();
+    }
+    if (!isCurrentSelection()) return;
+    await _loadCurrentDirectory();
   }
 
   /// Builds a storage key relative to the virtual web library root.
@@ -704,9 +956,13 @@ class _LevelListScreenState extends State<LevelListScreen> {
   /// Web-only: pick one or more level files and add them to the virtual workspace.
   Future<void> _pickAndAddFile() async {
     final l10n = AppLocalizations.of(context)!;
-    final picked = await LevelRepository.pickWebFilesForImport(
-      _webImportFileExtensions,
-    );
+    final picked = await LevelRepository.pickWebFilesForImport([
+      ..._webImportFileExtensions,
+      if (PluginManager.isInitialized)
+        ...PluginManager.instance.fileTypes.map(
+          (type) => type.extension.substring(1),
+        ),
+    ]);
     if (!mounted || picked == null) return;
 
     if (picked.isEmpty) {
@@ -886,11 +1142,9 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   Future<void> _downloadFolderZip(FileItem folder) async {
-    final l10n = AppLocalizations.of(context)!;
-    await runWebTransferWithProgress<void>(
+    await runWorkspaceFolderZipDownload(
       context,
-      title: l10n.exportProgressTitle,
-      task: (report, controller) =>
+      task: (report) =>
           LevelRepository.downloadFolderAsZip(folder.path, onProgress: report),
     );
   }
@@ -1038,31 +1292,36 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   Future<void> _loadCurrentDirectory() async {
+    final loadVersion = ++_directoryLoadVersion;
+    bool isCurrentLoad() => mounted && loadVersion == _directoryLoadVersion;
     final currentPath = _pathStack.isNotEmpty
         ? _pathStack.last.path
         : _rootFolderPath;
+    final rootPath = _rootFolderPath;
+    final viewMode = _viewMode;
+    final sortMode = _sortMode;
 
-    if (currentPath == null) return;
-
-    if (!kIsWeb) {
-      final dir = Directory(currentPath);
-      if (!await dir.exists()) {
-        if (_pathStack.length > 1 && mounted) {
-          setState(() {
-            _pathStack = [_pathStack.first];
-          });
-          _loadCurrentDirectory();
-          return;
-        }
-      }
-    }
+    if (currentPath == null || !isCurrentLoad()) return;
 
     setState(() => _isLoading = true);
     try {
-      var activePath = currentPath;
+      if (!kIsWeb) {
+        final exists = await Directory(currentPath).exists();
+        if (!isCurrentLoad()) return;
+        if (!exists && _pathStack.length > 1) {
+          setState(() {
+            _pathStack = [_pathStack.first];
+          });
+          _resetListScrollToTop();
+          await _loadCurrentDirectory();
+          return;
+        }
+      }
       if (!kIsWeb && Platform.isIOS) {
         final ok = await LevelRepository.ensureFolderAccess();
-        if (!ok && mounted) {
+        if (!isCurrentLoad()) return;
+        if (!ok) {
+          if (!mounted) return;
           setState(() {
             _fileItems = [];
             _isLoading = false;
@@ -1073,32 +1332,36 @@ class _LevelListScreenState extends State<LevelListScreen> {
       }
 
       List<FileItem> items;
-      if (_viewMode == LevelViewMode.favorites) {
-        items = await LevelRepository.getFavorites(_rootFolderPath!);
+      if (viewMode == LevelViewMode.favorites) {
+        items = await LevelRepository.getFavorites(rootPath!);
       } else {
         items = await LevelRepository.getDirectoryContents(
-          activePath,
-          sortMode: _sortMode,
+          currentPath,
+          sortMode: sortMode,
         );
       }
 
-      if (mounted) {
+      if (isCurrentLoad()) {
         setState(() {
           _fileItems = items;
           _isLoading = false;
         });
-        _restorePendingLevelPosition(activePath);
+        _restorePendingLevelPosition(currentPath);
       }
     } catch (_) {
-      if (mounted) {
+      if (isCurrentLoad()) {
+        final fallbackToRoot = _pathStack.length > 1;
         setState(() {
           _fileItems = [];
-          _isLoading = false;
-          if (_pathStack.length > 1) {
+          _isLoading = fallbackToRoot;
+          if (fallbackToRoot) {
             _pathStack = [_pathStack.first];
-            _loadCurrentDirectory();
           }
         });
+        if (fallbackToRoot) {
+          _resetListScrollToTop();
+          await _loadCurrentDirectory();
+        }
       }
     }
   }
@@ -1322,6 +1585,10 @@ class _LevelListScreenState extends State<LevelListScreen> {
         return l10n.templateOldStyleExample;
       case 12:
         return l10n.templateCustomLawnExample;
+      case 13:
+        return l10n.templateMummyMemoryExample;
+      case 14:
+        return l10n.templateCannonsAwayExample;
       default:
         return LevelTemplateUtils.defaultLevelName(filename);
     }
@@ -1456,39 +1723,41 @@ class _LevelListScreenState extends State<LevelListScreen> {
             final compact = constraints.maxWidth < 240;
             return SizedBox(
               width: double.infinity,
-              child: SegmentedButton<LevelViewMode>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  selectedBackgroundColor: fabBgColor,
-                  selectedForegroundColor: fabFgColor,
+              child: ResponsiveSegmentedButton<LevelViewMode>(
+                child: SegmentedButton<LevelViewMode>(
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    selectedBackgroundColor: fabBgColor,
+                    selectedForegroundColor: fabFgColor,
+                  ),
+                  segments: [
+                    ButtonSegment(
+                      value: LevelViewMode.all,
+                      icon: const Icon(Icons.folder_outlined, size: 20),
+                      label: compact ? null : Text(l10n.allLevelsCategory),
+                      tooltip: l10n.allLevelsCategory,
+                    ),
+                    ButtonSegment(
+                      value: LevelViewMode.favorites,
+                      icon: const Icon(Icons.favorite_outline, size: 20),
+                      label: compact ? null : Text(l10n.favoritesCategory),
+                      tooltip: l10n.favoritesCategory,
+                    ),
+                  ],
+                  selected: {_viewMode},
+                  onSelectionChanged: (newSelection) {
+                    setState(() {
+                      _viewMode = newSelection.first;
+                      if (_viewMode == LevelViewMode.favorites &&
+                          _pathStack.isNotEmpty) {
+                        _pathStack = [_pathStack.first];
+                        _resetListScrollToTop();
+                      }
+                      _loadCurrentDirectory();
+                    });
+                  },
                 ),
-                segments: [
-                  ButtonSegment(
-                    value: LevelViewMode.all,
-                    icon: const Icon(Icons.folder_outlined, size: 20),
-                    label: compact ? null : Text(l10n.allLevelsCategory),
-                    tooltip: l10n.allLevelsCategory,
-                  ),
-                  ButtonSegment(
-                    value: LevelViewMode.favorites,
-                    icon: const Icon(Icons.favorite_outline, size: 20),
-                    label: compact ? null : Text(l10n.favoritesCategory),
-                    tooltip: l10n.favoritesCategory,
-                  ),
-                ],
-                selected: {_viewMode},
-                onSelectionChanged: (newSelection) {
-                  setState(() {
-                    _viewMode = newSelection.first;
-                    if (_viewMode == LevelViewMode.favorites &&
-                        _pathStack.isNotEmpty) {
-                      _pathStack = [_pathStack.first];
-                      _resetListScrollToTop();
-                    }
-                    _loadCurrentDirectory();
-                  });
-                },
               ),
             );
           },
@@ -1600,6 +1869,9 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   bool _workspaceActionAvailable(String id) {
+    if (isPluginInterfaceMenuActionId(id)) {
+      return workspacePluginMenuElement(id) != null;
+    }
     return switch (id) {
       InterfaceMenuActionIds.sort => _viewMode == LevelViewMode.all,
       InterfaceMenuActionIds.refresh ||
@@ -1618,6 +1890,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
     SettingsState settings,
     String id,
   ) {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) return plugin.resolvedTitle(context);
     return switch (id) {
       InterfaceMenuActionIds.language => l10n.language,
       InterfaceMenuActionIds.theme => l10n.toggleTheme,
@@ -1642,6 +1916,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   IconData _workspaceActionIcon(String id, SettingsState settings) {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) return plugin.icon;
     return switch (id) {
       InterfaceMenuActionIds.language => Icons.language,
       InterfaceMenuActionIds.theme =>
@@ -1667,6 +1943,12 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   Future<void> _handleWorkspaceAction(String id) async {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) {
+      final opened = await openPluginUiElement(context, plugin);
+      if (mounted && opened) await _loadCurrentDirectory();
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     switch (id) {
       case InterfaceMenuActionIds.sort:
@@ -1704,7 +1986,10 @@ class _LevelListScreenState extends State<LevelListScreen> {
         widget.onAboutClick();
       case InterfaceMenuActionIds.levelTestingMod:
         final element = workspacePluginMenuElement(id);
-        if (element != null) openPluginUiElement(context, element);
+        if (element != null) {
+          final opened = await openPluginUiElement(context, element);
+          if (mounted && opened) await _loadCurrentDirectory();
+        }
     }
   }
 
@@ -1769,6 +2054,11 @@ class _LevelListScreenState extends State<LevelListScreen> {
       subtitleStyle: subtitleStyle,
       textScaler: textScaler,
     );
+    final listContentExtent = filteredItems.fold<double>(
+      32,
+      (extent, item) =>
+          extent + (item.isDirectory ? folderItemExtent : fileItemExtent),
+    );
 
     final fabBgColor =
         theme.floatingActionButtonTheme.backgroundColor ??
@@ -1779,10 +2069,12 @@ class _LevelListScreenState extends State<LevelListScreen> {
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final bool useCompactActions = screenWidth < 540;
-    final configuredActions = settings
-        .interfaceMenuActionsFor(InterfaceMenuSurface.workspace)
-        .where((action) => _workspaceActionAvailable(action.id))
-        .toList(growable: false);
+    final configuredActions =
+        workspacePluginMenuActions(
+              settings.interfaceMenuActionsFor(InterfaceMenuSurface.workspace),
+            )
+            .where((action) => _workspaceActionAvailable(action.id))
+            .toList(growable: false);
     final requestedToolbarActions = configuredActions
         .where((action) => action.placement == InterfaceMenuPlacement.toolbar)
         .toList(growable: false);
@@ -1835,7 +2127,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
               ),
             ],
             onSelected: (value) async {
-              if (value.startsWith('plugin:')) {
+              if (value.startsWith('plugin:') &&
+                  !isPluginInterfaceMenuActionId(value)) {
                 handlePluginOverflowSelection(
                   context,
                   value: value,
@@ -1970,289 +2263,403 @@ class _LevelListScreenState extends State<LevelListScreen> {
                               )
                             : NotificationListener<UserScrollNotification>(
                                 onNotification: _onListUserScroll,
-                                child: ListView.builder(
-                                  controller: _listScrollController,
-                                  padding: const EdgeInsets.all(16),
-                                  itemCount: filteredItems.length,
-                                  itemExtentBuilder: (index, _) {
-                                    if (index < 0 ||
-                                        index >= filteredItems.length) {
-                                      return null;
-                                    }
-                                    return filteredItems[index].isDirectory
-                                        ? folderItemExtent
-                                        : fileItemExtent;
-                                  },
-                                  itemBuilder: (context, index) {
-                                    final item = filteredItems[index];
-                                    final isMovingMode = _itemToMove != null;
-                                    final isSelfMoving =
-                                        isMovingMode && _itemToMove == item;
-                                    final actionsDisabled = isMovingMode;
-                                    return Opacity(
-                                      opacity:
-                                          (isMovingMode && !item.isDirectory) ||
-                                              isSelfMoving
-                                          ? 0.5
-                                          : 1,
-                                      child: _FileItemRow(
-                                        item: item,
-                                        l10n: l10n,
-                                        rootFolderPath: _rootFolderPath,
-                                        onTap: () async {
-                                          if (isMovingMode) {
-                                            if (item.isDirectory) {
-                                              _navigateToFolder(item);
-                                            }
-                                          } else {
-                                            if (item.isDirectory) {
-                                              _navigateToFolder(item);
-                                            } else if (LevelRepository.isSupportedImageFileName(
-                                              item.name,
-                                            )) {
-                                              if (!mounted) return;
-                                              await Navigator.of(context).push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) =>
-                                                      ImageViewerScreen(
-                                                        fileName: item.name,
-                                                        filePath: item.path,
-                                                      ),
-                                                ),
-                                              );
-                                            } else if (LevelRepository.isSupportedPluginFileName(
-                                              item.name,
-                                            )) {
-                                              await _openCpluginInstall(item);
-                                            } else {
-                                              final returnScrollOffset =
-                                                  _listScrollController
-                                                      .hasClients
-                                                  ? _listScrollController.offset
-                                                  : 0.0;
-                                              final lowerName = item.name
-                                                  .toLowerCase();
-                                              if (lowerName.endsWith(
-                                                    '.hujson',
-                                                  ) ||
-                                                  lowerName.endsWith('.rton')) {
-                                                final convertedPath =
-                                                    await _showConversionRequiredDialog(
-                                                      item,
-                                                    );
-                                                if (!mounted ||
-                                                    convertedPath == null) {
-                                                  return;
-                                                }
-                                                final convertedName = p
-                                                    .basename(convertedPath);
-                                                final ok =
-                                                    await LevelRepository.prepareInternalCache(
-                                                      convertedPath,
-                                                      convertedName,
-                                                    );
-                                                if (mounted && ok) {
-                                                  WidgetsBinding.instance
-                                                      .addPostFrameCallback((
-                                                        _,
-                                                      ) {
-                                                        if (!mounted) return;
-                                                        widget.onLevelClick(
-                                                          convertedName,
-                                                          convertedPath,
-                                                          returnScrollOffset,
-                                                          _viewMode,
-                                                          _searchQuery,
-                                                        );
-                                                      });
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final safeBottom = MediaQuery.paddingOf(
+                                      context,
+                                    ).bottom;
+                                    final uploadTop =
+                                        constraints.maxHeight -
+                                        56 -
+                                        kFloatingActionButtonMargin -
+                                        safeBottom;
+                                    // Only rescue a non-scrolling first screen whose
+                                    // final row would sit under the upload button.
+                                    // Base this on the normal 16px padding, so hiding
+                                    // the button during that scroll cannot collapse
+                                    // the newly added scroll range.
+                                    final needsClearance =
+                                        _itemToMove == null &&
+                                        listContentExtent <=
+                                            constraints.maxHeight + .01 &&
+                                        listContentExtent -
+                                                16 -
+                                                _FileItemRow._marginBottom >
+                                            uploadTop;
+                                    return ListView.builder(
+                                      controller: _listScrollController,
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        16,
+                                        16,
+                                        needsClearance
+                                            ? 56 +
+                                                  kFloatingActionButtonMargin +
+                                                  16 +
+                                                  safeBottom -
+                                                  _FileItemRow._marginBottom
+                                            : 16,
+                                      ),
+                                      itemCount: filteredItems.length,
+                                      itemExtentBuilder: (index, _) {
+                                        if (index < 0 ||
+                                            index >= filteredItems.length) {
+                                          return null;
+                                        }
+                                        return filteredItems[index].isDirectory
+                                            ? folderItemExtent
+                                            : fileItemExtent;
+                                      },
+                                      itemBuilder: (context, index) {
+                                        final item = filteredItems[index];
+                                        final pluginFileType =
+                                            item.isDirectory ||
+                                                LevelRepository.isSupportedApkFileName(
+                                                  item.name,
+                                                )
+                                            ? null
+                                            : _pluginFileType(item.name);
+                                        final isMovingMode =
+                                            _itemToMove != null;
+                                        final isSelfMoving =
+                                            isMovingMode && _itemToMove == item;
+                                        final actionsDisabled = isMovingMode;
+                                        return Opacity(
+                                          opacity:
+                                              (isMovingMode &&
+                                                      !item.isDirectory) ||
+                                                  isSelfMoving
+                                              ? 0.5
+                                              : 1,
+                                          child: _FileItemRow(
+                                            item: item,
+                                            pluginFileType: pluginFileType,
+                                            l10n: l10n,
+                                            rootFolderPath: _rootFolderPath,
+                                            onTap: () async {
+                                              if (isMovingMode) {
+                                                if (item.isDirectory) {
+                                                  _navigateToFolder(item);
                                                 }
                                               } else {
-                                                final ok =
-                                                    await LevelRepository.prepareInternalCache(
-                                                      item.path,
+                                                if (item.isDirectory) {
+                                                  _navigateToFolder(item);
+                                                } else if (LevelRepository.isSupportedApkFileName(
+                                                  item.name,
+                                                )) {
+                                                  await _openApkFile(item);
+                                                } else if (LevelRepository.isSupportedImageFileName(
+                                                  item.name,
+                                                )) {
+                                                  if (!mounted) return;
+                                                  await Navigator.of(
+                                                    context,
+                                                  ).push(
+                                                    MaterialPageRoute<void>(
+                                                      builder: (_) =>
+                                                          ImageViewerScreen(
+                                                            fileName: item.name,
+                                                            filePath: item.path,
+                                                          ),
+                                                    ),
+                                                  );
+                                                } else if (LevelRepository.isSupportedPluginFileName(
+                                                  item.name,
+                                                )) {
+                                                  await _openCpluginInstall(
+                                                    item,
+                                                  );
+                                                } else if (_pluginFileType(
                                                       item.name,
-                                                    );
-                                                if (mounted && ok) {
-                                                  WidgetsBinding.instance
-                                                      .addPostFrameCallback((
-                                                        _,
-                                                      ) {
-                                                        if (!mounted) return;
-                                                        widget.onLevelClick(
-                                                          item.name,
-                                                          item.path,
-                                                          returnScrollOffset,
-                                                          _viewMode,
-                                                          _searchQuery,
+                                                    ) !=
+                                                    null) {
+                                                  await _openPluginFile(item);
+                                                } else if (!LevelRepository.isSupportedLevelFileName(
+                                                  item.name,
+                                                )) {
+                                                  return;
+                                                } else {
+                                                  final returnScrollOffset =
+                                                      _listScrollController
+                                                          .hasClients
+                                                      ? _listScrollController
+                                                            .offset
+                                                      : 0.0;
+                                                  final lowerName = item.name
+                                                      .toLowerCase();
+                                                  if (lowerName.endsWith(
+                                                        '.hujson',
+                                                      ) ||
+                                                      lowerName.endsWith(
+                                                        '.rton',
+                                                      )) {
+                                                    final convertedPath =
+                                                        await _showConversionRequiredDialog(
+                                                          item,
                                                         );
-                                                      });
+                                                    if (!mounted ||
+                                                        convertedPath == null) {
+                                                      return;
+                                                    }
+                                                    final convertedName = p
+                                                        .basename(
+                                                          convertedPath,
+                                                        );
+                                                    final ok =
+                                                        await LevelRepository.prepareInternalCache(
+                                                          convertedPath,
+                                                          convertedName,
+                                                        );
+                                                    if (mounted && ok) {
+                                                      WidgetsBinding.instance
+                                                          .addPostFrameCallback((
+                                                            _,
+                                                          ) {
+                                                            if (!mounted) {
+                                                              return;
+                                                            }
+                                                            widget.onLevelClick(
+                                                              convertedName,
+                                                              convertedPath,
+                                                              returnScrollOffset,
+                                                              _viewMode,
+                                                              _searchQuery,
+                                                            );
+                                                          });
+                                                    }
+                                                  } else {
+                                                    final ok =
+                                                        await LevelRepository.prepareInternalCache(
+                                                          item.path,
+                                                          item.name,
+                                                        );
+                                                    if (mounted && ok) {
+                                                      WidgetsBinding.instance
+                                                          .addPostFrameCallback((
+                                                            _,
+                                                          ) {
+                                                            if (!mounted) {
+                                                              return;
+                                                            }
+                                                            widget.onLevelClick(
+                                                              item.name,
+                                                              item.path,
+                                                              returnScrollOffset,
+                                                              _viewMode,
+                                                              _searchQuery,
+                                                            );
+                                                          });
+                                                    }
+                                                  }
                                                 }
                                               }
-                                            }
-                                          }
-                                        },
-                                        onRename: actionsDisabled
-                                            ? () {}
-                                            : () {
-                                                setState(() {
-                                                  final lower = item.name
-                                                      .toLowerCase();
-                                                  if (lower.endsWith(
-                                                    '.rsb.smf',
-                                                  )) {
-                                                    _renameInput = item.name
-                                                        .substring(
-                                                          0,
-                                                          item.name.length -
-                                                              '.rsb.smf'.length,
-                                                        );
-                                                  } else if (lower.endsWith(
-                                                    '.smf',
-                                                  )) {
-                                                    _renameInput = item.name
-                                                        .substring(
-                                                          0,
-                                                          item.name.length -
-                                                              '.smf'.length,
-                                                        );
-                                                  } else {
-                                                    _renameInput =
-                                                        item.isDirectory
-                                                        ? item.name
-                                                        : LevelRepository.baseNameWithoutLevelExtension(
-                                                            item.name,
-                                                          );
-                                                  }
-                                                  _itemToRename = item;
-                                                });
-                                                WidgetsBinding.instance
-                                                    .addPostFrameCallback(
-                                                      (_) =>
-                                                          _showRenameDialog(),
-                                                    );
-                                              },
-                                        onDelete: actionsDisabled
-                                            ? () {}
-                                            : () {
-                                                setState(
-                                                  () => _itemToDelete = item,
-                                                );
-                                                WidgetsBinding.instance
-                                                    .addPostFrameCallback(
-                                                      (_) =>
-                                                          _showDeleteDialog(),
-                                                    );
-                                              },
-                                        onDownload: kIsWeb && !item.isDirectory
-                                            ? () =>
-                                                  LevelRepository.downloadLevel(
-                                                    item.name,
-                                                  )
-                                            : null,
-                                        onDownloadFolder:
-                                            kIsWeb && item.isDirectory
-                                            ? () => _downloadFolderZip(item)
-                                            : null,
-                                        onCopy: actionsDisabled
-                                            ? () {}
-                                            : () async {
-                                                if (!item.isDirectory &&
-                                                    _pathStack.isNotEmpty) {
-                                                  final baseName =
-                                                      LevelRepository.baseNameWithoutLevelExtension(
-                                                        item.name,
-                                                      );
-                                                  final nextName =
-                                                      await LevelRepository.getNextAvailableCopyName(
-                                                        _pathStack.last.path,
-                                                        baseName,
-                                                      );
-                                                  if (mounted) {
+                                            },
+                                            onRename: actionsDisabled
+                                                ? () {}
+                                                : () {
                                                     setState(() {
-                                                      _copyInput = nextName;
-                                                      _itemToCopy = item;
+                                                      final lower = item.name
+                                                          .toLowerCase();
+                                                      if (LevelRepository.isSupportedApkFileName(
+                                                        item.name,
+                                                      )) {
+                                                        _renameInput = item.name
+                                                            .substring(
+                                                              0,
+                                                              item.name.length -
+                                                                  4,
+                                                            );
+                                                      } else if (lower.endsWith(
+                                                        '.rsb.smf',
+                                                      )) {
+                                                        _renameInput = item.name
+                                                            .substring(
+                                                              0,
+                                                              item.name.length -
+                                                                  '.rsb.smf'
+                                                                      .length,
+                                                            );
+                                                      } else if (lower.endsWith(
+                                                        '.smf',
+                                                      )) {
+                                                        _renameInput = item.name
+                                                            .substring(
+                                                              0,
+                                                              item.name.length -
+                                                                  '.smf'.length,
+                                                            );
+                                                      } else {
+                                                        _renameInput =
+                                                            item.isDirectory
+                                                            ? item.name
+                                                            : LevelRepository.baseNameWithoutLevelExtension(
+                                                                item.name,
+                                                              );
+                                                      }
+                                                      _itemToRename = item;
                                                     });
                                                     WidgetsBinding.instance
                                                         .addPostFrameCallback(
                                                           (_) =>
-                                                              _showCopyDialog(),
+                                                              _showRenameDialog(),
                                                         );
-                                                  }
-                                                }
-                                              },
-                                        onMove: actionsDisabled
-                                            ? () {}
-                                            : () {
-                                                if (!item.isDirectory &&
-                                                    _pathStack.isNotEmpty) {
-                                                  setState(() {
-                                                    _itemToMove = item;
-                                                    _moveSourcePath =
-                                                        _pathStack.last.path;
-                                                  });
-                                                }
-                                              },
-                                        onConvert:
-                                            actionsDisabled ||
-                                                item.isDirectory ||
-                                                item.name
-                                                    .toLowerCase()
-                                                    .endsWith('.smf') ||
-                                                LevelRepository.isSupportedImageFileName(
-                                                  item.name,
-                                                ) ||
-                                                LevelRepository.isSupportedPluginFileName(
-                                                  item.name,
-                                                )
-                                            ? null
-                                            : () => _showConvertMenuFor(item),
-                                        onToggleFavorite:
-                                            actionsDisabled ||
-                                                item.isDirectory ||
-                                                LevelRepository.isSupportedImageFileName(
-                                                  item.name,
-                                                ) ||
-                                                LevelRepository.isSupportedPluginFileName(
-                                                  item.name,
-                                                )
-                                            ? null
-                                            : () => _toggleFavorite(item),
-                                        onShare:
-                                            actionsDisabled ||
-                                                item.isDirectory ||
-                                                LevelRepository.isSupportedPluginFileName(
-                                                  item.name,
-                                                ) ||
-                                                !isLevelFileShareSupported
-                                            ? null
-                                            : () => _handleShare(item),
-                                        onInstallPlugin:
-                                            actionsDisabled ||
-                                                !LevelRepository.isSupportedPluginFileName(
-                                                  item.name,
-                                                )
-                                            ? null
-                                            : () => _openCpluginInstall(item),
-                                        onLevelOverview:
-                                            actionsDisabled ||
-                                                item.isDirectory ||
-                                                LevelRepository.isSupportedImageFileName(
-                                                  item.name,
-                                                ) ||
-                                                LevelRepository.isSupportedPluginFileName(
-                                                  item.name,
-                                                ) ||
-                                                item.name
-                                                    .toLowerCase()
-                                                    .endsWith('.smf')
-                                            ? null
-                                            : () => openLevelOverviewFromPath(
-                                                context,
-                                                fileName: item.name,
-                                                filePath: item.path,
-                                              ),
-                                        showMove: !item.isDirectory,
-                                      ),
+                                                  },
+                                            onDelete: actionsDisabled
+                                                ? () {}
+                                                : () {
+                                                    setState(
+                                                      () =>
+                                                          _itemToDelete = item,
+                                                    );
+                                                    WidgetsBinding.instance
+                                                        .addPostFrameCallback(
+                                                          (_) =>
+                                                              _showDeleteDialog(),
+                                                        );
+                                                  },
+                                            onDownload:
+                                                kIsWeb && !item.isDirectory
+                                                ? () => LevelRepository.downloadLevel(
+                                                    LevelRepository.isSupportedApkFileName(
+                                                          item.name,
+                                                        )
+                                                        ? item.path
+                                                        : item.name,
+                                                  )
+                                                : null,
+                                            onDownloadFolder:
+                                                kIsWeb && item.isDirectory
+                                                ? () => _downloadFolderZip(item)
+                                                : null,
+                                            onCopy: actionsDisabled
+                                                ? () {}
+                                                : () async {
+                                                    if (!item.isDirectory &&
+                                                        _pathStack.isNotEmpty) {
+                                                      final baseName =
+                                                          LevelRepository.isSupportedApkFileName(
+                                                            item.name,
+                                                          )
+                                                          ? item.name.substring(
+                                                              0,
+                                                              item.name.length -
+                                                                  4,
+                                                            )
+                                                          : LevelRepository.baseNameWithoutLevelExtension(
+                                                              item.name,
+                                                            );
+                                                      final nextName =
+                                                          await LevelRepository.getNextAvailableCopyName(
+                                                            _pathStack
+                                                                .last
+                                                                .path,
+                                                            baseName,
+                                                          );
+                                                      if (mounted) {
+                                                        setState(() {
+                                                          _copyInput = nextName;
+                                                          _itemToCopy = item;
+                                                        });
+                                                        WidgetsBinding.instance
+                                                            .addPostFrameCallback(
+                                                              (_) =>
+                                                                  _showCopyDialog(),
+                                                            );
+                                                      }
+                                                    }
+                                                  },
+                                            onMove: actionsDisabled
+                                                ? () {}
+                                                : () {
+                                                    if (!item.isDirectory &&
+                                                        _pathStack.isNotEmpty) {
+                                                      setState(() {
+                                                        _itemToMove = item;
+                                                        _moveSourcePath =
+                                                            _pathStack
+                                                                .last
+                                                                .path;
+                                                      });
+                                                    }
+                                                  },
+                                            onConvert:
+                                                actionsDisabled ||
+                                                    LevelRepository.isSupportedApkFileName(
+                                                      item.name,
+                                                    ) ||
+                                                    pluginFileType != null ||
+                                                    item.isDirectory ||
+                                                    item.name
+                                                        .toLowerCase()
+                                                        .endsWith('.smf') ||
+                                                    LevelRepository.isSupportedImageFileName(
+                                                      item.name,
+                                                    ) ||
+                                                    LevelRepository.isSupportedPluginFileName(
+                                                      item.name,
+                                                    )
+                                                ? null
+                                                : () =>
+                                                      _showConvertMenuFor(item),
+                                            onToggleFavorite:
+                                                actionsDisabled ||
+                                                    LevelRepository.isSupportedApkFileName(
+                                                      item.name,
+                                                    ) ||
+                                                    pluginFileType != null ||
+                                                    item.isDirectory ||
+                                                    LevelRepository.isSupportedImageFileName(
+                                                      item.name,
+                                                    ) ||
+                                                    LevelRepository.isSupportedPluginFileName(
+                                                      item.name,
+                                                    )
+                                                ? null
+                                                : () => _toggleFavorite(item),
+                                            onShare:
+                                                actionsDisabled ||
+                                                    item.isDirectory ||
+                                                    LevelRepository.isSupportedPluginFileName(
+                                                      item.name,
+                                                    ) ||
+                                                    !isLevelFileShareSupported
+                                                ? null
+                                                : () => _handleShare(item),
+                                            onInstallPlugin:
+                                                actionsDisabled ||
+                                                    !LevelRepository.isSupportedPluginFileName(
+                                                      item.name,
+                                                    )
+                                                ? null
+                                                : () =>
+                                                      _openCpluginInstall(item),
+                                            onLevelOverview:
+                                                actionsDisabled ||
+                                                    LevelRepository.isSupportedApkFileName(
+                                                      item.name,
+                                                    ) ||
+                                                    pluginFileType != null ||
+                                                    item.isDirectory ||
+                                                    LevelRepository.isSupportedImageFileName(
+                                                      item.name,
+                                                    ) ||
+                                                    LevelRepository.isSupportedPluginFileName(
+                                                      item.name,
+                                                    ) ||
+                                                    item.name
+                                                        .toLowerCase()
+                                                        .endsWith('.smf')
+                                                ? null
+                                                : () =>
+                                                      openLevelOverviewFromPath(
+                                                        context,
+                                                        fileName: item.name,
+                                                        filePath: item.path,
+                                                      ),
+                                            showMove: !item.isDirectory,
+                                          ),
+                                        );
+                                      },
                                     );
                                   },
                                 ),
@@ -2386,13 +2793,17 @@ class _LevelListScreenState extends State<LevelListScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.newFolder),
-        content: TextField(
-          controller: ctrl,
-          decoration: InputDecoration(
-            labelText: l10n.folderName,
-            helperText: l10n.newFolderNameHint,
-          ),
-          onChanged: (v) => _newFolderNameInput = v,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: ctrl,
+              decoration: InputDecoration(labelText: l10n.folderName),
+              onChanged: (v) => _newFolderNameInput = v,
+            ),
+            EditorFieldHint(l10n.newFolderNameHint),
+          ],
         ),
         actions: [
           TextButton(
@@ -2412,40 +2823,21 @@ class _LevelListScreenState extends State<LevelListScreen> {
     );
   }
 
-  void _showRenameDialog() {
+  Future<void> _showRenameDialog() async {
     final item = _itemToRename;
     if (item == null || !mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    final ctrl = TextEditingController(text: _renameInput);
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.rename),
-        content: TextField(
-          controller: ctrl,
-          decoration: InputDecoration(labelText: l10n.newName),
-          onChanged: (v) => _renameInput = v,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              setState(() => _itemToRename = null);
-              Navigator.pop(ctx);
-            },
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () async {
-              _renameInput = ctrl.text;
-              Navigator.pop(ctx);
-              await _handleRenameConfirm();
-            },
-            child: Text(l10n.confirm),
-          ),
-        ],
-      ),
+    final name = await showFileRenameDialog(
+      context,
+      initialName: _renameInput,
+      onChanged: (value) => _renameInput = value,
     );
+    if (!mounted) return;
+    if (name == null) {
+      setState(() => _itemToRename = null);
+      return;
+    }
+    _renameInput = name;
+    await _handleRenameConfirm();
   }
 
   void _showDeleteDialog() {
@@ -2578,7 +2970,11 @@ class _LevelListScreenState extends State<LevelListScreen> {
     FileItem item,
     String targetExt,
   ) async {
-    if (_pathStack.isEmpty || item.isDirectory) return null;
+    if (_pathStack.isEmpty ||
+        item.isDirectory ||
+        LevelRepository.isSupportedApkFileName(item.name)) {
+      return null;
+    }
     final l10n = AppLocalizations.of(context)!;
 
     final dir = _pathStack.last.path;
@@ -2639,7 +3035,11 @@ class _LevelListScreenState extends State<LevelListScreen> {
   }
 
   Future<void> _showConvertMenuFor(FileItem item) async {
-    if (_pathStack.isEmpty || item.isDirectory) return;
+    if (_pathStack.isEmpty ||
+        item.isDirectory ||
+        LevelRepository.isSupportedApkFileName(item.name)) {
+      return;
+    }
     final targetExt = await showLevelConversionOptionsDialog(
       context,
       sourceName: item.name,
@@ -2832,13 +3232,8 @@ class _LevelListScreenState extends State<LevelListScreen> {
     _showSuccessMessage(
       next ? l10n.addedToFavorites : l10n.removedFromFavorites,
     );
+    _resetListScrollToTop();
     await _loadCurrentDirectory();
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _resetListScrollToTop();
-      setState(() {});
-    });
   }
 
   Future<void> _handleShare(FileItem item) async {
@@ -2848,8 +3243,12 @@ class _LevelListScreenState extends State<LevelListScreen> {
     await shareLevelFile(
       context: context,
       itemPath: item.path,
-      caption: l10n.shareLevelFileText(item.name),
-      failureMessage: l10n.shareLevelFailed,
+      caption: LevelRepository.isSupportedApkFileName(item.name)
+          ? '${l10n.workspaceApkFileType}: ${item.name}'
+          : l10n.shareLevelFileText(item.name),
+      failureMessage: LevelRepository.isSupportedApkFileName(item.name)
+          ? l10n.workspaceApkShareFailed
+          : l10n.shareLevelFailed,
       onFailure: _showMessage,
     );
   }
@@ -2862,7 +3261,11 @@ class _LevelListScreenState extends State<LevelListScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l10n.copyLevel),
+        title: Text(
+          LevelRepository.isSupportedApkFileName(item.name)
+              ? l10n.copy
+              : l10n.copyLevel,
+        ),
         content: TextField(
           controller: ctrl,
           decoration: InputDecoration(labelText: l10n.newFileName),
@@ -3027,9 +3430,11 @@ class _FileItemRow extends StatelessWidget {
     this.onShare,
     this.onInstallPlugin,
     this.onLevelOverview,
+    this.pluginFileType,
   });
 
   final FileItem item;
+  final PluginRegisteredFileType? pluginFileType;
   final AppLocalizations l10n;
   final VoidCallback onTap;
   final VoidCallback onRename;
@@ -3179,11 +3584,12 @@ class _FileItemRow extends StatelessWidget {
               iconColor: item.isFavorite ? theme.colorScheme.error : null,
             ),
           ),
-        ...pluginLevelFileMenuItems(
-          context: context,
-          fileName: item.name,
-          valuePrefix: 'pfile:',
-        ),
+        if (!LevelRepository.isSupportedApkFileName(item.name))
+          ...pluginLevelFileMenuItems(
+            context: context,
+            fileName: item.name,
+            valuePrefix: 'pfile:',
+          ),
         PopupMenuItem(
           value: 'rename',
           child: _popupMenuTile(icon: Icons.edit, label: l10n.rename),
@@ -3367,11 +3773,15 @@ class _FileItemRow extends StatelessWidget {
     final isPluginFile =
         !item.isDirectory &&
         LevelRepository.isSupportedPluginFileName(item.name);
+    final isApkFile =
+        !item.isDirectory && LevelRepository.isSupportedApkFileName(item.name);
     final isGifFile = isImageFile && item.name.toLowerCase().endsWith('.gif');
 
     final displayName = item.isDirectory
         ? item.name
-        : (isRsbSmf
+        : (isApkFile
+              ? item.name
+              : isRsbSmf
               ? item.name.substring(0, item.name.length - '.rsb.smf'.length)
               : (isSmfFile
                     ? item.name.substring(0, item.name.length - '.smf'.length)
@@ -3382,7 +3792,8 @@ class _FileItemRow extends StatelessWidget {
     final isResourceFile = isSmfFile;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      key: ValueKey('workspaceFile-${item.path}'),
+      margin: const EdgeInsets.only(bottom: _marginBottom),
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
@@ -3410,17 +3821,23 @@ class _FileItemRow extends StatelessWidget {
                     width: iconBox,
                     height: iconBox,
                     child: Icon(
+                      key: isApkFile
+                          ? ValueKey('workspaceApkIcon-${item.path}')
+                          : null,
                       item.isDirectory
                           ? Icons.folder
-                          : (isResourceFile
-                                ? Icons.inventory_2_outlined
-                                : (isPluginFile
-                                      ? Icons.extension
-                                      : (isImageFile
-                                            ? (isGifFile
-                                                  ? Icons.gif_box_outlined
-                                                  : Icons.image_outlined)
-                                            : Icons.description))),
+                          : isApkFile
+                          ? Icons.android
+                          : pluginFileType?.icon ??
+                                (isResourceFile
+                                    ? Icons.inventory_2_outlined
+                                    : (isPluginFile
+                                          ? Icons.extension
+                                          : (isImageFile
+                                                ? (isGifFile
+                                                      ? Icons.gif_box_outlined
+                                                      : Icons.image_outlined)
+                                                : Icons.description))),
                       size: iconSize,
                       color: item.isDirectory
                           ? const Color(0xFFFFC107)
@@ -3457,14 +3874,29 @@ class _FileItemRow extends StatelessWidget {
                                 if (!item.isDirectory) ...[
                                   const SizedBox(height: 2),
                                   Text(
-                                    isRsbSmf
-                                        ? '.rsb.smf'
-                                        : (isSmfFile
-                                              ? '.smf'
-                                              : p
-                                                    .extension(item.name)
-                                                    .replaceFirst('.', '')
-                                                    .toUpperCase()),
+                                    key: isApkFile
+                                        ? ValueKey(
+                                            'workspaceApkType-${item.path}',
+                                          )
+                                        : null,
+                                    isApkFile
+                                        ? l10n.workspaceApkFileType
+                                        : pluginFileType?.resolvedTitle(
+                                                context,
+                                              ) ??
+                                              (isRsbSmf
+                                                  ? '.rsb.smf'
+                                                  : (isSmfFile
+                                                        ? '.smf'
+                                                        : p
+                                                              .extension(
+                                                                item.name,
+                                                              )
+                                                              .replaceFirst(
+                                                                '.',
+                                                                '',
+                                                              )
+                                                              .toUpperCase())),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),

@@ -6,10 +6,14 @@ import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/data/repository/grid_item_repository.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
 import 'package:c_editor/widgets/custom_stage_editor_widgets.dart'
-    show CustomResourceBadge, presetCustomResourceBadgeColor;
+    show
+        CustomResourceBadge,
+        presetCustomResourceBadgeColor,
+        userCustomResourceBadgeColor;
 import 'package:c_editor/data/repository/tool_repository.dart';
 import 'package:c_editor/data/custom_zombie_level_utils.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/zombie_display_utils.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 import 'package:collection/collection.dart';
@@ -91,10 +95,7 @@ class UniversalIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final clean = id.replaceAll(
-      RegExp(r'^RTID\(|@CurrentLevel\)$|@LevelModules\)$'),
-      '',
-    );
+    final clean = ZombieDisplayUtils.codename(id);
 
     if (clean == 'plantfood' || clean == 'tool_plantfood') {
       return _IconWrapper(
@@ -151,6 +152,8 @@ class UniversalIcon extends StatelessWidget {
 
     final isKnownGridItem =
         GridItemRepository.getByTypeName(clean) != null ||
+        (levelFile != null &&
+            GridItemRepository.isLegacyModernGravestone(clean, levelFile!)) ||
         (ReferenceRepository.instance.isLoaded &&
             ReferenceRepository.instance.isValidGridItem(clean));
     if (isKnownGridItem) {
@@ -280,14 +283,16 @@ class ZombieIcon extends StatelessWidget {
       }
     }
 
-    final targetId = baseId ?? id;
+    // Callers may pass a complete ZombieTypes/CurrentLevel reference. Resolve
+    // its alias before looking up catalogue art or building a localization key.
+    final targetId = ZombieDisplayUtils.codename(baseId ?? id);
     final repo = ZombieRepository();
     final info =
         repo.getZombieById(targetId) ??
         repo.getZombieById(_normalizeId(targetId));
 
     final nameKey = isCustom
-        ? id
+        ? ZombieDisplayUtils.codename(id)
         : (info != null ? repo.getName(info.id) : repo.getName(targetId));
     final tooltip = ResourceNames.lookup(context, nameKey);
 
@@ -335,15 +340,24 @@ class GridItemIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = GridItemRepository.getByTypeName(id);
+    final isLegacyModern =
+        levelFile != null &&
+        GridItemRepository.isLegacyModernGravestone(id, levelFile!);
     // Custom presets can share their game type name with unrelated level
     // definitions. Only use preset art when the actual properties match.
     final isUnknownPreset =
         levelFile != null &&
-        item?.source == GridItemSource.custom &&
-        !GridItemRepository.isRecognizedCustomGridItem(id, levelFile!);
+        !isLegacyModern &&
+        ((item?.source == GridItemSource.custom &&
+                !GridItemRepository.isRecognizedCustomGridItem(
+                  id,
+                  levelFile!,
+                )) ||
+            (item == null &&
+                (id == 'gravestone_egypt_memo' || id == 'gravestone_memo')));
     final path = isUnknownPreset
         ? 'assets/images/others/unknown.webp'
-        : GridItemRepository.getIconPath(id);
+        : GridItemRepository.getIconPath(id, levelFile: levelFile);
     final resourceKey = id.startsWith('Armrack')
         ? 'armrack_$id'
         : 'griditem_$id';
@@ -354,7 +368,7 @@ class GridItemIcon extends StatelessWidget {
         !suppressCustomBadge &&
         !isGrid &&
         !isUnknownPreset &&
-        item?.source == GridItemSource.custom;
+        (isLegacyModern || item?.source == GridItemSource.custom);
 
     return SizedBox(
       width: size,
@@ -376,7 +390,9 @@ class GridItemIcon extends StatelessWidget {
               top: 0,
               left: 0,
               child: CustomResourceBadge(
-                color: presetCustomResourceBadgeColor(context),
+                color: isLegacyModern
+                    ? userCustomResourceBadgeColor(context)
+                    : presetCustomResourceBadgeColor(context),
               ),
             ),
         ],

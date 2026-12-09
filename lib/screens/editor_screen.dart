@@ -10,6 +10,7 @@ import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/data/level_module_order_utils.dart';
 import 'package:c_editor/data/interface_menu_config.dart';
 import 'package:c_editor/data/cowboy_minigame_utils.dart';
+import 'package:c_editor/data/cannon_module_utils.dart';
 import 'package:c_editor/data/zomboss_eighties_speaker_presets.dart';
 import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/module_open_hint.dart';
@@ -42,6 +43,8 @@ import 'package:c_editor/screens/editor/modules/moon_expert_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/statue_maze_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/camel_minigame_screen.dart';
 import 'package:c_editor/screens/editor/modules/oak_train_screen.dart';
+import 'package:c_editor/screens/editor/modules/cannon_minigame_screen.dart';
+import 'package:c_editor/screens/editor/modules/pirate_cannon_tutorial_screen.dart';
 import 'package:c_editor/screens/editor/modules/rift_theme_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/bowling_minigame_screen.dart';
 import 'package:c_editor/screens/editor/modules/death_hole_module_screen.dart';
@@ -60,7 +63,11 @@ import 'package:c_editor/screens/editor/modules/lunar_mine_vein_module_screen.da
 import 'package:c_editor/screens/editor/modules/radiation_meteor_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/gladiator_row_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/witch_module_properties_screen.dart';
-import 'package:c_editor/data/final_stage_time_limited_module_utils.dart';
+import 'package:c_editor/screens/editor/modules/time_energy_module_screen.dart';
+import 'package:c_editor/screens/editor/events/firework_event_screen.dart';
+import 'package:c_editor/data/firework_event_data.dart';
+import 'package:c_editor/data/snow_surge_event_data.dart';
+import 'package:c_editor/screens/editor/events/snow_surge_event_screen.dart';
 import 'package:c_editor/screens/editor/modules/starting_plantfood_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/tide_properties_screen.dart';
 import 'package:c_editor/screens/editor/modules/zombie_move_fast_module_screen.dart';
@@ -102,6 +109,7 @@ import 'package:c_editor/screens/editor/modules/wave_generator_wave_screen.dart'
 import 'package:c_editor/screens/editor/modules/lawn_mower_properties_screen.dart';
 import 'package:c_editor/screens/editor/modules/tunnel_defend_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/gulliver_tunnel_module_screen.dart';
+import 'package:c_editor/screens/editor/modules/ice_road_tile_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/speed_up_tile_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/zombie_rush_module_screen.dart';
 import 'package:c_editor/screens/editor/modules/pvz1_copycats_module_screen.dart';
@@ -198,6 +206,9 @@ class EditorScreen extends StatefulWidget {
 
 class _EditorScreenState extends State<EditorScreen> {
   TabController? _tabController;
+  // App navigation replaces editors inside the same route. Its PageStorage
+  // otherwise restores the previous file's timeline offset into a new level.
+  final _scrollStorage = PageStorageBucket();
 
   EditorCubit get _ec => context.read<EditorCubit>();
 
@@ -460,15 +471,27 @@ class _EditorScreenState extends State<EditorScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => BasicInfoScreen(
-          levelFile: _ec.state.levelFile!,
-          levelDef: _ec.state.parsedData!.levelDef!,
-          onBack: () => Navigator.pop(context),
-          onStageTap: (levelDef, onStagePicked) => _openStageSelection(
-            levelDef: levelDef,
-            onStagePicked: onStagePicked,
-          ),
-          onChanged: _markDirty,
+        builder: (context) => BlocBuilder<EditorCubit, EditorState>(
+          bloc: _ec,
+          buildWhen: (previous, current) =>
+              previous.parsedData != current.parsedData,
+          builder: (context, state) {
+            final levelFile = state.levelFile;
+            final levelDef = state.parsedData?.levelDef;
+            if (levelFile == null || levelDef == null) {
+              return const SizedBox.shrink();
+            }
+            return BasicInfoScreen(
+              levelFile: levelFile,
+              levelDef: levelDef,
+              onBack: () => Navigator.pop(context),
+              onStageTap: (levelDef, onStagePicked) => _openStageSelection(
+                levelDef: levelDef,
+                onStagePicked: onStagePicked,
+              ),
+              onChanged: _markDirty,
+            );
+          },
         ),
       ),
     );
@@ -534,9 +557,10 @@ class _EditorScreenState extends State<EditorScreen> {
     );
     if (confirmed != true) return false;
 
-    final currentAlias = RtidParser.parse(levelDef.stageModule)?.alias;
+    final activeDefinition = _ec.state.parsedData?.levelDef ?? levelDef;
+    final currentAlias = RtidParser.parse(activeDefinition.stageModule)?.alias;
     final wasActive =
-        CustomStageLevelUtils.isCustomStageRtid(levelDef.stageModule) &&
+        CustomStageLevelUtils.isCustomStageRtid(activeDefinition.stageModule) &&
         currentAlias == alias;
 
     CustomStageLevelUtils.removeCustomStageFromLevel(
@@ -546,8 +570,12 @@ class _EditorScreenState extends State<EditorScreen> {
     _ec.state.parsedData?.objectMap.remove(alias);
 
     if (wasActive) {
-      levelDef.stageModule = CustomStageLevelUtils.defaultBuiltinStageRtid;
-      LevelParser.syncAndWriteLevelDefinition(levelDef, _ec.state.levelFile!);
+      activeDefinition.stageModule =
+          CustomStageLevelUtils.defaultBuiltinStageRtid;
+      LevelParser.syncAndWriteLevelDefinition(
+        activeDefinition,
+        _ec.state.levelFile!,
+      );
     }
     _markDirty();
     return true;
@@ -614,8 +642,12 @@ class _EditorScreenState extends State<EditorScreen> {
       alias: alias,
       baseOption: baseOption!,
     );
-    levelDef.stageModule = rtid;
-    LevelParser.syncAndWriteLevelDefinition(levelDef, _ec.state.levelFile!);
+    final activeDefinition = _ec.state.parsedData?.levelDef ?? levelDef;
+    activeDefinition.stageModule = rtid;
+    LevelParser.syncAndWriteLevelDefinition(
+      activeDefinition,
+      _ec.state.levelFile!,
+    );
     _markDirty();
     onStagePicked?.call();
     await _handleEditCustomStage(alias);
@@ -652,8 +684,9 @@ class _EditorScreenState extends State<EditorScreen> {
       ),
       prepend: true,
     );
-    levelDef.stageModule = rtid;
-    LevelParser.syncAndWriteLevelDefinition(levelDef, levelFile);
+    final activeDefinition = _ec.state.parsedData?.levelDef ?? levelDef;
+    activeDefinition.stageModule = rtid;
+    LevelParser.syncAndWriteLevelDefinition(activeDefinition, levelFile);
 
     final stageObj = CustomStageLevelUtils.findStageObject(levelFile, alias);
     if (stageObj != null) {
@@ -662,13 +695,6 @@ class _EditorScreenState extends State<EditorScreen> {
     _markDirty();
     onStagePicked?.call();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      unawaited(() async {
-        await _handleEditCustomStage(alias);
-        onStagePicked?.call();
-      }());
-    });
     return Future.value(alias);
   }
 
@@ -678,8 +704,19 @@ class _EditorScreenState extends State<EditorScreen> {
     bool openCustomSection = false,
   }) async {
     if (_ec.state.levelFile == null) return;
-    final current = levelDef.stageModule;
-    final wasDeepSea = LevelParser.isDeepSeaLawn(levelDef);
+    LevelDefinitionData currentDefinition() =>
+        _ec.state.parsedData?.levelDef ?? levelDef;
+    void notifyStagePicked() {
+      // The selection future can finish before the basic-info route rebuilds.
+      // Keep its original model current as well as notifying the visible page.
+      final current = currentDefinition();
+      levelDef.stageModule = current.stageModule;
+      levelDef.boardType = current.boardType;
+      onStagePicked?.call();
+    }
+
+    final current = currentDefinition().stageModule;
+    final wasDeepSea = LevelParser.isDeepSeaLawn(currentDefinition());
     await Navigator.push<void>(
       context,
       MaterialPageRoute<void>(
@@ -690,40 +727,48 @@ class _EditorScreenState extends State<EditorScreen> {
           onCreateCustomStage: () {
             Navigator.pop(stageRouteContext);
             _createCustomStage(
-              levelDef: levelDef,
-              onStagePicked: onStagePicked,
+              levelDef: currentDefinition(),
+              onStagePicked: notifyStagePicked,
             );
           },
-          onCreateCustomStageFromPreset: (preset) =>
-              _createCustomStageFromPreset(
-                levelDef: levelDef,
-                preset: preset,
-                onStagePicked: onStagePicked,
-              ),
+          onCreateCustomStageFromPreset: (preset) async {
+            final alias = await _createCustomStageFromPreset(
+              levelDef: currentDefinition(),
+              preset: preset,
+              onStagePicked: notifyStagePicked,
+            );
+            if (alias == null || !stageRouteContext.mounted) return alias;
+            Navigator.pop(stageRouteContext);
+            await _handleEditCustomStage(alias);
+            if (!mounted) return alias;
+            notifyStagePicked();
+            return alias;
+          },
           onOpenCustomStageEditor: (alias) async {
             final rtid = RtidParser.build(
               alias,
               CustomStageLevelUtils.currentLevel,
             );
-            if (levelDef.stageModule != rtid) {
-              levelDef.stageModule = rtid;
+            final activeDefinition = currentDefinition();
+            if (activeDefinition.stageModule != rtid) {
+              activeDefinition.stageModule = rtid;
               LevelParser.syncAndWriteLevelDefinition(
-                levelDef,
+                activeDefinition,
                 _ec.state.levelFile!,
               );
               _markDirty();
-              onStagePicked?.call();
+              notifyStagePicked();
             }
             Navigator.pop(stageRouteContext);
             await _handleEditCustomStage(alias);
-            onStagePicked?.call();
+            if (mounted) notifyStagePicked();
           },
           onDeleteCustomStage: (alias) async {
             final deleted = await _handleDeleteCustomStage(
-              levelDef: levelDef,
+              levelDef: currentDefinition(),
               alias: alias,
             );
-            if (deleted) onStagePicked?.call();
+            if (deleted) notifyStagePicked();
             return deleted;
           },
           onSwitchFromCustomToBuiltin: (alias) async {
@@ -795,13 +840,14 @@ class _EditorScreenState extends State<EditorScreen> {
                 if (confirmed != true) return;
               }
             }
-            levelDef.stageModule = newRtid;
+            final activeDefinition = currentDefinition();
+            activeDefinition.stageModule = newRtid;
             LevelParser.syncAndWriteLevelDefinition(
-              levelDef,
+              activeDefinition,
               _ec.state.levelFile!,
             );
             _markDirty();
-            onStagePicked?.call();
+            notifyStagePicked();
             if (!stageRouteContext.mounted) return;
             Navigator.pop(stageRouteContext);
           },
@@ -949,42 +995,18 @@ class _EditorScreenState extends State<EditorScreen> {
     _ec.recalculateTabs();
   }
 
-  void _handleRemoveModule(String rtid) {
+  void _handleRemoveModule(String rtid, {bool removeRelated = false}) {
     final def = _ec.state.parsedData?.levelDef;
     if (def == null) return;
-
-    final info = RtidParser.parse(rtid);
-    String? moldLocations;
-    if (info != null && info.source == 'CurrentLevel') {
-      final moduleObject = _ec.state.levelFile!.objects.firstWhereOrNull(
-        (object) => object.aliases?.contains(info.alias) == true,
-      );
-      if (moduleObject?.objClass == MoldColonyModuleUtils.moduleObjClass &&
-          moduleObject?.objData is Map) {
-        moldLocations = MoldColonyChallengePropsData.fromJson(
-          Map<String, dynamic>.from(moduleObject!.objData as Map),
-        ).locations;
-      }
-    }
 
     final removedModule = ModuleInstanceUtils.removeModule(
       levelFile: _ec.state.levelFile!,
       levelDef: def,
       rtid: rtid,
+      removeRelated: removeRelated,
     );
     if (removedModule?.objClass == CowboyMinigameUtils.moduleObjClass) {
       CowboyMinigameUtils.removeManualPacketSpawning(_ec.state.levelFile!);
-    }
-    if (moldLocations != null) {
-      MoldColonyModuleUtils.removeUnreferencedLayout(
-        levelFile: _ec.state.levelFile!,
-        locations: moldLocations,
-      );
-    }
-    if (info?.alias == FinalStageTimeLimitedModuleUtils.alias) {
-      _ec.state.levelFile!.objects.removeWhere(
-        (o) => o.objClass == FinalStageTimeLimitedModuleUtils.objClass,
-      );
     }
 
     _markDirty();
@@ -1684,6 +1706,40 @@ class _EditorScreenState extends State<EditorScreen> {
       return;
     }
 
+    if (objClass == SnowSurgeEventData.objClass) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SnowSurgeEventScreen(
+            rtid: rtid,
+            levelFile: _ec.state.levelFile!,
+            onChanged: _markDirty,
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (objClass == 'NewYearFireCrackerWaveActionProps' ||
+        objClass == 'SummerFireworksWaveActionProps') {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => FireworkEventScreen(
+            rtid: rtid,
+            levelFile: _ec.state.levelFile!,
+            kind: objClass == 'NewYearFireCrackerWaveActionProps'
+                ? FireworkEventKind.springFirecrackers
+                : FireworkEventKind.summertimeFireworks,
+            onChanged: _markDirty,
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
+      );
+      return;
+    }
+
     if (objClass == 'WaveActionZombieTentProps') {
       await Navigator.push(
         context,
@@ -1719,7 +1775,8 @@ class _EditorScreenState extends State<EditorScreen> {
     }
 
     if (objClass == 'MagicMirrorWaveActionProps' ||
-        objClass == 'WaveActionMagicMirrorTeleportationArrayProps') {
+        objClass == 'WaveActionMagicMirrorTeleportationArrayProps' ||
+        objClass == 'WaveActionMagicMirrorTeleportationArrayProps2') {
       await Navigator.push(
         context,
         MaterialPageRoute(
@@ -2472,6 +2529,37 @@ class _EditorScreenState extends State<EditorScreen> {
       );
       return;
     }
+    if (objClass == 'CannonMinigameProperties' ||
+        objClass == 'PirateCannonTutorialProperties') {
+      final levelDef = _ec.state.parsedData?.levelDef;
+      if (levelDef == null) return;
+      final editableRtid = CannonModuleUtils.ensureEditableReference(
+        levelFile: _ec.state.levelFile!,
+        levelDef: levelDef,
+        rtid: rtid,
+      );
+      if (editableRtid == null) return;
+      if (editableRtid != rtid) _markDirty();
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => objClass == 'CannonMinigameProperties'
+              ? CannonMinigameScreen(
+                  rtid: editableRtid,
+                  levelFile: _ec.state.levelFile!,
+                  onChanged: _markDirty,
+                  onBack: () => Navigator.pop(context),
+                )
+              : PirateCannonTutorialScreen(
+                  rtid: editableRtid,
+                  levelFile: _ec.state.levelFile!,
+                  onChanged: _markDirty,
+                  onBack: () => Navigator.pop(context),
+                ),
+        ),
+      );
+      return;
+    }
     if (objClass == 'OakTrainProperties') {
       Navigator.push(
         context,
@@ -2859,6 +2947,22 @@ class _EditorScreenState extends State<EditorScreen> {
       }
 
       openLifeSupport(rtid);
+      return;
+    }
+    if (objClass == 'TimeEnergyModuleProperties' &&
+        _ec.state.parsedData?.levelDef != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TimeEnergyModuleScreen(
+            rtid: rtid,
+            levelFile: _ec.state.levelFile!,
+            levelDef: _ec.state.parsedData!.levelDef!,
+            onChanged: _markDirty,
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
+      );
       return;
     }
     if (objClass == 'WitchModuleProperties' &&
@@ -3654,6 +3758,21 @@ class _EditorScreenState extends State<EditorScreen> {
       return;
     }
     if (info.source == 'CurrentLevel' &&
+        objClass == 'IceRoadTileModuleProperties') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => IceRoadTileModuleScreen(
+            rtid: rtid,
+            levelFile: _ec.state.levelFile!,
+            onChanged: _markDirty,
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
+      );
+      return;
+    }
+    if (info.source == 'CurrentLevel' &&
         objClass == 'ZombieRushModuleProperties') {
       Navigator.push(
         context,
@@ -4092,6 +4211,13 @@ class _EditorScreenState extends State<EditorScreen> {
                                                 _handleEditBasicInfo,
                                             onEditModule: _handleEditModule,
                                             onRemoveModule: _handleRemoveModule,
+                                            onRemoveModuleWithRelated:
+                                                (rtid, removeRelated) =>
+                                                    _handleRemoveModule(
+                                                      rtid,
+                                                      removeRelated:
+                                                          removeRelated,
+                                                    ),
                                             onReorderModules:
                                                 _handleReorderModules,
                                             onNavigateToAddModule:
@@ -4198,7 +4324,7 @@ class _EditorScreenState extends State<EditorScreen> {
           // Desktop Escape is handled globally by _DesktopEscapeHandler in
           // app.dart. A local Shortcuts binding here used to also fire and
           // leave the editor in the same keypress after Overview closed.
-          return body;
+          return PageStorage(bucket: _scrollStorage, child: body);
         },
       ),
     );

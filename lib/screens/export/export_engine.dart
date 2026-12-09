@@ -7,3 +7,6 @@ import 'export_engine_native.dart'
 /// Creates the platform-appropriate [ExportEngine]: `dart:io` on native,
 /// OPFS + in-memory sen pipeline on the web.
 ExportEngine createExportEngine() => impl.createExportEngine();
+
+/// IPA uses a separate native loader/signing model and is not supported.
+bool get supportsApkTestPlatform => impl.supportsApkTestPlatform;

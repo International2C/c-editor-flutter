@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:c_editor/data/asset_loader.dart';
 import 'package:c_editor/data/models/stage_catalog.dart';
 import 'package:c_editor/data/repository/custom_stage_preset_repository.dart';
+import 'package:c_editor/data/repository/zombie_properties_repository.dart';
 
 /// Loads `Stages.json`, `Stages_helper.json`, and `Stages_tags.json`.
 abstract final class StageCatalogRepository {
@@ -28,6 +29,7 @@ abstract final class StageCatalogRepository {
   static Set<String> get knownResourceGroups => Set.unmodifiable({
     ..._knownResourceGroups,
     ...CustomStagePresetRepository.resourceGroups,
+    ...ZombiePropertiesRepository.allResourceGroups,
   });
 
   @visibleForTesting
@@ -41,6 +43,10 @@ abstract final class StageCatalogRepository {
   }
 
   static Future<void> init() async {
+    await Future.wait([
+      CustomStagePresetRepository.init(),
+      ZombiePropertiesRepository.init(),
+    ]);
     if (_isLoaded) return;
     final catalogRaw = json.decode(await loadJsonString(_catalogPath));
     final helperRaw = json.decode(await loadJsonString(_helperPath));
@@ -323,6 +329,17 @@ abstract final class StageCatalogRepository {
       if (name != 0) return name;
       return a.imagePrefix.compareTo(b.imagePrefix);
     });
+    final roman = out.indexWhere(
+      (o) => o.nameKey == 'stage_UnchartedRomaStage',
+    );
+    if (roman >= 0 &&
+        out.any((o) => o.nameKey == 'stage_UnchartedMausoleum2Stage')) {
+      final option = out.removeAt(roman);
+      final mausoleum = out.indexWhere(
+        (o) => o.nameKey == 'stage_UnchartedMausoleum2Stage',
+      );
+      out.insert(mausoleum + 1, option);
+    }
     return out;
   }
 

@@ -66,7 +66,7 @@ class SingleHandedSpecialWaveData extends PvzModel {
       zombiesWalkSpeed: (json['ZombiesWalkSpeed'] as num?)?.toDouble() ?? 1,
       zombiesHitpointsPercent:
           (json['ZombiesHitpointsPercent'] as num?)?.toDouble() ?? 1,
-      showHealthBar: json['ShowHealthBar'] as bool? ?? true,
+      showHealthBar: json['ShowHealthBar'] as bool? ?? false,
       extraFields: _extraFields(json, const {
         'wave',
         'ZombiesWalkSpeed',

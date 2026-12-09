@@ -396,7 +396,7 @@ class _WaveManagerModuleScreenState extends State<WaveManagerModuleScreen> {
           tooltip: l10n?.back ?? 'Back',
           onPressed: widget.onBack,
         ),
-        backgroundColor: sectionTitleColor,
+        backgroundColor: purpleHeaderColor(theme.brightness),
         foregroundColor: Colors.white,
         title: buildEditorObjectAppBarTitle(
           context: context,
@@ -555,60 +555,56 @@ class _WaveManagerModuleScreenState extends State<WaveManagerModuleScreen> {
               color: contentCardColor,
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n?.enablePointSpawning ??
-                                'Enable point spawning',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (!pointSpawningOverridden) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              _pointSpawningEnabled
-                                  ? (l10n?.pointSpawningEnabledDesc ??
-                                        'Enabled (uses extra points for spawning)')
-                                  : (l10n?.pointSpawningDisabledDesc ??
-                                        'Disabled (wave events only)'),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ],
+                child: EditorResponsiveActionRow(
+                  scaleBreakpointWithText: true,
+                  content: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n?.enablePointSpawning ?? 'Enable point spawning',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    Switch(
-                      value: _pointSpawningEnabled,
-                      onChanged: (v) {
-                        setState(() {
-                          _pointSpawningEnabled = v;
-                          if (v) {
-                            if (_data.dynamicZombies.isEmpty) {
-                              _data.dynamicZombies.add(
-                                DynamicZombieGroup(
-                                  startingWave: 3,
-                                  startingPoints: 100,
-                                  pointIncrement: 40,
-                                  zombiePool: [],
-                                  zombieLevel: [],
-                                ),
-                              );
-                            }
-                          } else {
-                            _data.dynamicZombies = [];
+                      if (!pointSpawningOverridden) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          _pointSpawningEnabled
+                              ? (l10n?.pointSpawningEnabledDesc ??
+                                    'Enabled (uses extra points for spawning)')
+                              : (l10n?.pointSpawningDisabledDesc ??
+                                    'Disabled (wave events only)'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  action: Switch(
+                    value: _pointSpawningEnabled,
+                    onChanged: (v) {
+                      setState(() {
+                        _pointSpawningEnabled = v;
+                        if (v) {
+                          if (_data.dynamicZombies.isEmpty) {
+                            _data.dynamicZombies.add(
+                              DynamicZombieGroup(
+                                startingWave: 3,
+                                startingPoints: 100,
+                                pointIncrement: 40,
+                                zombiePool: [],
+                                zombieLevel: [],
+                              ),
+                            );
                           }
-                          _sync();
-                        });
-                      },
-                    ),
-                  ],
+                        } else {
+                          _data.dynamicZombies = [];
+                        }
+                        _sync();
+                      });
+                    },
+                  ),
                 ),
               ),
             ),

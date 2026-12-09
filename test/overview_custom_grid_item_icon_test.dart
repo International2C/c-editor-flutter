@@ -49,13 +49,15 @@ PvzLevelFile _memoLevel() {
       ),
     ],
   );
-  // Use every real preset property rather than recognizing a partial fixture.
-  expect(
-    GridItemRepository.ensureCustomGridItemInLevel(
-      'gravestone_tutorial',
-      level,
+  level.objects.add(
+    PvzObject(
+      aliases: ['GridItemGravestoneDefaultMemo'],
+      objClass: 'GridItemGravestonePropertySheet',
+      objData: {
+        'Hitpoints': 700,
+        'PopAnim': 'POPANIM_GRAVESTONES_TUTORIAL_GRAVESTONE',
+      },
     ),
-    isTrue,
   );
   return level;
 }
@@ -145,7 +147,7 @@ void main() {
 
   for (final mismatch in [null, 'Hitpoints', 'PopAnim']) {
     testWidgets(
-      'overview ${mismatch == null ? 'recognizes the real courtyard preset' : 'rejects same-named tombstone with changed $mismatch'} in cells and selected details',
+      'overview resolves legacy tombstone artwork with changed $mismatch in cells and selected details',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1200, 1600);
@@ -182,7 +184,8 @@ void main() {
           ),
         );
         expect(cellIcon, findsOneWidget);
-        final expectedAsset = mismatch == null ? _memoAsset : _unknownAsset;
+        final isModern = mismatch != 'PopAnim';
+        final expectedAsset = isModern ? _memoAsset : _unknownAsset;
         expect(_asset(cellIcon, expectedAsset), findsOneWidget);
         expect(
           find.descendant(
@@ -212,7 +215,7 @@ void main() {
             of: selectedIcon,
             matching: find.byType(CustomResourceBadge),
           ),
-          mismatch == null ? findsOneWidget : findsNothing,
+          isModern ? findsOneWidget : findsNothing,
         );
         expect(
           find.descendant(
@@ -221,13 +224,13 @@ void main() {
               (widget) =>
                   widget is Tooltip &&
                   widget.message ==
-                      (mismatch == null ? "Player's House tombstone" : _memoId),
+                      (isModern ? "Player's House tombstone" : _memoId),
             ),
           ),
           findsOneWidget,
         );
         await _decodedImage(tester, selectedIcon, expectedAsset);
-        if (mismatch != null) {
+        if (!isModern) {
           expect(_asset(selectedIcon, _memoAsset), findsNothing);
           expect(_asset(cellIcon, _memoAsset), findsNothing);
         }
@@ -263,13 +266,13 @@ void main() {
   );
 
   testWidgets(
-    'catalog preview without a level keeps its courtyard icon and badge',
+    'native catalog preview has modern artwork without a custom badge',
     (tester) async {
       const key = ValueKey('catalogMemoIcon');
       await tester.pumpWidget(
         _app(
           const Center(
-            child: GridItemIcon(key: key, id: _memoId),
+            child: GridItemIcon(key: key, id: 'gravestone_tutorial'),
           ),
         ),
       );
@@ -277,7 +280,7 @@ void main() {
       expect(_asset(icon, _memoAsset), findsOneWidget);
       expect(
         find.descendant(of: icon, matching: find.byType(CustomResourceBadge)),
-        findsOneWidget,
+        findsNothing,
       );
       await _decodedImage(tester, icon, _memoAsset);
     },

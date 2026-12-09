@@ -138,7 +138,7 @@ class _ModernPortalsEventScreenState extends State<ModernPortalsEventScreen> {
             onPressed: () => showEditorHelpDialog(
               context,
               isEvent: true,
-              title: l10n?.eventTimeRift ?? 'Time rift event',
+              title: l10n?.eventTimeRift ?? 'Spacetime Portal event',
               sections: [
                 HelpSectionData(
                   title: l10n?.overview ?? 'Overview',
@@ -291,27 +291,29 @@ class _ModernPortalsEventScreenState extends State<ModernPortalsEventScreen> {
               ),
               const SizedBox(height: 16),
               Card(
-                child: SwitchListTile(
-                  title: Text(
-                    l10n?.ignoreGravestone ??
-                        'Ignore gravestone (IgnoreGraveStone)',
+                child: ResponsiveSwitchTile(
+                  tile: SwitchListTile(
+                    title: Text(
+                      l10n?.ignoreGravestone ??
+                          'Ignore gravestone (IgnoreGraveStone)',
+                    ),
+                    subtitle: Text(
+                      l10n?.ignoreGravestoneSubtitle ??
+                          'Enable to spawn regardless of obstacles',
+                    ),
+                    value: _data.ignoreGraveStone,
+                    onChanged: (v) {
+                      _data = PortalEventData(
+                        portalType: _data.portalType,
+                        portalColumn: _data.portalColumn,
+                        portalRow: _data.portalRow,
+                        spawnEffect: _data.spawnEffect,
+                        spawnSoundID: _data.spawnSoundID,
+                        ignoreGraveStone: v,
+                      );
+                      _sync();
+                    },
                   ),
-                  subtitle: Text(
-                    l10n?.ignoreGravestoneSubtitle ??
-                        'Enable to spawn regardless of obstacles',
-                  ),
-                  value: _data.ignoreGraveStone,
-                  onChanged: (v) {
-                    _data = PortalEventData(
-                      portalType: _data.portalType,
-                      portalColumn: _data.portalColumn,
-                      portalRow: _data.portalRow,
-                      spawnEffect: _data.spawnEffect,
-                      spawnSoundID: _data.spawnSoundID,
-                      ignoreGraveStone: v,
-                    );
-                    _sync();
-                  },
                 ),
               ),
               const SizedBox(height: 32),

@@ -57,6 +57,12 @@ class ChallengeRepository {
       initialDataFactory: () => StarChallengePlantSurviveData(),
     ),
     ChallengeTypeInfo(
+      objClass: 'StarChallengeProtectPlantProps',
+      defaultAlias: 'ProtectInitialPlants',
+      icon: Icons.shield_outlined,
+      initialDataFactory: () => {'Plants': <Map<String, dynamic>>[]},
+    ),
+    ChallengeTypeInfo(
       objClass: 'StarChallengeZombieDistanceProps',
       defaultAlias: 'ZombieDistance',
       icon: Icons.do_not_step,

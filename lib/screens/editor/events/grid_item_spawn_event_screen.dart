@@ -302,7 +302,14 @@ class _GridItemSpawnEventScreenState extends State<GridItemSpawnEventScreen> {
               levelFile: widget.levelFile,
               baseType: baseType,
               currentRtid: zombie.type,
-              onEditCustomZombie: widget.onEditCustomZombie,
+              onEditCustomZombie: widget.onEditCustomZombie == null
+                  ? null
+                  : (rtid) async {
+                      await widget.onEditCustomZombie!(rtid);
+                      if (!mounted) return;
+                      _loadData();
+                      setState(() {});
+                    },
               onInjectCustomZombie: widget.onInjectCustomZombie,
               onCloseSheet: () => Navigator.of(context).pop(),
               onRtidSelected: (rtid) {
@@ -411,12 +418,9 @@ class _GridItemSpawnEventScreenState extends State<GridItemSpawnEventScreen> {
                         label:
                             l10n?.waveStartMessageLabel ??
                             'Red warning message (WaveStartMessage)',
-                        decoration: InputDecoration(
-                          helperText:
-                              l10n?.optionalWarningText ??
+                        helper: EditorFieldHint(
+                          l10n?.optionalWarningText ??
                               'Optional red warning text shown at the center of the screen when the event begins; Chinese is not supported',
-                          helperMaxLines: 3,
-                          border: const OutlineInputBorder(),
                         ),
                         builder: (context, decoration) => TextFormField(
                           key: const ValueKey('waveStartMessageField'),
@@ -491,8 +495,15 @@ class _GridItemSpawnEventScreenState extends State<GridItemSpawnEventScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   color: isValid ? null : theme.colorScheme.errorContainer,
                   child: ListTile(
+                    textColor: isValid
+                        ? null
+                        : theme.colorScheme.onErrorContainer,
+                    iconColor: isValid
+                        ? null
+                        : theme.colorScheme.onErrorContainer,
                     leading: PresetAwareGridItemIcon(
                       typeName: displayTypeName,
+                      levelFile: widget.levelFile,
                       size: 40,
                       fit: BoxFit.contain,
                     ),
@@ -507,10 +518,17 @@ class _GridItemSpawnEventScreenState extends State<GridItemSpawnEventScreen> {
                     }()),
                     subtitle: Text(
                       displayTypeName,
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: isValid
+                            ? null
+                            : theme.colorScheme.onErrorContainer,
+                      ),
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete),
+                      color: isValid
+                          ? null
+                          : theme.colorScheme.onErrorContainer,
                       tooltip: l10n?.delete ?? 'Delete',
                       onPressed: () => _removeGridType(idx),
                     ),

@@ -3,6 +3,7 @@ import 'package:c_editor/data/app_links.dart';
 import 'package:c_editor/data/launch_external_url.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/services/app_update_service.dart';
+import 'package:c_editor/services/app_update_work_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,31 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _remindAfterKey = 'app_update_remind_after';
+
+/// Lists only work that would be lost by refreshing or installing an update.
+List<String> appUpdateWorkGuidance(
+  AppLocalizations l10n, {
+  required AppUpdateWorkState workState,
+  Set<AutosaveTarget> autosaveTargets = const {},
+  bool isWeb = kIsWeb,
+}) {
+  final usesAutosave =
+      ((workState.hasUnsavedLevel || workState.hasUnsavedJson) &&
+          autosaveTargets.contains(AutosaveTarget.level)) ||
+      (workState.hasUnsavedPreview &&
+          !workState.isExportingPreview &&
+          autosaveTargets.contains(AutosaveTarget.previewImage));
+  return [
+    if (workState.hasUnsavedLevel) l10n.updateUnsavedLevelGuidance,
+    if (workState.hasUnsavedJson) l10n.updateUnsavedJsonGuidance,
+    if (workState.isExportingPreview)
+      l10n.updatePreviewExportingGuidance
+    else if (workState.hasUnsavedPreview)
+      l10n.updateUnsavedPreviewGuidance,
+    if (usesAutosave) l10n.updateSaveWorkGuidance,
+    if (usesAutosave && isWeb) l10n.webUpdateAutosaveGuidance,
+  ];
+}
 
 String appUpdateErrorMessage(AppLocalizations l10n, Object error) {
   if (error is! AppUpdateException) return l10n.updateCheckUnknownAdvice;
@@ -142,12 +168,14 @@ class AppUpdateDialog extends StatelessWidget {
     this.version,
     this.releaseUrl,
     this.errorMessage,
+    this.workState,
   });
 
   final AppLinks links;
   final String? version;
   final String? releaseUrl;
   final String? errorMessage;
+  final AppUpdateWorkState? workState;
 
   Future<void> _open(BuildContext context, String url) async {
     var opened = false;
@@ -190,6 +218,15 @@ class AppUpdateDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final chinese = Localizations.localeOf(context).languageCode == 'zh';
+    final guidance = errorMessage == null
+        ? appUpdateWorkGuidance(
+            l10n,
+            workState: workState ?? AppUpdateWorkTracker.instance.current,
+            autosaveTargets:
+                context.read<SettingsCubit?>()?.state.autosaveTargets ??
+                const {},
+          )
+        : const <String>[];
     return AlertDialog(
       key: const ValueKey('appUpdateDialog'),
       scrollable: true,
@@ -208,9 +245,10 @@ class AppUpdateDialog extends StatelessWidget {
           if (errorMessage != null) ...[
             const SizedBox(height: 12),
             Text(l10n.updateCheckFailedLinks),
-          ] else ...[
+          ],
+          for (final message in guidance) ...[
             const SizedBox(height: 12),
-            Text(l10n.updateSaveWorkGuidance),
+            Text(message),
           ],
           if (kIsWeb && errorMessage == null) ...[
             const SizedBox(height: 12),

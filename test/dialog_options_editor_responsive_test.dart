@@ -16,6 +16,7 @@ Future<void> _pumpEditor(
   WidgetTester tester,
   Widget editor, {
   required double width,
+  Locale locale = const Locale('en'),
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, 2200);
@@ -23,7 +24,7 @@ Future<void> _pumpEditor(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     MaterialApp(
-      locale: const Locale('en'),
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
@@ -49,6 +50,53 @@ Finder _dialogText(String text) =>
 
 void main() {
   setUpAll(ResourceNames.ensureLoaded);
+
+  testWidgets('custom zombie help places armor after base properties', (
+    tester,
+  ) async {
+    final level = PvzLevelFile(
+      objects: [
+        PvzObject(
+          aliases: ['CustomZombie'],
+          objClass: 'ZombieType',
+          objData: {
+            'TypeName': 'mummy',
+            'Properties': 'RTID(CustomProps@CurrentLevel)',
+          },
+        ),
+        PvzObject(
+          aliases: ['CustomProps'],
+          objClass: 'ZombiePropertySheet',
+          objData: ZombiePropertySheetData().toJson(),
+        ),
+      ],
+    );
+    await _pumpEditor(
+      tester,
+      CustomZombiePropertiesScreen(
+        rtid: 'RTID(CustomZombie@CurrentLevel)',
+        levelFile: level,
+        onChanged: () {},
+        onBack: () {},
+      ),
+      width: 900,
+      locale: const Locale('zh'),
+    );
+    final strings = _strings(tester, CustomZombiePropertiesScreen);
+    await tester.tap(find.byIcon(Icons.help_outline));
+    await tester.pumpAndSettle();
+
+    final base = tester
+        .getTopLeft(_dialogText('• ${strings.customZombieHelpBase}'))
+        .dy;
+    final armor = tester.getTopLeft(_dialogText('• 僵尸防具')).dy;
+    final features = tester
+        .getTopLeft(_dialogText('• ${strings.customZombieHelpHit}'))
+        .dy;
+    expect(armor, greaterThan(base));
+    expect(armor, lessThan(features));
+    expect(_dialogText(strings.customZombieHelpArmorBody), findsOneWidget);
+  });
 
   for (final size in [const Size(320, 700), const Size(900, 280)]) {
     testWidgets('bronze choices remain readable and selectable at $size', (
@@ -223,30 +271,159 @@ void main() {
     );
     final strings = _strings(tester, CustomZombiePropertiesScreen);
     final sizeField = find.text(strings.sizeType);
+    final mediumLabel = '${strings.zombieSizeMedium} (mid)';
+    final largeLabel = '${strings.zombieSizeLarge} (large)';
+    expect(find.text(mediumLabel), findsOneWidget);
     await tester.ensureVisible(sizeField);
     await tester.tap(sizeField);
     await tester.pumpAndSettle();
+    for (final label in [
+      '${strings.zombieSizeUnspecified} (null)',
+      '${strings.zombieSizeSmall} (small)',
+      mediumLabel,
+      largeLabel,
+    ]) {
+      expect(_dialogText(label), findsOneWidget);
+    }
     await _resize(tester, const Size(900, 280));
-    await tester.ensureVisible(_dialogText('large'));
-    await tester.tap(_dialogText('large'));
+    await tester.ensureVisible(_dialogText(largeLabel));
+    await tester.tap(_dialogText(largeLabel));
     await tester.pumpAndSettle();
     expect((props.objData as Map)['SizeType'], 'mid');
     await tester.tap(_dialogText(strings.cancel));
     await tester.pumpAndSettle();
     expect((props.objData as Map)['SizeType'], 'mid');
+    expect(find.text(mediumLabel), findsOneWidget);
+    expect(find.text(largeLabel), findsNothing);
     expect(changed, 0);
     await tester.ensureVisible(sizeField);
     await tester.tap(sizeField);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(_dialogText('large'));
-    await tester.tap(_dialogText('large'));
+    await tester.ensureVisible(_dialogText(largeLabel));
+    await tester.tap(_dialogText(largeLabel));
     await tester.pumpAndSettle();
     await tester.tap(_dialogText(strings.ok));
     await tester.pumpAndSettle();
     expect((props.objData as Map)['SizeType'], 'large');
+    expect(find.text(largeLabel), findsOneWidget);
+    expect(find.text(mediumLabel), findsNothing);
     expect(changed, 1);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (type, className, rig, animation, keepsFlag) in const [
+    (
+      'skycity_flag',
+      'ZombieSkyCityBasic',
+      'ZombieAnimRig_SkyCityBasic',
+      'POPANIM_ZOMBIE_ZOMBIE_SKYCITY_BASIC',
+      false,
+    ),
+    (
+      'eighties_flag',
+      'ZombieEightiesBasic',
+      'ZombieAnimRig_EightiesBasic',
+      'POPANIM_ZOMBIE_ZOMBIE_EIGHTIES_BASIC',
+      false,
+    ),
+    (
+      'summer_flag',
+      'ZombieBasic',
+      'ZombieAnimRig_TutorialSummerFlag',
+      'POPANIM_ZOMBIE_ZOMBIE_SUMMERNIGHTS',
+      true,
+    ),
+    (
+      'atlantis_flag',
+      'ZombieBasic',
+      'ZombieAnimRig_AtlantisFlag',
+      'POPANIM_ZOMBIE_ZOMBIE_ATLANTIS_BASIC',
+      true,
+    ),
+    (
+      'atlantis_land_flag',
+      'ZombieAtlantisLandBasic',
+      'ZombieAnimRig_AtlantisFlag',
+      'POPANIM_ZOMBIE_ZOMBIE_ATLANTIS_LAND_BASIC',
+      true,
+    ),
+    (
+      'skycity_flag',
+      'ZombieSkyCityBasic',
+      'ZombieAnimRig_Tutorial',
+      'POPANIM_ZOMBIE_ZOMBIE_SKYCITY_BASIC',
+      null,
+    ),
+  ]) {
+    testWidgets('armor flag notice matches $type with $rig ($keepsFlag)', (
+      tester,
+    ) async {
+      final level = PvzLevelFile(
+        objects: [
+          PvzObject(
+            aliases: ['CustomZombie'],
+            objClass: 'ZombieType',
+            objData: {
+              'TypeName': type,
+              'Properties': 'RTID(CustomProps@CurrentLevel)',
+              'ZombieClass': className,
+              'AnimRigClass': rig,
+              'PopAnim': animation,
+            },
+          ),
+          PvzObject(
+            aliases: ['CustomProps'],
+            objClass: 'ZombiePropertySheet',
+            objData: ZombiePropertySheetData().toJson(),
+          ),
+        ],
+      );
+      await _pumpEditor(
+        tester,
+        CustomZombiePropertiesScreen(
+          rtid: 'RTID(CustomZombie@CurrentLevel)',
+          levelFile: level,
+          onChanged: () {},
+          onBack: () {},
+        ),
+        width: 900,
+        locale: const Locale('zh'),
+      );
+      final strings = _strings(tester, CustomZombiePropertiesScreen);
+      final armorCard = find.ancestor(
+        of: find.text(strings.zombieArmorSettings),
+        matching: find.byType(Card),
+      );
+      final banner = find.descendant(
+        of: armorCard,
+        matching: find.byType(EditorWarningBanner),
+      );
+      const kept = '由于该僵尸的动画里预留了路障、铁桶和各自的两级破损图层，为该僵尸添加路障或铁桶可以同时保留旗帜贴图。';
+      const lost = '受地图匹配规则影响，该僵尸添加路障或铁桶后无法正常显示旗帜贴图。';
+      expect(
+        find.text(kept),
+        keepsFlag == true ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text(lost),
+        keepsFlag == false ? findsOneWidget : findsNothing,
+      );
+      expect(banner, keepsFlag != null ? findsOneWidget : findsNothing);
+      if (keepsFlag != null) {
+        expect(
+          tester.widget<EditorWarningBanner>(banner).message,
+          keepsFlag ? kept : lost,
+        );
+        final warningCard = tester.widget<Card>(
+          find.descendant(of: banner, matching: find.byType(Card)),
+        );
+        expect(
+          warningCard.color,
+          editorWarningBannerBackground(Brightness.light),
+        );
+      }
+    });
+  }
 
   for (final isFish in [false, true]) {
     testWidgets(
@@ -338,7 +515,9 @@ void main() {
       aliases: ['InitialPlantEntry'],
       objClass: 'InitialPlantEntryProperties',
       objData: InitialPlantEntryData(
-        plants: [InitialPlantData(plantTypes: ['peashooter'])],
+        plants: [
+          InitialPlantData(plantTypes: ['peashooter']),
+        ],
       ).toJson(),
     );
     await _pumpEditor(

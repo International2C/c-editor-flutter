@@ -20,7 +20,7 @@ enum RtonErrorKind {
 /// switch on [kind] to surface a friendly notification instead of crashing.
 class RtonFormatException extends FormatException {
   RtonFormatException(this.kind, [String? message])
-      : super(message ?? _defaultMessage(kind));
+    : super(message ?? _defaultMessage(kind));
 
   final RtonErrorKind kind;
 
@@ -84,6 +84,15 @@ class Pyvz2RtonCodec {
     Uint8List bytes, {
     bool decrypt = false,
     RijndaelC? rijndael,
+  }) => PvzLevelFile.fromJson(
+    decodeMap(bytes, decrypt: decrypt, rijndael: rijndael),
+  );
+
+  /// Decodes without discarding fields unknown to the editor's level model.
+  Map<String, dynamic> decodeMap(
+    Uint8List bytes, {
+    bool decrypt = false,
+    RijndaelC? rijndael,
   }) {
     final raw = decrypt
         ? decryptRton(bytes, rijndael ?? RijndaelC.defaultValue())
@@ -111,15 +120,22 @@ class Pyvz2RtonCodec {
       throw RtonFormatException(RtonErrorKind.invalidEnd);
     }
 
-    return PvzLevelFile.fromJson(Map<String, dynamic>.from(root));
+    return Map<String, dynamic>.from(root);
   }
 
   Uint8List encode(
     PvzLevelFile data, {
     bool encrypt = false,
     RijndaelC? rijndael,
+  }) => encodeMap(data.toJson(), encrypt: encrypt, rijndael: rijndael);
+
+  /// Encodes a raw level object while retaining comments, ids and extra fields.
+  Uint8List encodeMap(
+    Map<String, dynamic> data, {
+    bool encrypt = false,
+    RijndaelC? rijndael,
   }) {
-    final map = Map<String, Object?>.from(data.toJson());
+    final map = Map<String, Object?>.from(data);
     final writer = BytesBuilder(copy: false)
       ..add(ascii.encode('RTON'))
       ..add(_packUnsignedBigIntLE(BigInt.one, 4));

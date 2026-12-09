@@ -1,9 +1,9 @@
 # Documentary package metadata — mirrors plugin_example/hello_cplugin layout.
 # Embedded under package:c_editor (lib/bundled_plugins/...) for in-process load.
 name: level_test_cplugin
-description: Bundled C-Editor plugin — level testing mod creator (optional dynamic.rsb.smf download)
+description: Bundled C-Editor plugin — signed Android APK level testing
 publish_to: "none"
-version: 1.0.0
+version: 2.0.2
 
 environment:
   sdk: ^3.9.2

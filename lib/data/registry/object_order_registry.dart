@@ -10,7 +10,6 @@ class ObjectOrderRegistry {
     'ConveyorSeedBankProperties',
     'PennyClassroomModuleProperties',
     'SunDropperProperties',
-    'WitchModuleProperties',
     'SunBombChallengeProperties',
     'SingleHandedProperties',
     'IntroSingleHandedProperties',
@@ -19,6 +18,8 @@ class ObjectOrderRegistry {
     'ArmrackProperties',
     'EnergyGridProperties',
     'LastStandMinigameProperties',
+    'CannonMinigameProperties',
+    'PirateCannonTutorialProperties',
     'CowboyMinigameProperties',
     'BowlingMinigameProperties',
     'NewBowlingMinigameProperties',
@@ -41,6 +42,8 @@ class ObjectOrderRegistry {
     'LunarTerminalModuleProperties',
     'RadiationMeteorModuleProperties',
     'GladiatorRowModuleProperties',
+    'TimeEnergyModuleProperties',
+    'WitchModuleProperties',
     'LevelPowerupModuleProperties',
     'WarMistProperties',
     'ZombieMoveFastModuleProperties',
@@ -65,6 +68,7 @@ class ObjectOrderRegistry {
     'InitialZombieProperties',
     'InitialGridItemProperties',
     'InitialGridItemGulliverTunnelProperties',
+    'IceRoadTileModuleProperties',
     'ProtectThePlantChallengeProperties',
     'ProtectTheGridItemChallengeProperties',
     'MoldColonyChallengeProps',
@@ -80,6 +84,7 @@ class ObjectOrderRegistry {
     'StarChallengeSaveMowersProps',
     'StarChallengePlantFoodNonuseProps',
     'StarChallengePlantsSurviveProps',
+    'StarChallengeProtectPlantProps',
     'StarChallengeZombieDistanceProps',
     'StarChallengeSunProducedProps',
     'StarChallengeSunUsedProps',
@@ -145,9 +150,12 @@ class ObjectOrderRegistry {
     'ZombieAirbubbleActionProps',
     'SpawnPumpkinScarecrowWaveActionProps',
     'PumpkinHouseActionProps',
+    'ChristmasSnowSurgeWaveActionProps',
     'SchoolBusWaveActionProps',
     'HamsterZombieSpawnerProps',
     'BarrelWaveActionProps',
+    'NewYearFireCrackerWaveActionProps',
+    'SummerFireworksWaveActionProps',
     'WaveActionZombieTentProps',
     'BungeeWaveActionProps',
     'ThunderWaveActionProps',
@@ -163,6 +171,10 @@ class ObjectOrderRegistry {
 
   /// Returns sort priority (lower = earlier). Unknown classes get max value.
   static int getPriority(String objClass) {
+    if (objClass == 'WaveActionMagicMirrorTeleportationArrayProps2' ||
+        objClass == 'MagicMirrorWaveActionProps') {
+      objClass = 'WaveActionMagicMirrorTeleportationArrayProps';
+    }
     return _orderMap[objClass] ?? 0x7FFFFFFF;
   }
 

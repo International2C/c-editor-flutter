@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/data/level_parser.dart';
+import 'package:c_editor/data/placement_json_preserver.dart';
 import 'package:c_editor/data/repository/grid_item_repository.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
@@ -36,6 +37,7 @@ class _SmokePollutionModuleScreenState
 
   late PvzObject _moduleObj;
   late SmokePollutionModulePropertiesData _data;
+  late PlacementJsonPreserver<SmokeManholeEntryData> _json;
   int _selectedX = 0;
   int _selectedY = 0;
   SmokeManholeEntryData? _itemToDelete;
@@ -75,13 +77,76 @@ class _SmokePollutionModuleScreenState
     } catch (_) {
       _data = SmokePollutionModulePropertiesData();
     }
+    _json = PlacementJsonPreserver(
+      moduleJson: _moduleObj.objData is Map
+          ? Map<String, dynamic>.from(_moduleObj.objData as Map)
+          : {},
+      items: _data.smokeManholeList,
+      fieldName: 'SmokeManholeList',
+      itemFields: {'GridColumn', 'GridRow', 'StartTime'},
+      moduleFields: {'GridItem'},
+    );
   }
 
   void _sync() {
-    _moduleObj.objData = _data.toJson();
+    _moduleObj.objData = _json.encode(
+      moduleJson: _data.toJson(),
+      items: _data.smokeManholeList,
+      itemJson: (item) => item.toJson(),
+    );
     widget.onChanged();
     setState(() {});
   }
+
+  void _copyManhole(SmokeManholeEntryData item) {
+    if (!_data.smokeManholeList.contains(item)) return;
+    final copy = SmokeManholeEntryData.fromJson(item.toJson());
+    _json.copyExtras(item, copy);
+    _data.smokeManholeList.add(copy);
+    _sync();
+  }
+
+  void _moveManhole(Object raw, int x, int y) {
+    if (raw is! SmokeManholeEntryData ||
+        !_data.smokeManholeList.contains(raw)) {
+      return;
+    }
+    if (raw.gridColumn == x && raw.gridRow == y) return;
+    raw.gridColumn = x;
+    raw.gridRow = y;
+    _selectedX = x;
+    _selectedY = y;
+    _sync();
+  }
+
+  Widget _dragManhole(SmokeManholeEntryData? item, Widget child) => item == null
+      ? child
+      : PlacementDraggable(
+          key: ObjectKey(item),
+          scope: this,
+          item: item,
+          feedback: GridItemIcon(
+            typeName: _gridItemType,
+            size: 48,
+            fit: BoxFit.contain,
+            borderRadius: 0,
+          ),
+          child: child,
+        );
+
+  Widget _manholeCell(
+    SmokeManholeEntryData? item,
+    int x,
+    int y,
+    Widget child,
+  ) => PlacementDropTarget(
+    key: ValueKey('smokePlacementCell-$x-$y'),
+    scope: this,
+    column: x,
+    row: y,
+    onMove: _moveManhole,
+    child: _dragManhole(item, child),
+  );
 
   void _addManhole() {
     _data = SmokePollutionModulePropertiesData(
@@ -107,18 +172,8 @@ class _SmokePollutionModuleScreenState
   }
 
   void _updateStartTime(SmokeManholeEntryData item, int startTime) {
-    final index = _data.smokeManholeList.indexOf(item);
-    if (index < 0) return;
-    final updated = [..._data.smokeManholeList];
-    updated[index] = SmokeManholeEntryData(
-      gridColumn: item.gridColumn,
-      gridRow: item.gridRow,
-      startTime: startTime,
-    );
-    _data = SmokePollutionModulePropertiesData(
-      gridItem: _data.gridItem,
-      smokeManholeList: updated,
-    );
+    if (!_data.smokeManholeList.contains(item)) return;
+    item.startTime = startTime;
     _sync();
   }
 
@@ -200,108 +255,120 @@ class _SmokePollutionModuleScreenState
         onTap: () => FocusScope.of(context).unfocus(),
         child: Stack(
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ModuleAliasInputField(
-                    rtid: widget.rtid,
-                    alias: _alias,
-                    levelFile: widget.levelFile,
-                    onAliasChanged: _handleAliasChanged,
-                    onChanged: widget.onChanged,
-                  ),
-                  const SizedBox(height: 16),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n?.selectedPosition ?? 'Selected position',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              Text(
-                                'R${_selectedY + 1} : C${_selectedX + 1}',
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _buildGrid(),
-                        ],
-                      ),
+            PlacementDragScrollArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ModuleAliasInputField(
+                      rtid: widget.rtid,
+                      alias: _alias,
+                      levelFile: widget.levelFile,
+                      onAliasChanged: _handleAliasChanged,
+                      onChanged: widget.onChanged,
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n?.itemsSortedByRow ?? 'Item(s) in selected tile',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ..._itemsAtPosition.map(
-                        (item) => _SmokeManholeCard(
-                          item: item,
-                          showCoordinates: false,
-                          onDelete: () => setState(() => _itemToDelete = item),
-                          onStartTimeChanged: (t) => _updateStartTime(item, t),
-                          deleteTooltip: l10n?.delete ?? 'Delete',
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n?.selectedPosition ?? 'Selected position',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                Text(
+                                  'R${_selectedY + 1} : C${_selectedX + 1}',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            _buildGrid(),
+                          ],
                         ),
                       ),
-                      AddItemCard(
-                        onPressed: _addManhole,
-                        width: 140,
-                        minHeight: 195,
-                      ),
-                    ],
-                  ),
-                  if (_itemsOutsideLawn.isNotEmpty) ...[
-                    const SizedBox(height: 24),
+                    ),
+                    const SizedBox(height: 16),
                     Text(
-                      l10n?.outsideLawnItems ?? 'Objects outside the lawn',
+                      l10n?.itemsSortedByRow ?? 'Item(s) in selected tile',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
+                    EditorItemCardGrid(
                       spacing: 8,
                       runSpacing: 8,
-                      children: _itemsOutsideLawn
-                          .map(
-                            (item) => _SmokeManholeCard(
+                      children: [
+                        ..._itemsAtPosition.map(
+                          (item) => _dragManhole(
+                            item,
+                            _SmokeManholeCard(
                               item: item,
-                              showCoordinates: true,
+                              onCopy: () => _copyManhole(item),
+                              showCoordinates: false,
                               onDelete: () =>
                                   setState(() => _itemToDelete = item),
                               onStartTimeChanged: (t) =>
                                   _updateStartTime(item, t),
                               deleteTooltip: l10n?.delete ?? 'Delete',
                             ),
-                          )
-                          .toList(),
+                          ),
+                        ),
+                        AddItemCard(
+                          onPressed: _addManhole,
+                          width: 140,
+                          minHeight: 195,
+                        ),
+                      ],
                     ),
+                    if (_itemsOutsideLawn.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      Text(
+                        l10n?.outsideLawnItems ?? 'Objects outside the lawn',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _itemsOutsideLawn
+                            .map(
+                              (item) => _dragManhole(
+                                item,
+                                _SmokeManholeCard(
+                                  item: item,
+                                  onCopy: () => _copyManhole(item),
+                                  showCoordinates: true,
+                                  onDelete: () =>
+                                      setState(() => _itemToDelete = item),
+                                  onStartTimeChanged: (t) =>
+                                      _updateStartTime(item, t),
+                                  deleteTooltip: l10n?.delete ?? 'Delete',
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
+                    const SizedBox(height: 32),
                   ],
-                  const SizedBox(height: 32),
-                ],
+                ),
               ),
             ),
             if (_itemToDelete != null) _buildDeleteDialog(),
@@ -340,62 +407,71 @@ class _SmokePollutionModuleScreenState
                           .toList();
                       final count = cellItems.length;
                       return Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() {
-                            _selectedX = col;
-                            _selectedY = row;
-                          }),
-                          child: Container(
-                            margin: const EdgeInsets.all(0.5),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? theme.colorScheme.primary.withValues(
-                                      alpha: 0.2,
-                                    )
-                                  : Colors.transparent,
-                              border: Border.all(
+                        child: _manholeCell(
+                          cellItems.firstOrNull,
+                          col,
+                          row,
+                          GestureDetector(
+                            onTap: () => setState(() {
+                              _selectedX = col;
+                              _selectedY = row;
+                            }),
+                            child: Container(
+                              margin: const EdgeInsets.all(0.5),
+                              decoration: BoxDecoration(
                                 color: isSelected
-                                    ? theme.colorScheme.primary
-                                    : const Color(0xFF6B899A),
-                                width: 0.5,
+                                    ? theme.colorScheme.primary.withValues(
+                                        alpha: 0.2,
+                                      )
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: isSelected
+                                      ? theme.colorScheme.primary
+                                      : const Color(0xFF6B899A),
+                                  width: 0.5,
+                                ),
                               ),
-                            ),
-                            child: count > 0
-                                ? LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      return Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          Positioned.fill(
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(2),
-                                              child: FittedBox(
-                                                fit: BoxFit.contain,
-                                                child: ClipRRect(
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                  child: Image.asset(
-                                                    GridItemRepository.getIconPath(
-                                                      _gridItemType,
+                              child: count > 0
+                                  ? LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        return Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Positioned.fill(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  2,
+                                                ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.contain,
+                                                  child: ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                    child: Image.asset(
+                                                      GridItemRepository.getIconPath(
+                                                        _gridItemType,
+                                                      ),
+                                                      fit: BoxFit.contain,
+                                                      filterQuality:
+                                                          FilterQuality.medium,
                                                     ),
-                                                    fit: BoxFit.contain,
-                                                    filterQuality:
-                                                        FilterQuality.medium,
                                                   ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                          if (count > 1)
-                                            GridCellCountBadge(
-                                              label: '+${count - 1}',
-                                              cellWidth: constraints.maxWidth,
-                                            ),
-                                        ],
-                                      );
-                                    },
-                                  )
-                                : null,
+                                            if (count > 1)
+                                              GridCellCountBadge(
+                                                label: '+${count - 1}',
+                                                cellWidth: constraints.maxWidth,
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
                       );
@@ -453,6 +529,7 @@ class _SmokeManholeCard extends StatefulWidget {
     required this.item,
     required this.showCoordinates,
     required this.onDelete,
+    required this.onCopy,
     required this.onStartTimeChanged,
     required this.deleteTooltip,
   });
@@ -460,6 +537,7 @@ class _SmokeManholeCard extends StatefulWidget {
   final SmokeManholeEntryData item;
   final bool showCoordinates;
   final VoidCallback onDelete;
+  final VoidCallback onCopy;
   final void Function(int startTime) onStartTimeChanged;
   final String deleteTooltip;
 
@@ -502,81 +580,76 @@ class _SmokeManholeCardState extends State<_SmokeManholeCard> {
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         width: EditorItemCardLayout.cardWidth(context, base: 140),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            EditorDeletableIconHeader(
-              onDelete: widget.onDelete,
-              deleteTooltip: widget.deleteTooltip,
-              icon: GridItemIcon(
-                typeName: typeName,
-                size: 64,
-                fit: BoxFit.contain,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    name,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+        child: EditorItemCardBody(
+          icon: GridItemIcon(typeName: typeName, size: 64, fit: BoxFit.contain),
+          onDelete: widget.onDelete,
+          onCopy: widget.onCopy,
+          deleteTooltip: widget.deleteTooltip,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      name,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (widget.showCoordinates)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(
-                        children: [
-                          Icon(
-                            editorWarningIcon,
-                            color: editorWarningBannerForeground(
-                              theme.brightness,
-                            ),
-                            size: 16,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'R${widget.item.gridRow + 1}:C${widget.item.gridColumn + 1}',
-                            style: theme.textTheme.bodySmall?.copyWith(
+                    if (widget.showCoordinates)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              editorWarningIcon,
                               color: editorWarningBannerForeground(
                                 theme.brightness,
                               ),
+                              size: 16,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              'R${widget.item.gridRow + 1}:C${widget.item.gridColumn + 1}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: editorWarningBannerForeground(
+                                  theme.brightness,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 4),
+                    EditorResponsiveInputField(
+                      label:
+                          l10n?.smokePollutionModuleStartTimeLabel ??
+                          'Start time (s)',
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      builder: (context, decoration) => TextField(
+                        controller: _startTimeCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: decoration,
+                        onChanged: (v) {
+                          final n = int.tryParse(v);
+                          if (n != null && n >= 0) {
+                            widget.onStartTimeChanged(n);
+                          }
+                        },
                       ),
                     ),
-                  const SizedBox(height: 4),
-                  EditorResponsiveInputField(
-                    label:
-                        l10n?.smokePollutionModuleStartTimeLabel ??
-                        'Start time (s)',
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    builder: (context, decoration) => TextField(
-                      controller: _startTimeCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: decoration,
-                      onChanged: (v) {
-                        final n = int.tryParse(v);
-                        if (n != null && n >= 0) {
-                          widget.onStartTimeChanged(n);
-                        }
-                      },
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

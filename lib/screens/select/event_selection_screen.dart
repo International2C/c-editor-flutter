@@ -160,10 +160,20 @@ class EventSelectionScreen extends StatefulWidget {
           return isTitle
               ? l10n.eventTitle_PumpkinHouseActionProps
               : l10n.eventDesc_PumpkinHouseActionProps;
+        case 'SnowSurge':
+          return isTitle ? l10n.eventTitle_SnowSurge : l10n.eventDesc_SnowSurge;
         case 'SpawnPumpkinScarecrowWaveActionProps':
           return isTitle
               ? l10n.eventTitle_SpawnPumpkinScarecrowWaveActionProps
               : l10n.eventDesc_SpawnPumpkinScarecrowWaveActionProps;
+        case 'NewYearFireCrackerWaveActionProps':
+          return isTitle
+              ? l10n.eventTitle_NewYearFireCrackerWaveActionProps
+              : l10n.eventDesc_NewYearFireCrackerWaveActionProps;
+        case 'SummerFireworksWaveActionProps':
+          return isTitle
+              ? l10n.eventTitle_SummerFireworksWaveActionProps
+              : l10n.eventDesc_SummerFireworksWaveActionProps;
         case 'WaveActionZombieTentProps':
           return isTitle
               ? l10n.eventTitle_WaveActionZombieTentProps
@@ -230,6 +240,7 @@ class EventSelectionScreen extends StatefulWidget {
               : l10n.eventDesc_ZombieAirbubbleActionProps;
         case 'MagicMirrorWaveActionProps':
         case 'WaveActionMagicMirrorTeleportationArrayProps':
+        case 'WaveActionMagicMirrorTeleportationArrayProps2':
           return isTitle
               ? l10n.eventTitle_MagicMirrorWaveActionProps
               : l10n.eventDesc_MagicMirrorWaveActionProps;

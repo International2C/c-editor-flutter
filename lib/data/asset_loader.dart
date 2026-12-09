@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 /// Load JSON string from asset, handling UTF-16 LE BOM if present.
 /// Some assets (e.g. Plants.json, Zombies.json) may be saved as UTF-16.
-Future<String> loadJsonString(String path) async {
-  final byteData = await rootBundle.load(path);
+Future<String> loadJsonString(String path, {AssetBundle? bundle}) async {
+  final byteData = await (bundle ?? rootBundle).load(path);
   final bytes = byteData.buffer.asUint8List();
   if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
     // UTF-16 LE BOM - decode as UTF-16

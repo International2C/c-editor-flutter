@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:c_editor/data/placement_json_preserver.dart';
 import 'package:c_editor/bloc/editor/editor_cubit.dart';
 import 'package:c_editor/data/condition_l10n.dart';
 import 'package:c_editor/data/level_parser.dart';
@@ -43,6 +44,7 @@ class InitialZombieEntryScreen extends StatefulWidget {
 class _InitialZombieEntryScreenState extends State<InitialZombieEntryScreen> {
   late PvzObject _moduleObj;
   late InitialZombieEntryData _data;
+  late PlacementJsonPreserver<InitialZombieData> _json;
   int _selectedX = 0;
   int _selectedY = 0;
   InitialZombieData? _editingPlacement;
@@ -75,10 +77,21 @@ class _InitialZombieEntryScreenState extends State<InitialZombieEntryScreen> {
       _data = InitialZombieEntryData();
     }
     _data = InitialZombieEntryData(placements: List.from(_data.placements));
+    _json = PlacementJsonPreserver<InitialZombieData>(
+      moduleJson: Map<String, dynamic>.from(_moduleObj.objData as Map),
+      items: _data.placements,
+      fieldName: 'InitialZombiePlacements',
+      itemFields: {'GridX', 'GridY', 'TypeName', 'Condition'},
+      moduleFields: {},
+    );
   }
 
   void _sync() {
-    _moduleObj.objData = _data.toJson();
+    _moduleObj.objData = _json.encode(
+      moduleJson: _data.toJson(),
+      items: _data.placements,
+      itemJson: (item) => item.toJson(),
+    );
     widget.onChanged();
     setState(() {});
   }
@@ -129,6 +142,7 @@ class _InitialZombieEntryScreenState extends State<InitialZombieEntryScreen> {
     final newList = List<InitialZombieData>.from(_data.placements);
     final idx = newList.indexOf(oldItem);
     if (idx >= 0) {
+      _json.copyExtras(oldItem, newItem);
       newList[idx] = newItem;
       _data = InitialZombieEntryData(placements: newList);
       _sync();
@@ -142,6 +156,56 @@ class _InitialZombieEntryScreenState extends State<InitialZombieEntryScreen> {
     _sync();
   }
 
+  void _copyPlacement(InitialZombieData item) {
+    if (!_data.placements.contains(item)) return;
+    final copy = InitialZombieData.fromJson(item.toJson());
+    _json.copyExtras(item, copy);
+    _data.placements.add(copy);
+    _sync();
+  }
+
+  void _movePlacement(Object rawItem, int column, int row) {
+    if (rawItem is! InitialZombieData ||
+        !_data.placements.contains(rawItem) ||
+        column < 0 ||
+        column >= _gridCols ||
+        row < 0 ||
+        row >= _gridRows ||
+        (rawItem.gridX == column && rawItem.gridY == row)) {
+      return;
+    }
+    rawItem.gridX = column;
+    rawItem.gridY = row;
+    _selectedX = column;
+    _selectedY = row;
+    _sync();
+  }
+
+  Widget _draggable(InitialZombieData item, Widget child) => PlacementDraggable(
+    key: ObjectKey(item),
+    scope: this,
+    item: item,
+    feedback: SizedBox.square(
+      dimension: 48,
+      child: FittedBox(child: _ZombieIconSmall(item.typeName)),
+    ),
+    child: child,
+  );
+
+  Widget _dropCell(
+    InitialZombieData? item,
+    int column,
+    int row,
+    Widget child,
+  ) => PlacementDropTarget(
+    key: ValueKey('placementCell-$column-$row'),
+    scope: this,
+    column: column,
+    row: row,
+    onMove: _movePlacement,
+    child: item == null ? child : _draggable(item, child),
+  );
+
   bool get _isDeepSeaLawn {
     final parsed = LevelParser.parseLevel(widget.levelFile);
     return LevelParser.isDeepSeaLawn(parsed.levelDef, widget.levelFile);
@@ -149,6 +213,31 @@ class _InitialZombieEntryScreenState extends State<InitialZombieEntryScreen> {
 
   int get _gridRows => _isDeepSeaLawn ? 6 : 5;
   int get _gridCols => _isDeepSeaLawn ? 10 : 9;
+
+  void _showHelp() {
+    final l10n = AppLocalizations.of(context)!;
+    showEditorHelpDialog(
+      context,
+      title: l10n.moduleTitle_InitialZombieProperties,
+      isEvent: false,
+      sections: [
+        HelpSectionData(
+          title: l10n.overview,
+          body: l10n.initialZombieEntryHelpOverviewBody(
+            ResourceNames.lookup(context, 'stage_IceageStage'),
+          ),
+        ),
+        HelpSectionData(
+          title: l10n.initialPlacementHelpCoordinatesTitle,
+          body: l10n.initialZombieEntryHelpCoordinatesBody,
+        ),
+        HelpSectionData(
+          title: l10n.initialZombieEntryHelpConditionTitle,
+          body: l10n.initialZombieEntryHelpConditionBody,
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -185,95 +274,75 @@ class _InitialZombieEntryScreenState extends State<InitialZombieEntryScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: widget.onBack,
         ),
+        actions: [
+          IconButton(
+            key: const ValueKey('initialZombieEntryHelp'),
+            icon: const Icon(Icons.help_outline),
+            onPressed: _showHelp,
+          ),
+        ],
       ),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                EditorPlacementGridCard(
-                  header: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              AppLocalizations.of(context)?.selectedPosition ??
-                                  'Selected position',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+          PlacementDragScrollArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  EditorPlacementGridCard(
+                    header: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppLocalizations.of(
+                                      context,
+                                    )?.selectedPosition ??
+                                    'Selected position',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                            Text(
-                              'R${_selectedY + 1} : C${_selectedX + 1}',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.primary,
+                              Text(
+                                'R${_selectedY + 1} : C${_selectedX + 1}',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  grid: _buildGrid(),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  AppLocalizations.of(context)?.zombieList ??
-                      'Zombie list (row-first)',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ...placementsAtPosition.map(
-                      (p) => _InitialZombieCard(
-                        item: p,
-                        gridRows: _gridRows,
-                        gridCols: _gridCols,
-                        showCoordinates: false,
-                        onTap: () {
-                          setState(() {
-                            _selectedX = p.gridX;
-                            _selectedY = p.gridY;
-                            _editingPlacement = p;
-                          });
-                        },
-                      ),
+                      ],
                     ),
-                    AddItemCard(onPressed: _handleAddZombie),
-                  ],
-                ),
-                if (placementsOutsideLawn.isNotEmpty) ...[
-                  const SizedBox(height: 24),
+                    grid: _buildGrid(),
+                  ),
+                  const SizedBox(height: 16),
                   Text(
-                    AppLocalizations.of(context)?.outsideLawnItems ??
-                        'Objects outside the lawn',
+                    AppLocalizations.of(context)?.zombieList ??
+                        'Zombie list (row-first)',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
+                  EditorItemCardGrid(
                     spacing: 8,
                     runSpacing: 8,
-                    children: placementsOutsideLawn
-                        .map(
-                          (p) => _InitialZombieCard(
+                    children: [
+                      ...placementsAtPosition.map(
+                        (p) => _draggable(
+                          p,
+                          _InitialZombieCard(
                             item: p,
                             gridRows: _gridRows,
                             gridCols: _gridCols,
-                            showCoordinates: true,
+                            showCoordinates: false,
+                            onCopy: () => _copyPlacement(p),
                             onTap: () {
                               setState(() {
                                 _selectedX = p.gridX;
@@ -282,11 +351,50 @@ class _InitialZombieEntryScreenState extends State<InitialZombieEntryScreen> {
                               });
                             },
                           ),
-                        )
-                        .toList(),
+                        ),
+                      ),
+                      AddItemCard(onPressed: _handleAddZombie),
+                    ],
                   ),
+                  if (placementsOutsideLawn.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    Text(
+                      AppLocalizations.of(context)?.outsideLawnItems ??
+                          'Objects outside the lawn',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: placementsOutsideLawn
+                          .map(
+                            (p) => _draggable(
+                              p,
+                              _InitialZombieCard(
+                                item: p,
+                                gridRows: _gridRows,
+                                gridCols: _gridCols,
+                                showCoordinates: true,
+                                onCopy: () => _copyPlacement(p),
+                                onTap: () {
+                                  setState(() {
+                                    _selectedX = p.gridX;
+                                    _selectedY = p.gridY;
+                                    _editingPlacement = p;
+                                  });
+                                },
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           if (_editingPlacement != null) _buildEditDialog(),
@@ -325,53 +433,60 @@ class _InitialZombieEntryScreenState extends State<InitialZombieEntryScreen> {
                       final firstZombie = cellZombies.firstOrNull;
                       final count = cellZombies.length;
                       return Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() {
-                            _selectedX = col;
-                            _selectedY = row;
-                          }),
-                          child: Container(
-                            margin: const EdgeInsets.all(0.5),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? theme.colorScheme.primary.withValues(
-                                      alpha: 0.2,
-                                    )
-                                  : Colors.transparent,
-                              border: Border.all(
+                        child: _dropCell(
+                          firstZombie,
+                          col,
+                          row,
+                          GestureDetector(
+                            onTap: () => setState(() {
+                              _selectedX = col;
+                              _selectedY = row;
+                            }),
+                            child: Container(
+                              margin: const EdgeInsets.all(0.5),
+                              decoration: BoxDecoration(
                                 color: isSelected
-                                    ? theme.colorScheme.primary
-                                    : const Color(0xFF8581FA),
-                                width: 0.5,
+                                    ? theme.colorScheme.primary.withValues(
+                                        alpha: 0.2,
+                                      )
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: isSelected
+                                      ? theme.colorScheme.primary
+                                      : const Color(0xFF8581FA),
+                                  width: 0.5,
+                                ),
                               ),
-                            ),
-                            child: count > 0 && firstZombie != null
-                                ? LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      return Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          Positioned.fill(
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(2),
-                                              child: FittedBox(
-                                                fit: BoxFit.contain,
-                                                child: _ZombieIconSmall(
-                                                  firstZombie.typeName,
+                              child: count > 0 && firstZombie != null
+                                  ? LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        return Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Positioned.fill(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  2,
+                                                ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.contain,
+                                                  child: _ZombieIconSmall(
+                                                    firstZombie.typeName,
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                          if (count > 1)
-                                            GridCellCountBadge(
-                                              label: '+$count',
-                                              cellWidth: constraints.maxWidth,
-                                            ),
-                                        ],
-                                      );
-                                    },
-                                  )
-                                : null,
+                                            if (count > 1)
+                                              GridCellCountBadge(
+                                                label: '+$count',
+                                                cellWidth: constraints.maxWidth,
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
                       );
@@ -437,6 +552,7 @@ class _InitialZombieCard extends StatelessWidget {
     required this.gridCols,
     required this.showCoordinates,
     required this.onTap,
+    required this.onCopy,
   });
 
   final InitialZombieData item;
@@ -444,6 +560,7 @@ class _InitialZombieCard extends StatelessWidget {
   final int gridCols;
   final bool showCoordinates;
   final VoidCallback onTap;
+  final VoidCallback onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -463,79 +580,76 @@ class _InitialZombieCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          width: 100,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 8, left: 8, right: 8),
-                child: Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: AssetImageWidget(
-                      assetPath: path,
-                      width: 64,
-                      height: 64,
-                      fit: BoxFit.cover,
-                      altCandidates: imageAltCandidates(path),
-                      errorWidget: Container(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        width: 64,
-                        height: 64,
-                      ),
-                    ),
-                  ),
+          width: EditorItemCardLayout.cardWidth(context),
+          child: EditorItemCardBody(
+            onCopy: onCopy,
+            icon: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: AssetImageWidget(
+                assetPath: path,
+                width: 64,
+                height: 64,
+                fit: BoxFit.cover,
+                altCandidates: imageAltCandidates(path),
+                errorWidget: Container(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  width: 64,
+                  height: 64,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        overflow: TextOverflow.ellipsis,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      ConditionL10n.zombieLabel(context, item.condition),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      Text(
+                        ConditionL10n.zombieLabel(context, item.condition),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    if (showCoordinates)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Row(
-                          children: [
-                            Icon(
-                              editorWarningIcon,
-                              color: editorWarningBannerForeground(
-                                theme.brightness,
-                              ),
-                              size: 16,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'R${item.gridY + 1}:C${item.gridX + 1}',
-                              style: theme.textTheme.bodySmall?.copyWith(
+                      if (showCoordinates)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                editorWarningIcon,
                                 color: editorWarningBannerForeground(
                                   theme.brightness,
                                 ),
+                                size: 16,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  'R${item.gridY + 1}:C${item.gridX + 1}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: editorWarningBannerForeground(
+                                      theme.brightness,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -605,12 +719,15 @@ class _InitialZombieEditDialogState extends State<_InitialZombieEditDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SwitchListTile(
-                  title: Text(
-                    AppLocalizations.of(context)?.manualInput ?? 'Manual input',
+                ResponsiveSwitchTile(
+                  tile: SwitchListTile(
+                    title: Text(
+                      AppLocalizations.of(context)?.manualInput ??
+                          'Manual input',
+                    ),
+                    value: _isCustomInput,
+                    onChanged: (v) => setState(() => _isCustomInput = v),
                   ),
-                  value: _isCustomInput,
-                  onChanged: (v) => setState(() => _isCustomInput = v),
                 ),
                 const SizedBox(height: 16),
                 if (_isCustomInput) ...[

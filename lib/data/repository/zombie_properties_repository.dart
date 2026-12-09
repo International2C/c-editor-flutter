@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../pvz_models.dart';
 import '../rtid_parser.dart';
@@ -13,17 +14,32 @@ class ZombiePropertiesRepository {
   final Map<String, String> _aliasToZombieClassCache = {};
   final Map<String, PvzObject> _originalTypeJson = {};
   final Map<String, PvzObject> _originalPropsJson = {};
+  final Map<String, PvzObject> _propertySheetsByAlias = {};
+  final Map<String, List<String>> _resourceGroupsByZombie = {};
+  final Set<String> _allResourceGroups = {};
   bool _isInitialized = false;
 
   static Future<void> init() async {
     if (instance._isInitialized) return;
     try {
-      final propsFileMap = await _loadReferenceFile(
+      final propertySheets = await _loadReferenceFile(
         'assets/reference/PropertySheets.json',
       );
-      final typesFileMap = await _loadReferenceFile(
+      final propsFileMap = _byFirstAlias(propertySheets);
+      for (final sheet in propertySheets) {
+        for (final alias in sheet.aliases ?? const <String>[]) {
+          instance._propertySheetsByAlias.putIfAbsent(alias, () => sheet);
+        }
+      }
+      final typeObjects = await _loadReferenceFile(
         'assets/reference/ZombieTypes.json',
       );
+      // Keep resource evidence from every entry, including repeated aliases
+      // that the template lookup intentionally resolves to the first source.
+      for (final object in typeObjects) {
+        instance._indexResourceGroups(object);
+      }
+      final typesFileMap = _byFirstAlias(typeObjects);
 
       for (final entry in typesFileMap.entries) {
         final alias = entry.key;
@@ -79,25 +95,77 @@ class ZombiePropertiesRepository {
     } catch (_) {}
   }
 
-  static Future<Map<String, PvzObject>> _loadReferenceFile(String path) async {
+  static Future<List<PvzObject>> _loadReferenceFile(String path) async {
     try {
       final jsonStr = await rootBundle.loadString(path);
       final Map<String, dynamic> root =
           jsonDecode(jsonStr) as Map<String, dynamic>;
-      final objects = (root['objects'] as List<dynamic>? ?? [])
+      return (root['objects'] as List<dynamic>? ?? [])
           .map((e) => PvzObject.fromJson(e as Map<String, dynamic>))
           .toList();
-      final result = <String, PvzObject>{};
-      for (final o in objects) {
-        final alias = o.aliases?.isNotEmpty == true
-            ? o.aliases!.first
-            : 'unknown';
-        if (!result.containsKey(alias)) result[alias] = o;
-      }
-      return result;
     } catch (_) {
-      return {};
+      return [];
     }
+  }
+
+  static Map<String, PvzObject> _byFirstAlias(List<PvzObject> objects) {
+    final result = <String, PvzObject>{};
+    for (final object in objects) {
+      final alias = object.aliases?.isNotEmpty == true
+          ? object.aliases!.first
+          : 'unknown';
+      result.putIfAbsent(alias, () => object);
+    }
+    return result;
+  }
+
+  void _indexResourceGroups(PvzObject object) {
+    final data = object.objData;
+    if (object.objClass != 'ZombieType' || data is! Map) return;
+    final groups = <String>{};
+    final raw = data['ResourceGroups'];
+    if (raw is List) {
+      for (final group in raw.whereType<String>()) {
+        final normalized = group.trim();
+        if (normalized.isNotEmpty) groups.add(normalized);
+      }
+    }
+    _allResourceGroups.addAll(groups);
+    final orderedGroups = List<String>.unmodifiable(groups);
+    for (final name in <String>[
+      ...?object.aliases,
+      if (data['TypeName'] is String) data['TypeName'] as String,
+    ]) {
+      final normalized = name.trim();
+      if (normalized.isNotEmpty) {
+        _resourceGroupsByZombie.putIfAbsent(normalized, () => orderedGroups);
+      }
+    }
+  }
+
+  /// Exact resource groups declared by a bundled ZombieType, in source order.
+  /// Accepts any declared alias, TypeName, or a ZombieTypes RTID.
+  static List<String> resourceGroupsForZombie(String aliasOrTypeName) {
+    final normalized =
+        (RtidParser.parse(aliasOrTypeName)?.alias ?? aliasOrTypeName).trim();
+    return instance._resourceGroupsByZombie[normalized] ?? const [];
+  }
+
+  /// Resource groups from every bundled ZombieType, including repeated aliases.
+  static Set<String> get allResourceGroups =>
+      Set<String>.unmodifiable(instance._allResourceGroups);
+
+  @visibleForTesting
+  static void resetForTest() {
+    instance._isInitialized = false;
+    instance._statsCache.clear();
+    instance._aliasToTypeCache.clear();
+    instance._aliasToZombieClassCache.clear();
+    instance._originalTypeJson.clear();
+    instance._originalPropsJson.clear();
+    instance._propertySheetsByAlias.clear();
+    instance._resourceGroupsByZombie.clear();
+    instance._allResourceGroups.clear();
   }
 
   static String getTypeNameByAlias(String alias) {
@@ -163,6 +231,9 @@ class ZombiePropertiesRepository {
   static PvzObject? getOriginalPropertyObject(String typeName) {
     return instance._originalPropsJson[typeName];
   }
+
+  static PvzObject? getPropertySheetByAlias(String alias) =>
+      instance._propertySheetsByAlias[alias];
 
   static Map<String, dynamic>? cloneOriginalTypeData(String typeName) {
     final data = instance._originalTypeJson[typeName]?.objData;

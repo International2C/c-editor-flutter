@@ -26,8 +26,28 @@ class AppLocalizationsRu extends AppLocalizations {
       'Плитки модулей «Дорожки подземного дворца» и «Плитки экспедиции» перекрывают ускоряющие плитки, из-за чего те не работают. Не используйте эти модули одновременно.';
 
   @override
+  String get updateUnsavedLevelGuidance =>
+      'В уровне есть несохранённые изменения. Сохраните уровень перед обновлением.';
+
+  @override
+  String get updateUnsavedJsonGuidance =>
+      'В JSON есть несохранённые изменения. Сохраните JSON перед обновлением.';
+
+  @override
+  String get updateUnsavedPreviewGuidance =>
+      'Изображение предпросмотра ещё не экспортировано. Перед обновлением экспортируйте изображение, которое хотите сохранить.';
+
+  @override
+  String get updatePreviewExportingGuidance =>
+      'Выполняется экспорт изображения предпросмотра. Дождитесь его завершения перед обновлением.';
+
+  @override
   String get updateSaveWorkGuidance =>
-      'Автосохранение работает при обычном выходе из поддерживаемых редакторов. Обновление или закрытие страницы может пропустить его. Перед обновлением проверьте сохранение уровня и JSON, завершите экспорт тестовых пакетов и изображений. Этот диалог не сохраняет работу и не перезапускает приложение.';
+      'Автосохранение выполняется при обычном выходе из соответствующего редактора.';
+
+  @override
+  String get webUpdateAutosaveGuidance =>
+      'Обновление или закрытие страницы может пропустить автосохранение. Сначала сохраните перечисленную выше работу.';
 
   @override
   String get jsonDiscardEditsBody =>
@@ -35,7 +55,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webUpdateSaveAndRefresh =>
-      'Обнаружена новая версия редактора. Сохраните изменения, затем обновите страницу.';
+      'Обновите страницу, чтобы загрузить новую версию редактора. Этот диалог не обновляет страницу автоматически.';
 
   @override
   String get error => 'Ошибка';
@@ -464,8 +484,8 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String pluginInstallSuccess(String name) {
-    return 'Установлен $name';
+  String pluginInstallSuccess(String name, String version) {
+    return 'Установлен $name v$version';
   }
 
   @override
@@ -485,7 +505,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pluginReadFailed => 'Не удалось прочитать выбранный файл';
 
   @override
-  String get pluginTrustWarningTitle => 'Предупреждение';
+  String get pluginTrustWarningTitle => 'Уведомление о безопасности';
 
   @override
   String get pluginTrustWarningBody =>
@@ -506,7 +526,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String pluginUninstallConfirm(String name) {
-    return 'Удалить $name с этого устройства?';
+    return 'Удалить $name?';
+  }
+
+  @override
+  String get pluginUninstallDataWarning =>
+      'Плагин, его локальные настройки, записи, позиции прокрутки и параметры функций будут удалены без возможности восстановления.';
+
+  @override
+  String pluginUninstallFailed(String error) {
+    return 'Не удалось удалить плагин: $error';
   }
 
   @override
@@ -738,13 +767,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get exportLevels => 'Экспорт уровней';
 
   @override
-  String get exportSelectLevels => 'Выберите уровни для экспорта';
-
-  @override
-  String get exportSelectFile =>
-      'Выберите архив уровней для экспорта (.rsb.smf)';
-
-  @override
   String get backupRecommendationTitle =>
       'Рекомендация по резервному копированию';
 
@@ -762,38 +784,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupSuffix => '_копия';
 
   @override
-  String get exportNoFilesFound => 'Нужные файлы не найдены (.rsb.smf).';
-
-  @override
-  String get exportDownloadExternalDynamic => 'Скачать dynamic…';
-
-  @override
-  String get cancelExportTitle => 'Отмена экспорта';
-
-  @override
-  String get cancelExportMessage =>
-      'Вы уверены, что хотите прервать процесс экспорта?';
-
-  @override
-  String get exportDisclaimerTitle =>
-      'Предупреждение о рисках и отказ от ответственности';
-
-  @override
-  String get exportDisclaimerBody =>
-      'Данный инструмент предназначен для прямого изменения данных игры «Plants vs. Zombies 2».\n\n• Использование этого инструмента для изменения игровых данных может нарушать условия обслуживания игры.\n• Это может привести к временной или постоянной блокировке вашей игровой учетной записи.\n• Это может привести к повреждению игровых сохранений или потере данных.\n• Все действия совершаются пользователем добрововольно, на свой страх и риск.\n\nОтказ от ответственности:\n\nРазработчик настоящим заявляет:\n1. Данный инструмент предназначен только для ознакомления и исследований; любые формы читерства в игре не поощряются.\n2. Все последствия использования данного инструмента, включая, помимо прочего, блокировку аккаунта, потерю данных и ухудшение игрового процесса, ложатся исключительно на пользователя. Разработчик не несет никакой прямой или косвенной ответственности.\n3. Пользователи должны полностью осознавать связанные с этим риски перед использованием данного инструмента и самостоятельно принимать решение о принятии этих рисков.\n4. Дальнейшее использование означает, что вы прочитали, поняли и согласны со всеми условиями данного отказа от ответственности.';
-
-  @override
-  String get exportDisclaimerDoNotShowAgain =>
-      'Больше не показывать по умолчанию';
-
-  @override
   String get importProgressTitle => 'Импорт файлов…';
 
   @override
   String get exportProgressTitle => 'Подготовка экспорта…';
-
-  @override
-  String get exportPackageProgressTitle => 'Экспорт пакета данных…';
 
   @override
   String get backupProgressTitle => 'Создание резервной копии…';
@@ -888,99 +882,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get proceed => 'Продолжить';
-
-  @override
-  String get exportProceed => 'Продолжить';
-
-  @override
-  String get exportBegin => 'Приступить';
-
-  @override
-  String get exportStatusCreatingRton => 'Создание RTON уровней...';
-
-  @override
-  String get exportStatusUnpackingRsb => 'Распаковка RSB...';
-
-  @override
-  String get exportStatusUnpackingRsg => 'Распаковка Packages.rsg...';
-
-  @override
-  String get exportStatusInjecting => 'Инъекция уровней...';
-
-  @override
-  String get exportStatusRepackingRsg => 'Запаковка RSG...';
-
-  @override
-  String get exportStatusRepackingRsb => 'Запаковка RSB...';
-
-  @override
-  String get exportStatusFinalizing => 'Завершение...';
-
-  @override
-  String get exportAssignmentProposalTitle => 'Распределение уровней';
-
-  @override
-  String get exportDifficultyReplacementNotice =>
-      'Если в целевом слоте обычный режим и сложный/экспертный режим фактически используют разные уровни, редактор заменит только уровень обычного режима.';
-
-  @override
-  String get exportWorld => 'Мир';
-
-  @override
-  String get exportLevelNumber => 'Номер уровня';
-
-  @override
-  String exportLevelShort(int level) {
-    return 'ур. $level';
-  }
-
-  @override
-  String get exportFinish => 'Завершить';
-
-  @override
-  String get exportSuccessTitle => 'Экспорт завершён';
-
-  @override
-  String exportSuccessMessage(String file) {
-    return 'Мод для тестирования уровня успешно создан: $file.\nЗамените соответствующий файл игры созданным пакетом данных, затем откройте свой уровень через слот исходного уровня, который был заменён.\nПримечание: 1. Перед заменой полностью завершите процесс игры.\n2. После замены, но до запуска игры, полностью закройте редактор и все файловые менеджеры, использующие целевую папку.';
-  }
-
-  @override
-  String get exportCancelled => 'Экспорт отменён.';
-
-  @override
-  String exportDuplicateAssignment(String world, int level) {
-    return 'Повторяющееся распределение: $world $level';
-  }
-
-  @override
-  String get exportAssignmentIncomplete => 'Не все уровни распределены';
-
-  @override
-  String get exportConfirmationTitle => 'Подтвердите выбор';
-
-  @override
-  String get exportConfirmationBody =>
-      'Пожалуйста, проверьте распределение перед продолжением.';
-
-  @override
-  String get exportFinalCheckTitle => 'Финальная проверка';
-
-  @override
-  String get exportFinalCheckBody =>
-      'Следующие уровни будут экспортированы с новыми именами:';
-
-  @override
-  String exportTargetArchive(String file) {
-    return 'Все уровни будут экспортированы в $file';
-  }
-
-  @override
-  String get exportStart => 'Начать экспорт';
-
-  @override
-  String get exportAssignmentProposalBody =>
-      'Выбранные уровни проверены. Теперь необходимо выбрать, какой слот в приключении будет занимать каждый из них.';
 
   @override
   String get copyReferenceOrDeep =>
@@ -1355,6 +1256,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get templateCustomLawnExample => 'Пример пользовательской лужайки';
 
   @override
+  String get templateMummyMemoryExample => 'Пример «Память мумии»';
+
+  @override
+  String get templateCannonsAwayExample => 'Пример «Пушечный бой»';
+
+  @override
   String get unsavedChanges => 'Несохранённые изменения';
 
   @override
@@ -1675,13 +1582,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get zombieTagFestival2 => 'Праздники и реалмы (2)';
 
   @override
-  String get zombieTagRoman => 'Римская Империя';
+  String get zombieTagRoman => 'Рим / Викинги';
 
   @override
   String get zombieTagCustom => 'Готовые пользовательские';
 
   @override
   String get zombieTagExpedition => 'Варианты режима «Врата Экспедиции»';
+
+  @override
+  String get zombieTagFromPlants => 'От растений';
+
+  @override
+  String get zombieTagFromArtifacts => 'От артефактов';
 
   @override
   String get zombieTagPvp => 'Варианты PvP режима';
@@ -1873,8 +1786,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plantTagChinese => 'Китайские';
 
   @override
-  String get removeModuleConfirm =>
-      'Удалить этот модуль? Локальные модули (@CurrentLevel) и их данные будут удалены безвозвратно.';
+  String get removeModuleConfirm => 'Удалить этот модуль?';
 
   @override
   String get confirmRemove => 'Удалить';
@@ -1896,9 +1808,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get zombossBattle => 'Бой с Зомбоссом';
-
-  @override
-  String get rootFolder => 'Корень';
 
   @override
   String get createEmptyWaveContainer => 'Создать пустой контейнер волн';
@@ -2406,15 +2315,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get conflictDesc_CowboyIntro =>
-      '«Неудачный загон» конфликтует с модулем вступительной заставки. Их совместное использование нарушает предпросмотр зомби и эффект перехода в начале уровня.';
+      '«Неудачный загон» конфликтует со вступительными модулями. Их совместное использование нарушает предпросмотр зомби и эффект перехода в начале уровня.';
 
   @override
   String get conflictDesc_SingleHandedIntro =>
-      '«В одиночку» конфликтует с модулем вступительной заставки. Их совместное использование нарушает эффект перехода в начале уровня.';
+      '«В одиночку» конфликтует со вступительными модулями. Их совместное использование нарушает эффект перехода в начале уровня.';
 
   @override
   String get conflictDesc_SingleHandedTutorialIntro =>
-      'Обучение «В одиночку» конфликтует с модулем вступительной заставки. Их совместное использование нарушает эффект перехода в начале уровня.';
+      'Обучение «В одиночку» конфликтует со вступительными модулями. Их совместное использование нарушает эффект перехода в начале уровня.';
 
   @override
   String get conflictDesc_EvilDaveZombieDrop =>
@@ -2479,7 +2388,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get conflictDesc_CamelMinigameIntro =>
-      '«Память мумии» конфликтует с модулем вступления уровня. Совместное использование вызывает ошибки перехода в начале уровня.';
+      '«Память мумии» конфликтует со вступительными модулями. Их совместное использование вызывает ошибки перехода в начале уровня.';
 
   @override
   String get targetZombieInWaveManagerWarningTitle => 'Совместимость зомби';
@@ -2727,6 +2636,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вторая глава ZCorp скоро выйдет. Следите за новостями!';
 
   @override
+  String get stayTunedRomanZombieBlockedTitle => 'Классика возвращается!';
+
+  @override
+  String get stayTunedRomanZombieBlockedMessage =>
+      'Тайный мир викингов появится в обновлении к Празднику весны. Следите за новостями!';
+
+  @override
   String get stayTunedZombieBlockedTitle => 'Продолжение следует';
 
   @override
@@ -2898,6 +2814,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get starChallengeSaveMowersNoConfigMessage =>
       'У этого испытания нет настраиваемых параметров.\n\nВсе газонокосилки должны остаться целыми. Примечание: в модуле двора газонокосилок по умолчанию нет.';
+
+  @override
+  String get saveMowersCourtyardConflict =>
+      'Испытание «Не потерять газонокосилки» несовместимо с модулем двора. Их совместное использование приведёт к аварийному завершению уровня. Удалите испытание «Не потерять газонокосилки».';
 
   @override
   String get starChallengePlantFoodNonuseTitle => 'Не использовать подкормку';
@@ -3286,6 +3206,49 @@ class AppLocalizationsRu extends AppLocalizations {
       'Объекты сетки в начале уровня';
 
   @override
+  String get initialPlacementHelpCoordinatesTitle => 'Координаты сетки';
+
+  @override
+  String get initialPlantEntryHelpOverviewBody =>
+      'Этот модуль размещает растения на лужайке до начала уровня. Для каждого растения можно задать уровень и включить первый костюм.';
+
+  @override
+  String get initialPlantEntryHelpCoordinatesBody =>
+      'Позиции растений указываются координатами сетки. В одной клетке можно разместить несколько растений.';
+
+  @override
+  String initialZombieEntryHelpOverviewBody(String world) {
+    return 'Этот модуль размещает зомби на лужайке до начала уровня. В основных уровнях обычно используется для размещения замороженных зомби в мире «$world».';
+  }
+
+  @override
+  String get initialZombieEntryHelpCoordinatesBody =>
+      'Позиции зомби указываются координатами сетки. В одной клетке можно разместить несколько зомби.';
+
+  @override
+  String get initialZombieEntryHelpConditionTitle => 'Начальное состояние';
+
+  @override
+  String get initialZombieEntryHelpConditionBody =>
+      'Определяет начальное состояние зомби. Без состояния, ограничивающего движение, например заморозки или оглушения, зомби могут начать двигаться слишком рано и привести к поражению. Включите «Ручной ввод», чтобы указать стандартный код состояния.';
+
+  @override
+  String get initialGridItemEntryHelpOverviewBody =>
+      'Размещает надгробия и другие препятствия или объекты событий на лужайке в начале уровня.';
+
+  @override
+  String get initialGridItemEntryHelpCoordinatesBody =>
+      'Позиции препятствий указываются координатами сетки. В одной клетке можно разместить несколько препятствий.';
+
+  @override
+  String get initialGridItemEntryHelpLilyPadsTitle => 'Размещение кувшинок';
+
+  @override
+  String initialGridItemEntryHelpLilyPadsBody(String world) {
+    return 'Начальные кувшинки в мире «$world» обычно размещаются с помощью модуля начальных объектов сетки.';
+  }
+
+  @override
   String get moduleTitle_ProtectThePlantChallengeProperties =>
       'Защитить растения';
 
@@ -3630,7 +3593,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get eventDesc_WaveActionZombieTentProps =>
-      'Размещает палатки зомби, периодически призывающие зомби из взвешенного пула';
+      'Создаёт палатки зомби в заданных позициях и настраивает их параметры';
 
   @override
   String get eventTitle_SpawnGravestonesWaveActionProps => 'Появление могил';
@@ -3973,10 +3936,149 @@ class AppLocalizationsRu extends AppLocalizations {
   String get appearanceBehavior => 'Внешний вид и поведение';
 
   @override
+  String get zombieArmorSettings => 'Настройки брони зомби';
+
+  @override
+  String get zombieArmorHelmet => 'Шлем (Helm)';
+
+  @override
+  String get zombieArmorHelmetKeep => 'Сохранить исходные настройки';
+
+  @override
+  String get zombieArmorHelmetNone => 'Без шлема';
+
+  @override
+  String get zombieArmorHelmetCone => 'Конус';
+
+  @override
+  String get zombieArmorHelmetBucket => 'Ведро';
+
+  @override
+  String get zombieArmorHelmetHealth =>
+      'Базовая прочность шлема (HelmHitpoints)';
+
+  @override
+  String get zombieArmorAttachments =>
+      'Дополнительная броня (ZombieArmorProps)';
+
+  @override
+  String get zombieArmorAdd => 'Добавить броню';
+
+  @override
+  String get zombieArmorCreate => 'Новая пользовательская броня';
+
+  @override
+  String get zombieArmorSelectBase => 'Выберите основу для брони';
+
+  @override
+  String get zombieArmorNoMatches => 'Подходящая броня не найдена';
+
+  @override
+  String get zombieArmorUnavailable =>
+      'Не удалось загрузить каталог встроенной брони.';
+
+  @override
+  String get zombieArmorBaseHealth => 'Базовая прочность (BaseHealth)';
+
+  @override
+  String get zombieArmorHealthSummary => 'Базовая прочность';
+
+  @override
+  String get zombieArmorInvalidHealth =>
+      'Введите допустимое число не меньше 0.';
+
+  @override
+  String get zombieArmorInvalidThresholds =>
+      'В каждой строке введите одно допустимое число не меньше 0.';
+
+  @override
+  String get zombieArmorFlags => 'Флаги брони (ArmorFlags)';
+
+  @override
+  String get zombieArmorAddCustomFlag => 'Добавить свой флаг';
+
+  @override
+  String get zombieArmorCustomFlagHint =>
+      'Введите точный код флага в каждой строке.';
+
+  @override
+  String get zombieArmorFlagMetallic => 'Металлическая броня';
+
+  @override
+  String get zombieArmorFlagDamageable => 'Показывать стадии повреждения';
+
+  @override
+  String get zombieArmorFlagDroppable => 'Можно сбросить';
+
+  @override
+  String get zombieArmorFlagPassDamage => 'Передаёт полученный урон';
+
+  @override
+  String get zombieArmorFlagAbsorbOverflow => 'Поглощает избыточный урон';
+
+  @override
+  String get zombieArmorFlagBody => 'Броня для тела';
+
+  @override
+  String get zombieArmorFlagHelm => 'Броня для головы';
+
+  @override
+  String get zombieArmorFlagInvincible => 'Обычные атаки не снижают прочность';
+
+  @override
+  String get zombieArmorFlagNone => 'Без флагов';
+
+  @override
+  String get zombieArmorFlagVisibleOnDestroy => 'Видна при разрушении';
+
+  @override
+  String get zombieArmorLayers => 'Слои брони (ArmorLayers)';
+
+  @override
+  String get zombieArmorLayersHint =>
+      'В каждой строке укажите название одного существующего слоя анимации зомби. Названия должны совпадать в точности.';
+
+  @override
+  String get zombieArmorLayerHealth =>
+      'Пороги повреждения брони (ArmorLayerHealth)';
+
+  @override
+  String get zombieArmorLayerHealthHint =>
+      'Укажите по одному порогу прочности на строку. Когда оставшаяся прочность брони падает **ниже** порога, включается следующий слой. Например, для трёх слоёв укажите два порога. Для одного слоя поле можно оставить пустым.\nИзменение базовой прочности брони не обновляет пороги автоматически. Для стадий повреждения по-прежнему используются прежние значения.';
+
+  @override
+  String get zombieArmorSharedEdit =>
+      'Изменения затронут все ссылки на эту броню на уровне.';
+
+  @override
+  String get zombieArmorReorderHint =>
+      'Перетаскивайте ⋮⋮, чтобы изменить порядок брони';
+
+  @override
+  String get zombieArmorFlagKept =>
+      'В анимации этого зомби предусмотрены слои конуса и ведра, а также по два слоя повреждений для каждого из них. При добавлении конуса или ведра текстура флага остаётся видимой.';
+
+  @override
+  String get zombieArmorFlagLost =>
+      'Из-за правил сопоставления карт текстура флага этого зомби отображается некорректно после добавления конуса или ведра.';
+
+  @override
   String get sizeType => 'Размер';
 
   @override
   String get selectSize => 'Выбрать размер';
+
+  @override
+  String get zombieSizeUnspecified => 'Не задан';
+
+  @override
+  String get zombieSizeSmall => 'Маленький';
+
+  @override
+  String get zombieSizeMedium => 'Средний';
+
+  @override
+  String get zombieSizeLarge => 'Большой';
 
   @override
   String get disableDropFractions => 'Отключить доли дропа';
@@ -4163,6 +4265,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get customZombieHelpBaseBody =>
       'Свои зомби могут изменять базовые параметры (HP, скорость, урон поедания). Свои зомби не отображаются в пуле предпросмотра уровня.';
+
+  @override
+  String get customZombieHelpArmor => 'Броня зомби';
+
+  @override
+  String get customZombieHelpArmorBody =>
+      'Для зомби можно настроить шлем и дополнительную броню, изменяя их параметры отдельно. Шлем (Helm) задаёт базовую броню, например конус или ведро. В список дополнительной брони (ZombieArmorProps) можно добавить особое снаряжение, например газету, воздушный шар или прыгалку «Кузнечик». Зомби может носить и шлем, и дополнительную броню одновременно.\nКак правило, обычный урон сначала принимает шлем, затем дополнительная броня в порядке списка. Оставшийся урон вычитается из здоровья самого зомби. Снаряжение с флагом «Передаёт полученный урон (passdamage)» пропускает урон даже при наличии прочности. Например, у прыгалки «Кузнечик» 1000 базовой прочности, и она пропускает весь полученный урон.\nВидимость брони зависит от того, есть ли подходящие слои в ресурсах анимации и может ли зомби отобразить это снаряжение. Например, зомби-мумия, мумия с конусом и мумия с ведром используют один и тот же набор анимаций. Поэтому на обычной мумии может отображаться добавленный конус или ведро.\nОсобые действия и способности определяются поведением самого зомби. Например, Пого-зомби прыгает благодаря своему поведению. Обычный зомби с прыгалкой передвигается как обычно.';
 
   @override
   String get customZombieHelpHit => 'Попадание/позиция';
@@ -4398,11 +4507,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get eventHelpDinoRow =>
-      'Ряд появления динозавра (с 0). На картах глубокого моря доступен ряд 5.';
+      'Указывает, в каком ряду появляется динозавр. Нумерация рядов в JSON-файле начинается с 0: например, шестому ряду карты глубокого моря соответствует номер 5.';
 
   @override
   String get eventHelpDinoWaveDuration =>
       'Сколько волн динозавр остаётся на поле перед уходом.';
+
+  @override
+  String get unknownModuleName => 'Неизвестный модуль';
+
+  @override
+  String get unknownModuleDescription =>
+      'Редактор пока не распознаёт этот тип модуля.';
 
   @override
   String get unknownModuleTitle => 'Редактор модуля в разработке';
@@ -4673,8 +4789,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Волшебные зеркала создают парные порталы на поле.';
 
   @override
+  String get eventHelpMagicMirrorAppearanceTitle => 'Настройка внешнего вида';
+
+  @override
   String get eventHelpMagicMirrorType =>
-      'Индекс типа меняет вид зеркала. 3 стиля.';
+      'Обычные зеркала и зеркала с драгоценными камнями используют разные типы событий. Параметр внешнего вида (TypeIndex) считывается только зеркалами с камнями, поэтому настройка внешнего вида включается или отключается для всего события.\nВключите «Настроить внешний вид зеркал», чтобы отдельно выбрать один из трёх вариантов внешнего вида для каждой группы зеркал. Когда настройка отключена, все зеркала этого события используют внешний вид по умолчанию без драгоценных камней.';
 
   @override
   String get eventHelpParachuteRainBody =>
@@ -5233,10 +5352,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get zombieFromLeft => 'Слева';
-
-  @override
-  String get zombieFromRight =>
-      'Если переключатель выключен, зомби по умолчанию появляются с правой стороны поля.';
 
   @override
   String get zombieEntrySideLabel => 'Сторона появления (Direction)';
@@ -6564,6 +6679,48 @@ class AppLocalizationsRu extends AppLocalizations {
       'Уровни растений следуют глобальным настройкам. Уровни банка семян переопределяются.';
 
   @override
+  String get protectedPlantChallengeLevelsFollowGlobal =>
+      'Растения в этом испытании используют уровни из учётной записи игрока. Вы можете задать им единый уровень с помощью модуля определения уровней.';
+
+  @override
+  String get replacePlant => 'Заменить растение';
+
+  @override
+  String get endangeredPlant => 'Защищаемое растение';
+
+  @override
+  String overviewStatueMazeRound(int number) {
+    return 'Раунд $number';
+  }
+
+  @override
+  String get overviewPreviewPlay => 'Воспроизвести';
+
+  @override
+  String get overviewPreviewPause => 'Пауза';
+
+  @override
+  String get overviewPreviewReplay => 'Повторить';
+
+  @override
+  String overviewPathPointCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count точки пути',
+      many: '$count точек пути',
+      few: '$count точки пути',
+      one: '$count точка пути',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gridPositionLabel(String row, String column) {
+    return 'Ряд $row, столбец $column';
+  }
+
+  @override
   String get protectPlantsOverview =>
       'Растения в списке должны выжить; потеря — провал уровня.';
 
@@ -6858,10 +7015,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plantType => 'Тип растения';
 
   @override
-  String get gridX => 'Сетка X';
+  String get gridX => 'Столбец (GridX, начиная с 0)';
 
   @override
-  String get gridY => 'Сетка Y';
+  String get gridY => 'Ряд (GridY, начиная с 0)';
 
   @override
   String get noCardsYetAddPlants =>
@@ -6929,9 +7086,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get decompressZlib => 'Распаковать ZLib';
-
-  @override
-  String get compressWithZlib => 'Сжать в ZLib';
 
   @override
   String get seedRainUnknownItem => 'Неизвестный предмет';
@@ -7674,7 +7828,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get wizardCauldronHelpUsage =>
-      'Нажмите на пустую клетку, чтобы разместить котёл волшебника. В каждой клетке может быть не более одного котла.\nПосле размещения котла можно настроить его здоровье, время кипения после подкормки, урон взрыва растениям и зомби, время существования яда и его урон в секунду.';
+      'Нажмите на пустую клетку, чтобы разместить ведьмин котёл. Кнопка «Продолжить добавление» позволяет разместить несколько котлов в одной клетке.\nПосле размещения котла можно настроить его здоровье, время кипения после подкормки, урон взрыва растениям и зомби, время существования яда и его урон в секунду.';
 
   @override
   String get wizardCauldronPositions => 'Позиции котлов';
@@ -7936,7 +8090,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get seeingStarsCompatibilityWarningTitle =>
-      'Предупреждение о совместимости модулей';
+      'Логический конфликт модулей';
 
   @override
   String get seeingStarsCompatibilityWarning =>
@@ -9338,6 +9492,18 @@ class AppLocalizationsRu extends AppLocalizations {
       'Появление из-под земли (IsRiseFromGroundMode)';
 
   @override
+  String get waveGeneratorIgnoreFlagCarriers =>
+      'Не создавать зомби с флагом (IgnoreFlagCarriers)';
+
+  @override
+  String get waveGeneratorSpawnColStart =>
+      'Начальный столбец появления (SpawnColStart)';
+
+  @override
+  String get waveGeneratorSpawnColEnd =>
+      'Конечный столбец появления (SpawnColEnd)';
+
+  @override
   String get waveGeneratorRiseFromGroundHint =>
       'Зомби по умолчанию выходят из-под земли, а не входят справа';
 
@@ -9820,6 +9986,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get importResourceGroupFromStage => 'Из лужайки';
 
   @override
+  String get importResourceGroupFromZombie => 'Из зомби';
+
+  @override
   String get searchResourceGroup => 'Поиск группы ресурсов';
 
   @override
@@ -9850,6 +10019,40 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get importResourceGroupsFromStageAllPresent =>
       'Все группы ресурсов из этой лужайки уже есть на этом уровне.';
+
+  @override
+  String get importResourceGroupsFromZombieTitle =>
+      'Добавить группы ресурсов зомби?';
+
+  @override
+  String importResourceGroupsFromZombieMessage(String zombieName) {
+    return 'Будут добавлены следующие группы ресурсов зомби $zombieName:';
+  }
+
+  @override
+  String importResourceGroupsFromZombieSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count групп ресурсов этого зомби уже есть на этом уровне и будут пропущены.',
+      many:
+          '$count групп ресурсов этого зомби уже есть на этом уровне и будут пропущены.',
+      few:
+          '$count группы ресурсов этого зомби уже есть на этом уровне и будут пропущены.',
+      one:
+          '$count группа ресурсов этого зомби уже есть на этом уровне и будет пропущена.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importResourceGroupsFromZombieAllPresent =>
+      'Все группы ресурсов этого зомби уже есть на этом уровне.';
+
+  @override
+  String get importResourceGroupsFromZombieNone =>
+      'У этого зомби нет групп ресурсов для импорта.';
 
   @override
   String get importResourceGroupsApplySourceLawnAppearance =>
@@ -9939,17 +10142,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String startupLoadingCategoryProgress(String category) {
     return 'Загрузка $category...';
   }
-
-  @override
-  String get reselectFiles => 'Выбрать заново';
-
-  @override
-  String get validationReviewRequest =>
-      'Пожалуйста, ознакомьтесь с результатами проверки выбранных уровней.';
-
-  @override
-  String get validationRecommendation =>
-      'Рекомендуется отредактировать выбранные уровни для исправления ошибок или выбрать другие файлы.';
 
   @override
   String get customPortalAdd => 'Новый пользовательский портал';
@@ -10192,6 +10384,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get gladiatorSettings =>
       'Общие настройки поединков, наград и наказаний';
+
+  @override
+  String get gladiatorDefaultConfig =>
+      'Текущий: системный (DefaultGladiatorRowConfig@PropertySheets)';
 
   @override
   String get gladiatorArenaDuration =>
@@ -10961,6 +11157,707 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String startupPluginResources(int completed, int total) {
-    return 'Ресурсы плагинов $completed/$total';
+    return 'Ресурсы встроенных плагинов $completed/$total';
   }
+
+  @override
+  String get moduleTitle_TimeEnergyModuleProperties => 'Энергия разлома';
+
+  @override
+  String get moduleDesc_TimeEnergyModuleProperties =>
+      'Запускает особые события, когда энергия разлома снижается до заданного значения';
+
+  @override
+  String get timeEnergyValueMax =>
+      'Максимум энергии разлома (TimeEnergyValueMax)';
+
+  @override
+  String get timeEnergyTriggers => 'Особые события (TimeEnergyTriggers)';
+
+  @override
+  String get timeEnergyAddTrigger => 'Добавить особое событие';
+
+  @override
+  String get timeEnergyTriggerWormhole => 'Червоточина';
+
+  @override
+  String get timeEnergyTriggerPortal => 'Временной портал';
+
+  @override
+  String get timeEnergyTriggerBlackhole => 'Чёрная дыра';
+
+  @override
+  String get timeEnergyTriggerCooldown =>
+      'Интервал срабатывания (Cooldown; секунды)';
+
+  @override
+  String get timeEnergyTriggerRangeMin =>
+      'Нижняя граница срабатывания (TriggerRange.Min)';
+
+  @override
+  String get timeEnergyTriggerRangeMax =>
+      'Верхняя граница срабатывания (TriggerRange.Max)';
+
+  @override
+  String get timeEnergyRangeError =>
+      'Введите значения от 0 до 1. Нижняя граница не должна превышать верхнюю.';
+
+  @override
+  String get timeEnergyWormholePropertyHint =>
+      'У червоточины нет настраиваемых параметров (WormHoleProperty).';
+
+  @override
+  String get timeEnergyPortalPositions => 'Позиции порталов (PortalPos)';
+
+  @override
+  String get timeEnergyBlackholeDragColumns =>
+      'Число столбцов перемещения растений (ColNumsPlantIsDrag)';
+
+  @override
+  String get timeEnergyUnknownTrigger => 'Неизвестное событие';
+
+  @override
+  String get timeEnergyHelpOverview =>
+      'Добавляет на уровень шкалу энергии разлома, часто используемую на Дороге Воспоминаний. Во время игры энергия постепенно расходуется. Когда её значение попадает в заданный диапазон, могут срабатывать особые события.\nДоступны три вида событий: червоточина, временной портал и чёрная дыра. Червоточина переносит растения или зомби в случайные позиции; временной портал создаёт особых зомби заданного типа; чёрная дыра принудительно перемещает все растения вперёд.';
+
+  @override
+  String get timeEnergyHelpParametersTitle => 'Описание параметров';
+
+  @override
+  String get timeEnergyHelpParameters =>
+      'Максимум энергии разлома (TimeEnergyValueMax) задаёт начальный запас энергии и предел, до которого её можно восстановить. Число слева от шкалы рассчитывается как min(99, округление вниз(текущая энергия ÷ максимум энергии × 100)). При максимуме 300 запас 300 отображается как 99, 240 — как 80, а 2 — как 00. Каждая единица показания расходуется примерно за 3 секунды.\nTriggerRange задаёт диапазон энергии для события в долях от максимума, включая обе границы. Например, 0.7–0.8 означает 70%–80%. Событие может сработать, только если энергия находится в его диапазоне и интервал ожидания завершён.\nCooldown определяет, сколько весь модуль ждёт после события до следующего срабатывания. Если текущему диапазону энергии соответствуют несколько событий, приоритет имеет первое в списке, а заданный для него интервал начинает следующий период ожидания.';
+
+  @override
+  String get timeEnergyHelpEndConditionTitle => 'Условия завершения';
+
+  @override
+  String get timeEnergyHelpEndCondition =>
+      'Когда энергия разлома заканчивается, уровень завершается поражением и появляется экран результата «Энергия разлома исчерпана». При использовании модуля двора выход с этого экрана автоматически перезапускает уровень.';
+
+  @override
+  String get timeEnergyHelpTipsTitle => 'Обратите внимание';
+
+  @override
+  String get timeEnergyHelpTips =>
+      'При некоторых разрешениях шкала энергии разлома может перекрывать шкалу прогресса уровня или панель творческого двора. Это не мешает работе функций, но может повлиять на общий вид уровня.\nКаждая использованная подкормка энергии разлома восстанавливает 5% максимального запаса. Однако вызывающий это действие модуль результатов Дороги Воспоминаний конфликтует с модулем двора, поэтому в творческом дворе такая подкормка не восстанавливает энергию.';
+
+  @override
+  String get eventTitle_NewYearFireCrackerWaveActionProps =>
+      'Появление новогодних хлопушек';
+
+  @override
+  String get eventDesc_NewYearFireCrackerWaveActionProps =>
+      'Создаёт новогодние хлопушки в заданных позициях и настраивает их параметры';
+
+  @override
+  String get eventTitle_SummerFireworksWaveActionProps =>
+      'Появление летних фейерверков';
+
+  @override
+  String get eventDesc_SummerFireworksWaveActionProps =>
+      'Создаёт летние фейерверки в заданных позициях и настраивает их параметры';
+
+  @override
+  String get springFirecrackersHelpOverview =>
+      'Событие, часто используемое на Дороге Воспоминаний. Новогодние хлопушки падают с неба и принудительно размещаются на заданных клетках. Огненные атаки или нахождение на одной клетке с определёнными огненными зомби, например зомби-исследователем (факелоносцем), Кунг-фу зомби с факелом, зомби-монахом с факелом или львиными зомби-танцорами, поджигают фитиль. Через некоторое время хлопушка взрывается и наносит урон растениям, зомби и предметам поля в области 3×3. Некоторые эффекты заморозки, охлаждения и воды могут погасить фитиль, после чего его можно поджечь снова.\nВзрыв хлопушки также считается огненной атакой, поэтому способен поджечь другие хлопушки в этой области 3×3 и вызвать цепные взрывы.';
+
+  @override
+  String get summertimeFireworksHelpOverview =>
+      'Событие, часто используемое на Дороге Воспоминаний. Летние фейерверки падают с неба и принудительно размещаются на заданных клетках. Огненные атаки или нахождение на одной клетке с определёнными огненными зомби, например зомби-исследователем (факелоносцем), Кунг-фу зомби с факелом, зомби-монахом с факелом или львиными зомби-танцорами, поджигают фейерверк. Через некоторое время он взрывается и наносит урон растениям, зомби и предметам поля в области 3×3. Некоторые эффекты заморозки, охлаждения и воды могут погасить фейерверк, после чего его можно поджечь снова.\nВзрыв фейерверка также считается огненной атакой, поэтому способен поджечь другие фейерверки в этой области 3×3 и вызвать цепные взрывы.';
+
+  @override
+  String get fireworkHelpParametersTitle => 'Как использовать';
+
+  @override
+  String get fireworkHelpParameters =>
+      'Нажмите на пустую клетку, чтобы разместить предмет. На одной клетке можно разместить несколько предметов, отдельно настроив их здоровье и урон от взрыва.\nПри ручном редактировании JSON нумерация Column и Row начинается с 1. Например, \"Column\": 9 означает девятый столбец.';
+
+  @override
+  String get fireworkExplosionDamage => 'Урон взрыва (ExplodeDamageAmount)';
+
+  @override
+  String get continueAdding => 'Продолжить добавление';
+
+  @override
+  String get timeEnergyTrajectory => 'График энергии';
+
+  @override
+  String get timeEnergyTrajectoryAssumptions =>
+      'Кривая начинается с полной энергии и оценивает её естественный расход по 1 единице в секунду игрового времени.\nИгра постоянно проверяет условия событий. Событие может сработать, если энергия находится в заданном диапазоне, а время после последнего события превышает настроенный интервал. Достижения границы диапазона ждать не нужно. Все события используют один таймер интервала. Если условия выполнены для нескольких событий, приоритет имеет расположенное выше в списке. При исчерпании энергии поражение определяется раньше срабатывания событий.\nПредпросмотр оценивает результат с разной частотой проверки условий. Если интервал события заканчивается почти одновременно с достижением нижней границы диапазона энергии, небольшая разница во времени проверки может повлиять на срабатывание события, а затем на количество и порядок последующих событий. Точки и оставшееся время интервала показывают только один вариант оценки; в игре результат может отличаться.\nПредпросмотр не учитывает восстановление энергии подкормкой энергии разлома и дополнительный расход энергии.';
+
+  @override
+  String get timeEnergyDrainRate =>
+      'Базовый расход: 1 единица энергии за секунду';
+
+  @override
+  String timeEnergyDuration(String seconds) {
+    return 'Энергия закончится через $seconds секунд';
+  }
+
+  @override
+  String timeEnergyPercentStep(String seconds) {
+    return 'Каждого 1% энергии хватает примерно на $seconds секунд';
+  }
+
+  @override
+  String timeEnergyCurrentEnergy(String value, String hud) {
+    return 'Теоретическая энергия: $value; теоретическое показание: $hud';
+  }
+
+  @override
+  String timeEnergyElapsed(String seconds) {
+    return '$seconds секунд';
+  }
+
+  @override
+  String get timeEnergyTrajectoryEnergy => 'Теоретический расход энергии';
+
+  @override
+  String get timeEnergyTrajectoryEvents => 'График событий';
+
+  @override
+  String timeEnergyTrajectoryWindow(
+    String start,
+    String end,
+    String min,
+    String max,
+  ) {
+    return 'Условия выполнены на $start–$end секундах ($min%–$max% энергии, включая границы)';
+  }
+
+  @override
+  String timeEnergyTrajectoryCooldown(String seconds) {
+    return 'Интервал срабатывания: $seconds секунд';
+  }
+
+  @override
+  String timeEnergyTrajectoryFires(int count) {
+    return 'Примерное число срабатываний: $count';
+  }
+
+  @override
+  String get timeEnergyTrajectoryNoFires => 'Примерное число срабатываний: 0';
+
+  @override
+  String timeEnergyTrajectoryVariableFires(int min, int max) {
+    return 'Примерное число срабатываний: $min–$max';
+  }
+
+  @override
+  String timeEnergyTrajectoryExampleTimes(String times) {
+    return 'Примерные моменты срабатывания: $times';
+  }
+
+  @override
+  String get timeEnergyTrajectoryZeroCooldown =>
+      'У одного из событий нулевой интервал срабатывания: число срабатываний зависит от частоты кадров игры. Показаны только диапазоны срабатывания.';
+
+  @override
+  String get timeEnergyTrajectoryInvalid =>
+      'Есть неизвестные события или неверные параметры. Показаны только корректные интервалы; моменты срабатывания не рассчитываются.';
+
+  @override
+  String get timeEnergyTrajectoryTruncated =>
+      'Достигнут предел вычислений предпросмотра. Последующие срабатывания не рассчитаны; показаны только допустимые диапазоны.';
+
+  @override
+  String get timeEnergyTrajectoryReady => 'Интервал срабатывания завершён';
+
+  @override
+  String timeEnergyTrajectoryCooling(String seconds) {
+    return 'До конца интервала срабатывания: $seconds секунд';
+  }
+
+  @override
+  String get timeEnergyTrajectoryDepleted =>
+      'Энергия закончилась: уровень проигран';
+
+  @override
+  String get timeEnergyTrajectoryCursorHint =>
+      'Перемещайте ползунок, чтобы просмотреть энергию и интервал срабатывания в любой момент.';
+
+  @override
+  String get timeEnergyTrajectoryLegend =>
+      'Полосы показывают теоретические диапазоны при естественном расходе энергии, точки — оценку срабатываний для примера траектории, вертикальная линия — выбранный момент. У событий, чувствительных к границам, число и порядок срабатываний могут меняться в зависимости от момента обновления.';
+
+  @override
+  String get timeEnergyTrajectoryInvalidMaximum =>
+      'Сначала задайте максимальную энергию больше 0.';
+
+  @override
+  String get viewTimeEnergyTrajectory => 'Посмотреть график энергии';
+
+  @override
+  String get timeEnergyTrajectoryHelpTitle =>
+      'Справка по разделу графика энергии';
+
+  @override
+  String get timeEnergyTrajectoryAssumptionsTitle => 'Способ расчёта';
+
+  @override
+  String get timeEnergyTrajectoryLegendTitle => 'Условные обозначения';
+
+  @override
+  String get removeModuleRelatedTitle => 'Удалить модуль и связанные данные?';
+
+  @override
+  String get removeModuleRelatedConfirm =>
+      'Этот модуль использует перечисленные ниже локальные объекты. Удалить их вместе с ним? Удалённые данные нельзя восстановить. Общие объекты, используемые другими объектами, будут сохранены.';
+
+  @override
+  String get removeModuleOnly => 'Только модуль';
+
+  @override
+  String get removeModuleAndRelated => 'Удалить всё указанное';
+
+  @override
+  String get moduleTitle_CannonMinigameProperties => 'Пушечный бой';
+
+  @override
+  String get moduleDesc_CannonMinigameProperties =>
+      'Обстреливайте зомби на особых маршрутах и наберите нужное количество очков';
+
+  @override
+  String get moduleTitle_PirateCannonTutorialProperties =>
+      'Обучение: Пушечный бой';
+
+  @override
+  String get moduleDesc_PirateCannonTutorialProperties =>
+      'Показывает основы мини-игры «Пушечный бой» перед началом уровня';
+
+  @override
+  String get cannonHelpOverview =>
+      'Мини-игра Пиратских Морей. Оценивайте плотность зомби и стреляйте из Кокосовой Пушки в подходящем ряду. За уничтожение зомби начисляются очки. Для победы нужно набрать целевое количество очков и убрать всех зомби с экрана.';
+
+  @override
+  String get cannonHelpKillsTitle => 'Настройки уничтожения';
+
+  @override
+  String get cannonHelpKills =>
+      'Можно настроить множитель очков, звук, цвет и текст надписи за уничтожение определённого количества зомби одним выстрелом. Эти очки считаются отдельно от очков модуля «Набрать очки» и не учитываются в испытаниях на набор очков.\nПосле прохождения очки превращаются в монеты. Можно задать минимальную и максимальную награду, но при использовании модуля лужайки сбор этих монет не даёт эффекта.';
+
+  @override
+  String get cannonHelpPlantsTitle => 'Поведение растений';
+
+  @override
+  String get cannonHelpPlants =>
+      'Модуль принудительно создаёт Кокосовые Пушки во втором столбце выбранных рядов. Предустановленные растения и особые участки поля, например туннели, могут заменить их, поэтому учитывайте это при настройке. За зомби, уничтоженных другими растениями, также начисляются очки.';
+
+  @override
+  String get cannonHelpZombiesTitle => 'Поведение зомби';
+
+  @override
+  String get cannonHelpZombies =>
+      'В этом модуле зомби входят на поле по заданным маршрутам, некоторое время кружат, а затем автоматически улетают с поля. Уровням с этим модулем обычно не требуется модуль «Условие поражения»: иначе при пересечении зомби линии поражения по-прежнему сработает условие поедания мозгов, и уровень будет проигран.\nМаршрут определяется рядом появления зомби. Всего доступно не более пяти маршрутов, по одному на ряд. На шестирядных лужайках с оформлением Подводного Мира, например «20 000 лье под водой» или «Атлантида», зомби, назначенные в шестой ряд, появляются из первого.\nПоследняя точка маршрута не обязательно должна находиться у края поля. Достигнув её, зомби продолжают двигаться по прямой в направлении последнего отрезка маршрута.\nДаже появление в обход маршрута, например из-под земли или при призыве другими зомби, заставляет их входить из-за экрана по заданному маршруту.\nСкорость плавно меняется от BaseMovementRate до SlowdownMovementRate и не зависит от замедления, заморозки или отбрасывания. Если расстояние между зомби вдоль маршрута меньше BufferDistance, следующий зомби останавливается, пока передний не отойдёт достаточно далеко.\nЗомби могут использовать способности, не связанные с маршрутом, и взаимодействовать с растениями и предметами поля. Некоторые действия, например вылет с заданного пути из-за ловушки с катящимся камнем, могут вызвать сбой уровня. Учитывайте это при настройке.';
+
+  @override
+  String get cannonHelpTipsTitle => 'Обратите внимание';
+
+  @override
+  String get cannonHelpTips =>
+      'Модуль отключает лопату и усиления и по умолчанию скрывает счётчик солнц и шкалу подкормки.\nУровням с этим модулем не требуется модуль «Заставка», но его добавление не мешает нормальной работе.\nВ текущей версии этот модуль несовместим с генератором волн, модулями «Бой с Зомботом», «Бой с Зомбоссом» и некоторыми другими. Совместное использование может привести к поражению или даже сбою игры. Настраивайте их с осторожностью.';
+
+  @override
+  String get cannonTutorialHelpOverview =>
+      'Специальный вступительный модуль «Пушечного боя» показывает диалог Безумного Дейва, пробный выстрел Кокосовой Пушки и подсказки перед настоящим боем. Требуется модуль «Пушечный бой».';
+
+  @override
+  String get cannonTutorialHelpFlowTitle => 'Ход обучения';
+
+  @override
+  String get cannonTutorialHelpFlow =>
+      'Модуль создаёт Кокосовую Пушку в третьем ряду, втором столбце и Зомби на чайке в третьем ряду. Уничтожение любого зомби на поле во время обучения засчитывает пробный выстрел. Поэтому другие модули, создающие или уничтожающие зомби в этот момент, могут нарушить обучение. После пробного выстрела все растения, включая предустановленные, удаляются, и начинается уровень.';
+
+  @override
+  String get cannonTutorialHelpTipsTitle => 'Советы по использованию';
+
+  @override
+  String get cannonTutorialHelpTips =>
+      'Используйте этот модуль как единственное вступление уровня. Другие вступительные модули, например «Заставка», могут вызвать сбой при одновременном использовании.';
+
+  @override
+  String get cannonBaseMovementRate => 'Начальная скорость движения';
+
+  @override
+  String get cannonSlowdownMovementRate => 'Конечная скорость движения';
+
+  @override
+  String get cannonBufferDistance => 'Расстояние вдоль маршрута';
+
+  @override
+  String get cannonBaseZombieKillScore => 'Базовые очки за зомби';
+
+  @override
+  String get cannonMinScore => 'Целевое количество очков';
+
+  @override
+  String get cannonMinRewardGold => 'Минимальная награда монетами';
+
+  @override
+  String get cannonMaxRewardGold => 'Максимальная награда монетами';
+
+  @override
+  String get cannonLanes => 'Маршруты движения зомби';
+
+  @override
+  String cannonLane(int index) {
+    return 'Маршрут ряда $index';
+  }
+
+  @override
+  String get cannonLaneGridHint =>
+      'Нажмите на пустое место, чтобы добавить точку маршрута, или на существующую точку для её удаления. Перетаскивайте карточки точек маршрута за значок =, чтобы менять их порядок. Дополнительные точки позволяют точнее управлять движением зомби.';
+
+  @override
+  String get cannonAddLane => 'Добавить маршрут';
+
+  @override
+  String get cannonAddPoint => 'Добавить точку маршрута';
+
+  @override
+  String cannonPoint(int index) {
+    return 'Точка маршрута $index';
+  }
+
+  @override
+  String get cannonRowHasCannon => 'Ряды с Кокосовыми Пушками';
+
+  @override
+  String get cannonComboBrackets => 'Настройки уничтожения';
+
+  @override
+  String get cannonAddCombo => 'Добавить настройку';
+
+  @override
+  String get cannonZombiesKilled => 'Зомби за один выстрел';
+
+  @override
+  String get cannonScoreMultiplier => 'Множитель очков';
+
+  @override
+  String get cannonAudioCue => 'Звук уничтожения';
+
+  @override
+  String get cannonMessageColor => 'Цвет надписи';
+
+  @override
+  String get cannonExclamations => 'Надписи при уничтожении';
+
+  @override
+  String get cannonAddExclamation => 'Добавить надпись';
+
+  @override
+  String get cannonNoChineseInput =>
+      'Ввод китайских символов не поддерживается';
+
+  @override
+  String get cannonShowTutorial => 'Показать обучение';
+
+  @override
+  String get cannonColorPreview => 'Предпросмотр надписи';
+
+  @override
+  String get cannonWaveGeneratorWarningTitle => 'Совместимость модулей';
+
+  @override
+  String get cannonWaveGeneratorWarning =>
+      '«Пушечный бой» несовместим с генератором волн. Их совместное использование может преждевременно завершить уровень поражением из-за недостатка очков.';
+
+  @override
+  String get cannonTutorialIntroWarningTitle => 'Логический конфликт модулей';
+
+  @override
+  String get cannonTutorialIntroWarning =>
+      'Используйте обучение «Пушечному бою» как единственный вступительный модуль уровня. Другие вступительные модули, например «Заставка», могут вызвать сбой при одновременном использовании.';
+
+  @override
+  String get cannonColorAlpha => 'Непрозрачность';
+
+  @override
+  String get cannonColorRed => 'Красный';
+
+  @override
+  String get cannonColorGreen => 'Зелёный';
+
+  @override
+  String get cannonColorBlue => 'Синий';
+
+  @override
+  String get cannonPlayfield => 'Место для посадки (обычное поле)';
+
+  @override
+  String get cannonChooseColor => 'Выбор цвета';
+
+  @override
+  String get cannonExclamationAlreadyAdded => 'Эта надпись уже добавлена';
+
+  @override
+  String get cannonDeletePoint => 'Удалить точку маршрута';
+
+  @override
+  String get cannonDeleteCombo => 'Удалить настройку уничтожения';
+
+  @override
+  String get cannonChineseExclamationWarning =>
+      'В надписях при уничтожении найдены китайские символы. При показе этих надписей игра завершится с ошибкой. Используйте текст без китайских символов или выберите готовую надпись.';
+
+  @override
+  String get cannonEmptyExclamationWarning =>
+      'В одной из настроек уничтожения нет ни одной надписи. При её срабатывании игра завершится с ошибкой. Добавьте хотя бы одну надпись.';
+
+  @override
+  String get cannonMechBossWarning =>
+      '«Пушечный бой» несовместим с модулем «Бой с Зомботом». Их совместное использование мешает завершению уровня и может вызвать сбой игры.';
+
+  @override
+  String get cannonNonMechBossWarning =>
+      '«Пушечный бой» несовместим с модулем «Бой с Зомбоссом». Их совместное использование вызывает сбой игры.';
+
+  @override
+  String get localObjectWaveContainer => 'Контейнер волн';
+
+  @override
+  String get localObjectMoldLayout => 'Схема плесени';
+
+  @override
+  String get localObjectGladiatorConfig =>
+      'Общие настройки гладиаторского ряда';
+
+  @override
+  String get oakTrainNonMechBossWarning =>
+      '«Стрельбище Пня Лучника» несовместимо с модулем «Бой с Зомбоссом». Их совместное использование вызывает сбой игры.';
+
+  @override
+  String get seeingStarsMissingWaveContainerTitle =>
+      'Отсутствует контейнер волн';
+
+  @override
+  String get seeingStarsMissingWaveContainerWarning =>
+      'Для работы модуля «Увидеть звёзды» требуется контейнер волн. Добавьте модуль «Менеджер волн» или «Прогрессивный спавн по очкам» и создайте контейнер волн.';
+
+  @override
+  String get seeingStarsLoopOutOfRangeTitle =>
+      'Циклическая волна вне диапазона';
+
+  @override
+  String get seeingStarsLoopOutOfRangeWarning =>
+      'Циклическая волна, заданная в модуле «Увидеть звёзды», выходит за пределы общего количества волн уровня. Это может вызвать сбой игры. Увеличьте количество волн или измените настройку циклической волны.';
+
+  @override
+  String get qigongMissingArmrackTitle => 'Отсутствуют ресурсы оружейных стоек';
+
+  @override
+  String get qigongMissingArmrackWarning =>
+      'Мастер Цигун заранее размещает на поле оружейные стойки. На этом уровне отсутствует необходимая для них группа ресурсов KONGFU_ARMRACK. Добавьте её через пользовательскую карту или добавьте модуль «Оружейные стойки». Иначе игра завершится с ошибкой.';
+
+  @override
+  String get wizardCauldronAdd => 'Добавить котёл';
+
+  @override
+  String get firecrackerAdd => 'Добавить хлопушку';
+
+  @override
+  String get fireworkAdd => 'Добавить фейерверк';
+
+  @override
+  String get pickupCollectableTutorialMultipleWarningTitle =>
+      'Совместимость модулей';
+
+  @override
+  String get pickupCollectableTutorialMultipleWarning =>
+      'Несколько модулей «Обучение с монеткой» используют общее окно подсказок и состояние паузы. При одновременном запуске подсказки могут перекрывать друг друга, а первый завершившийся модуль — снять игру с паузы раньше остальных. Рекомендуется распределять время появления зомби так, чтобы несколько обучений не запускались одновременно.';
+
+  @override
+  String get cannonChineseExclamationWarningTitle =>
+      'Китайские символы в надписях';
+
+  @override
+  String get cannonEmptyExclamationWarningTitle =>
+      'Не заданы надписи при уничтожении';
+
+  @override
+  String get warningStageSwitchedTo5RowsTitle =>
+      'Несоответствие числа рядов поля';
+
+  @override
+  String get gridOverrideWaveSpawnUnsupportedTitle =>
+      'Нельзя создавать предметы по волнам';
+
+  @override
+  String get spawnGravestonesCrashProneItemsTitle =>
+      'Несовместимый способ создания предметов поля';
+
+  @override
+  String get airdropZombieReplaceTitle => 'Замена зомби вне списка';
+
+  @override
+  String get magicMirrorUseStyles => 'Настроить внешний вид зеркал';
+
+  @override
+  String get magicMirrorStylesScope =>
+      'Когда настройка отключена, зеркала используют внешний вид по умолчанию без драгоценных камней.';
+
+  @override
+  String get magicMirrorInvalidData =>
+      'Не удалось прочитать настройки зеркал. Исходные данные сохранены. Проверьте структуру JSON перед редактированием.';
+
+  @override
+  String get placementDragging => 'Перенос';
+
+  @override
+  String get workspaceApkFileType => 'Установочный пакет Android (APK)';
+
+  @override
+  String get workspaceApkInfoBody =>
+      'Это установочный пакет приложения Android. Дополнительные действия доступны в меню «⁝» этого файла.';
+
+  @override
+  String get workspaceApkShareFailed => 'Не удалось поделиться APK-файлом.';
+
+  @override
+  String get workspaceApkFolderDownloadUnsupported =>
+      'В этой папке есть APK-файлы. Скачайте каждый из них отдельно с помощью кнопки загрузки соответствующего файла. ZIP-архив этой папки не был создан.';
+
+  @override
+  String get workspaceApkInstallTitle => 'Установить приложение?';
+
+  @override
+  String get workspaceApkInstallBody =>
+      'После подтверждения откроется системный установщик. Если разрешение на установку приложений ещё не предоставлено, сначала откроются настройки системы. Следуйте системным подсказкам, чтобы предоставить разрешение и завершить установку.';
+
+  @override
+  String get workspaceApkChooseInstaller => 'Выбрать способ установки';
+
+  @override
+  String get workspaceApkInstallContinue => 'Продолжить установку';
+
+  @override
+  String get workspaceApkInstallPermissionDenied =>
+      'Разрешение на установку приложений не предоставлено, поэтому эта установка отменена. Нажмите на APK-файл ещё раз, чтобы повторить попытку.';
+
+  @override
+  String get workspaceApkInstallSettingsUnavailable =>
+      'Не удалось открыть настройки разрешения на установку. Разрешите C-Editor устанавливать приложения в системных настройках и повторите попытку.';
+
+  @override
+  String get workspaceApkInstallerUnavailable =>
+      'Не найден установщик, способный установить этот APK-файл.';
+
+  @override
+  String get workspaceApkInstallFileUnavailable =>
+      'Выбранный APK-файл удалён или недоступен для чтения. Обновите рабочую область и повторите попытку.';
+
+  @override
+  String get workspaceApkInstallOutsideWorkspace =>
+      'Можно устанавливать только APK-файлы из текущей рабочей области.';
+
+  @override
+  String get workspaceApkInstallInvalidFile =>
+      'Выбранный файл не является корректным установочным пакетом Android.';
+
+  @override
+  String get workspaceApkInstallFailed =>
+      'Не удалось открыть системный установщик. Повторите попытку.';
+
+  @override
+  String get eventTitle_SnowSurge => 'Снежная волна';
+
+  @override
+  String get eventDesc_SnowSurge =>
+      'Превращает пустые клетки в ледяные дорожки и увлекает вперёд находящихся на льду зомби';
+
+  @override
+  String get snowSurgeStartDelayLabel =>
+      'Задержка предупреждения (StartDelay, с)';
+
+  @override
+  String get snowSurgeMoveSpeedLabel =>
+      'Скорость продвижения (MoveSpeed, клеток/с)';
+
+  @override
+  String get snowSurgeEndColumnLabel => 'Конечная колонка (EndColumn)';
+
+  @override
+  String get eventHelpSnowSurgeBody =>
+      'Часто встречается на уровнях события «Рождественская вечеринка». После запуска события и истечения заданной задержки справа от поля начинает скапливаться снег. Затем снежная волна шириной в одну колонку, которую нельзя атаковать, непрерывно движется справа налево. В каждом ряду она превращает не более 2 ещё не замёрзших клеток в ледяные дорожки. Защищённые от замерзания посадочные платформы и растения на клетках не препятствуют образованию ледяных дорожек. На клетках, которые предположительно будут превращены в лёд, появляются синие снежинки. Их положение меняется по мере изменения ледяных дорожек на поле и продвижения волны.\nПри соприкосновении со снежной волной зомби на ледяных дорожках движутся вместе с ней влево, пока волна в их ряду не остановится. Исключения включают Зомбосса, зомби с элитным иммунитетом и некоторых других. Обычно волна пропускает уже существующие ледяные дорожки и продолжает двигаться влево, останавливаясь после превращения 2 клеток или достижения конечной колонки. Поэтому в каждом ряду может появиться менее 2 ледяных клеток, а зомби не обязательно окажутся в конечной колонке.';
+
+  @override
+  String get eventHelpSnowSurgeParameters =>
+      'Задержка предупреждения (StartDelay) определяет, сколько секунд после запуска события пройдёт до начала скопления снега за пределами поля. Значение должно быть не меньше 0.\nДлительность предупреждения (WarningDuration) не действует в текущей версии. Время от начала скопления снега до появления волны на поле определяется анимацией и не зависит от этого параметра.\nСкорость продвижения (MoveSpeed) определяет скорость движения волны по полю в клетках в секунду. Например, значение 3 означает продвижение на 3 клетки в секунду. Значение должно быть больше 0.\nКонечная колонка (EndColumn) — самая дальняя колонка, до которой может продвинуться волна. Нумерация начинается с 0: 0 соответствует первой колонке, 1 — второй. Если волна завершит превращение клеток в лёд до достижения конечной колонки, она остановится раньше.';
+
+  @override
+  String get snowSurgeStartDelayError => 'Введите число не меньше 0';
+
+  @override
+  String get snowSurgeMoveSpeedError => 'Введите число больше 0';
+
+  @override
+  String snowSurgeEndColumnError(int max) {
+    return 'Введите целое число от 0 до $max';
+  }
+
+  @override
+  String get eventHelpSnowSurgeParametersTitle => 'Параметры';
+
+  @override
+  String get moduleTitle_IceRoadTileModuleProperties =>
+      'Ледяные дорожки «Звенящие коньки»';
+
+  @override
+  String get moduleDesc_IceRoadTileModuleProperties =>
+      'Настройка начальных ледяных дорожек, защищённых от замерзания посадочных платформ и метелей для режима «Звенящие коньки»';
+
+  @override
+  String get iceRoadHelpOverview =>
+      'Позволяет заранее разместить ледяные дорожки и защищённые от замерзания посадочные платформы на указанных клетках поля и задать точное время создания ледяных дорожек метелями. Часто используется в режиме «Звенящие коньки».';
+
+  @override
+  String get iceRoadHelpTrails =>
+      'На ледяных дорожках нельзя сажать растения. Некоторые зомби и препятствия, например Зомби-фигуристка и Зомби со снежной пушкой, получают на них прибавку к скорости передвижения. Перейдя в режим скольжения, Зомби-фигуристка также может уклоняться от снарядов, летящих прямо или по навесной траектории. Ледяные дорожки могут сжигать Халапеньо, Горячий Финик, Огненная Королева, Башенный Ревень, Огненный Горохострел, Призрачный конь Тренера Шишек (обычная атака), Огненная Горлянка (обычная атака и подкормка), Драконий Фрукт (подкормка) и другие растения.\nЕсли задано время метелей, в каждый указанный момент после официального начала уровня модуль выбирает ряд с наибольшим количеством клеток, пригодных для создания новых ледяных дорожек, создаёт дорожки на подходящих клетках этого ряда и удаляет с них растения. Клетки с уже существующими ледяными дорожками, защищёнными от замерзания посадочными платформами и любые другие неподходящие клетки не учитываются при выборе ряда. Если таких клеток поровну в нескольких рядах с максимальным их количеством, один из этих рядов выбирается случайным образом. Каждый заданный момент вызывает только одну метель; автоматического повторения нет.';
+
+  @override
+  String get iceRoadHelpPlatforms =>
+      'Защищённые от замерзания посадочные платформы можно заранее разместить на указанных клетках поля. Если на одной клетке заданы и ледяная дорожка, и такая платформа, приоритет отдаётся платформе. Метели также не создают ледяные дорожки на клетках с платформами, поэтому растения на них не удаляются.\nОбратите внимание: платформы предотвращают только появление начальных ледяных дорожек этого модуля и дорожек, создаваемых его метелями. Ледяные дорожки, создаваемые Зомбони, Зомби-моржом, Зомби со снежной пушкой и другими, продолжают действовать.';
+
+  @override
+  String get iceRoadHelpPlacementTitle => 'Инструкции по размещению';
+
+  @override
+  String get iceRoadHelpPlacement =>
+      'Выберите, что разместить, затем нажмите на клетку для добавления. Повторное нажатие удаляет объект. На одной клетке можно заранее задать и ледяную дорожку, и защищённую от замерзания посадочную платформу, но в игре будет создана только платформа, а ледяная дорожка не появится.\nПри ручном редактировании JSON-файла обратите внимание, что отсчёт рядов (mY) и столбцов (mX) начинается с 0. Например, значение 0 в mX соответствует первому столбцу слева.';
+
+  @override
+  String get iceRoadTrailsLabel => 'Ледяные дорожки';
+
+  @override
+  String get iceRoadPlatformsLabel =>
+      'Защищённые от замерзания посадочные платформы';
+
+  @override
+  String get iceRoadBlizzardsLabel => 'Время метелей';
+
+  @override
+  String get iceRoadTimeLabel => 'Время срабатывания (секунды)';
+
+  @override
+  String get iceRoadAddTime => 'Добавить время метели';
+
+  @override
+  String get iceRoadTimeError => 'Введите время в секундах не меньше 0';
+
+  @override
+  String get iceRoadGridHint =>
+      'Выберите, что разместить, и нажмите на клетку для добавления. Повторное нажатие удаляет объект. На одной клетке можно задать и ледяную дорожку, и защищённую от замерзания посадочную платформу; игра отдаёт приоритет платформе.';
+
+  @override
+  String get iceRoadClearTitle =>
+      'Очистить настройки ледяных дорожек «Звенящие коньки»?';
+
+  @override
+  String get iceRoadClearMessage =>
+      'Все начальные ледяные дорожки, защищённые от замерзания посадочные платформы и время метелей будут удалены. Это действие нельзя отменить.';
+
+  @override
+  String get iceRoadOutsideLawn =>
+      'Настройки за пределами поля (исходные данные сохранены)';
 }

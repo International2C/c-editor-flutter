@@ -74,10 +74,8 @@ class _WitchModulePropertiesScreenState
   }
 
   void _sync() {
-    final info = RtidParser.parse(widget.rtid);
-    final alias = info?.alias ?? _defaultAlias;
     final obj = widget.levelFile.objects.firstWhereOrNull(
-      (o) => o.aliases?.contains(alias) == true,
+      (o) => o.aliases?.contains(_alias) == true,
     );
     if (obj != null) {
       obj.objData = _data.toJson();
@@ -152,7 +150,7 @@ class _WitchModulePropertiesScreenState
           objClass: _objClass,
           foregroundColor: theme.colorScheme.onPrimary,
         ),
-        backgroundColor: themeColor,
+        backgroundColor: purpleHeaderColor(theme.brightness),
         foregroundColor: theme.colorScheme.onPrimary,
         actions: [
           IconButton(
@@ -200,53 +198,56 @@ class _WitchModulePropertiesScreenState
               elevation: 2,
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(Icons.auto_fix_high, color: themeColor),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n?.customLocalParams ??
-                                'Custom local parameters',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: themeColor,
+                child: EditorResponsiveActionRow(
+                  scaleBreakpointWithText: true,
+                  content: Row(
+                    children: [
+                      Icon(Icons.auto_fix_high, color: themeColor),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n?.customLocalParams ??
+                                  'Custom local parameters',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: themeColor,
+                              ),
                             ),
-                          ),
-                          Text(
-                            isCustom
-                                ? (l10n?.currentModeLocal ??
-                                      'Current: local (@CurrentLevel)')
-                                : (l10n?.currentModeSystem ??
-                                      'Current: system default (@LevelModules)'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                            Text(
+                              isCustom
+                                  ? (l10n?.currentModeLocal ??
+                                        'Current: local (@CurrentLevel)')
+                                  : (l10n?.currentModeSystem ??
+                                        'Current: system default (@LevelModules)'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Theme(
-                      data: theme.copyWith(
-                        switchTheme: SwitchThemeData(
-                          thumbColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
-                                ? themeColor
-                                : null,
-                          ),
-                          trackColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
-                                ? themeColor.withValues(alpha: 0.5)
-                                : null,
-                          ),
+                          ],
                         ),
                       ),
-                      child: Switch(value: isCustom, onChanged: _onToggleMode),
+                    ],
+                  ),
+                  action: Theme(
+                    data: theme.copyWith(
+                      switchTheme: SwitchThemeData(
+                        thumbColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.selected)
+                              ? themeColor
+                              : null,
+                        ),
+                        trackColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.selected)
+                              ? themeColor.withValues(alpha: 0.5)
+                              : null,
+                        ),
+                      ),
                     ),
-                  ],
+                    child: Switch(value: isCustom, onChanged: _onToggleMode),
+                  ),
                 ),
               ),
             ),

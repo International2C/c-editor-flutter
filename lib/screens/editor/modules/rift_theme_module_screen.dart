@@ -6,7 +6,7 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/select/rift_theme_selection_screen.dart';
 import 'package:c_editor/theme/app_theme.dart'
-    show pvzPurpleDark, pvzPurpleLight;
+    show pvzPurpleDark, pvzPurpleLight, purpleHeaderColor;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
 import 'package:c_editor/widgets/rift_theme_widgets.dart';
@@ -129,18 +129,18 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
           tooltip: l10n?.back ?? 'Back',
           onPressed: widget.onBack,
         ),
-        backgroundColor: accentColor,
-        foregroundColor: Colors.white,
+        backgroundColor: purpleHeaderColor(theme.brightness),
+        foregroundColor: theme.colorScheme.surface,
         title: buildEditorObjectAppBarTitle(
           context: context,
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.surface,
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.help_outline, color: Colors.white),
+            icon: const Icon(Icons.help_outline),
             tooltip: l10n?.tooltipAboutModule ?? 'About this module',
             onPressed: () => showEditorHelpDialog(
               context,
@@ -213,6 +213,7 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
                               showRiftThemeDetailsDialog(context, id),
                           borderRadius: BorderRadius.circular(12),
                           child: ListTile(
+                            minTileHeight: 72,
                             leading: SizedBox(
                               width: 76,
                               child: Row(
@@ -235,13 +236,24 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
                                 ],
                               ),
                             ),
-                            title: Text(
-                              displayName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
+                            title: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  displayName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  id,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
-                            subtitle: Text(id),
                             trailing: isUnknown
                                 ? Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -276,7 +288,7 @@ class _RiftThemeModuleScreenState extends State<RiftThemeModuleScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openThemeSelection(l10n),
         backgroundColor: accentColor,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.surface,
         tooltip: l10n?.riftThemeSelectThemes ?? 'Select themes',
         child: const Icon(Icons.edit),
       ),

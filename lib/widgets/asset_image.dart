@@ -133,7 +133,8 @@ class _AssetImageWidgetState extends State<AssetImageWidget> {
   }
 
   Future<void> _resolveAsset() async {
-    final cacheKey = '${widget.assetPath}|${widget.altCandidates?.join(",")}';
+    final cacheKey =
+        '${widget.assetPath}|${widget.altCandidates?.join(",") ?? ""}';
     final cached = AssetImageWidget.resolvePath(
       widget.assetPath,
       widget.altCandidates,

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/level_parser.dart';
@@ -166,10 +168,7 @@ class _FishPropertiesEntryScreenState extends State<FishPropertiesEntryScreen> {
                         : null,
                     onTap: () {
                       _fishes = List<FishSpawnData>.from(_fishes);
-                      _fishes[index] = FishSpawnData(
-                        type: opt.rtid,
-                        position: fish.position,
-                      );
+                      _fishes[index] = _cloneFish(fish)..type = opt.rtid;
                       _sync();
                       Navigator.pop(ctx);
                     },
@@ -193,16 +192,47 @@ class _FishPropertiesEntryScreenState extends State<FishPropertiesEntryScreen> {
     _sync();
   }
 
+  FishSpawnData _cloneFish(FishSpawnData fish) => FishSpawnData.fromJson(
+    jsonDecode(jsonEncode(fish.toJson())) as Map<String, dynamic>,
+  );
+
   void _copyFish(FishSpawnData fish) {
-    _fishes = List<FishSpawnData>.from(_fishes)
-      ..add(
-        FishSpawnData(
-          type: fish.type,
-          position: FishPositionData(mX: _selectedCol, mY: _selectedRow),
-        ),
-      );
+    if (!_fishes.contains(fish)) return;
+    _fishes = [..._fishes, _cloneFish(fish)];
     _sync();
   }
+
+  void _moveFish(Object value, int column, int row) {
+    if (value is! FishSpawnData || !_fishes.contains(value)) return;
+    if (value.position.mX == column && value.position.mY == row) return;
+    value.position.mX = column;
+    value.position.mY = row;
+    _selectedCol = column;
+    _selectedRow = row;
+    _sync();
+  }
+
+  Widget _dragFish(FishSpawnData fish, Widget child) => PlacementDraggable(
+    scope: this,
+    item: fish,
+    feedback: FishIconCard(
+      iconPath: _fishIconPath(fish),
+      isCustom: _isCustomFish(fish),
+      onTap: () {},
+      size: 48,
+    ),
+    child: child,
+  );
+
+  Widget _fishCell(FishSpawnData? fish, int column, int row, Widget child) =>
+      PlacementDropTarget(
+        key: ValueKey('fish-placement-cell-$column-$row'),
+        scope: this,
+        column: column,
+        row: row,
+        onMove: _moveFish,
+        child: fish == null ? child : _dragFish(fish, child),
+      );
 
   String _fishDisplayName(FishSpawnData fish) {
     final typeName = _getBaseTypeName(fish);
@@ -301,6 +331,7 @@ class _FishPropertiesEntryScreenState extends State<FishPropertiesEntryScreen> {
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
                     ),
                     onPressed: () {
                       _removeFish(fish);
@@ -366,10 +397,8 @@ class _FishPropertiesEntryScreenState extends State<FishPropertiesEntryScreen> {
                               );
                               if (newRtid != null) {
                                 _fishes = List<FishSpawnData>.from(_fishes);
-                                _fishes[fishIndex] = FishSpawnData(
-                                  type: newRtid,
-                                  position: fish.position,
-                                );
+                                _fishes[fishIndex] = _cloneFish(fish)
+                                  ..type = newRtid;
                                 _sync();
                               }
                               Navigator.pop(ctx);
@@ -485,226 +514,254 @@ class _FishPropertiesEntryScreenState extends State<FishPropertiesEntryScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          l10n?.fishSelectedPosition ?? 'Selected:',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          '${l10n?.fishRow ?? "Row"}=$_selectedRow, ${l10n?.fishColumn ?? "Column"}=$_selectedCol',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    scaleTableForDesktop(
-                      context: context,
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 480),
-                        child: AspectRatio(
-                          aspectRatio: _gridCols / _gridRows,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: theme.brightness == Brightness.dark
-                                  ? const Color(0xFF31383B)
-                                  : const Color(0xFFD7ECF1),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: const Color(0xFF6B899A),
-                                width: 1,
-                              ),
+      body: PlacementDragScrollArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            l10n?.fishSelectedPosition ?? 'Selected:',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                            child: Column(
-                              children: List.generate(_gridRows, (row) {
-                                return Expanded(
-                                  child: Row(
-                                    children: List.generate(_gridCols, (col) {
-                                      final isSelected =
-                                          row == _selectedRow &&
-                                          col == _selectedCol;
-                                      final cellFishes = _fishesAt(col, row);
-                                      final first = cellFishes.firstOrNull;
-                                      return Expanded(
-                                        child: GestureDetector(
-                                          onTap: () => setState(() {
-                                            _selectedCol = col;
-                                            _selectedRow = row;
-                                          }),
-                                          child: Container(
-                                            margin: const EdgeInsets.all(0.5),
-                                            decoration: BoxDecoration(
-                                              color: isSelected
-                                                  ? theme.colorScheme.primary
-                                                        .withValues(alpha: 0.2)
-                                                  : Colors.transparent,
-                                              border: Border.all(
-                                                color: isSelected
-                                                    ? theme.colorScheme.primary
-                                                    : const Color(0xFF6B899A),
-                                                width: 0.5,
-                                              ),
-                                            ),
-                                            child:
-                                                cellFishes.isNotEmpty &&
-                                                    first != null
-                                                ? LayoutBuilder(
-                                                    builder: (context, constraints) {
-                                                      return Stack(
-                                                        fit: StackFit.expand,
-                                                        children: [
-                                                          Positioned.fill(
-                                                            child: Padding(
-                                                              padding:
-                                                                  const EdgeInsets.all(
-                                                                    2,
+                          ),
+                          Text(
+                            l10n?.gridPositionLabel(
+                                  '${_selectedRow + 1}',
+                                  '${_selectedCol + 1}',
+                                ) ??
+                                'Row ${_selectedRow + 1}, column ${_selectedCol + 1}',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      scaleTableForDesktop(
+                        context: context,
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: AspectRatio(
+                            aspectRatio: _gridCols / _gridRows,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: theme.brightness == Brightness.dark
+                                    ? const Color(0xFF31383B)
+                                    : const Color(0xFFD7ECF1),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: const Color(0xFF6B899A),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Column(
+                                children: List.generate(_gridRows, (row) {
+                                  return Expanded(
+                                    child: Row(
+                                      children: List.generate(_gridCols, (col) {
+                                        final isSelected =
+                                            row == _selectedRow &&
+                                            col == _selectedCol;
+                                        final cellFishes = _fishesAt(col, row);
+                                        final first = cellFishes.firstOrNull;
+                                        return Expanded(
+                                          child: _fishCell(
+                                            first,
+                                            col,
+                                            row,
+                                            GestureDetector(
+                                              onTap: () => setState(() {
+                                                _selectedCol = col;
+                                                _selectedRow = row;
+                                              }),
+                                              child: Container(
+                                                margin: const EdgeInsets.all(
+                                                  0.5,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: isSelected
+                                                      ? theme
+                                                            .colorScheme
+                                                            .primary
+                                                            .withValues(
+                                                              alpha: 0.2,
+                                                            )
+                                                      : Colors.transparent,
+                                                  border: Border.all(
+                                                    color: isSelected
+                                                        ? theme
+                                                              .colorScheme
+                                                              .primary
+                                                        : const Color(
+                                                            0xFF6B899A,
+                                                          ),
+                                                    width: 0.5,
+                                                  ),
+                                                ),
+                                                child:
+                                                    cellFishes.isNotEmpty &&
+                                                        first != null
+                                                    ? LayoutBuilder(
+                                                        builder: (context, constraints) {
+                                                          return Stack(
+                                                            fit:
+                                                                StackFit.expand,
+                                                            children: [
+                                                              Positioned.fill(
+                                                                child: Padding(
+                                                                  padding:
+                                                                      const EdgeInsets.all(
+                                                                        2,
+                                                                      ),
+                                                                  child: FittedBox(
+                                                                    fit: BoxFit
+                                                                        .contain,
+                                                                    child: _FishIconSmall(
+                                                                      iconPath:
+                                                                          _fishIconPath(
+                                                                            first,
+                                                                          ),
+                                                                      isCustom:
+                                                                          _isCustomFish(
+                                                                            first,
+                                                                          ),
+                                                                    ),
                                                                   ),
-                                                              child: FittedBox(
-                                                                fit: BoxFit
-                                                                    .contain,
-                                                                child: _FishIconSmall(
-                                                                  iconPath:
-                                                                      _fishIconPath(
-                                                                        first,
-                                                                      ),
-                                                                  isCustom:
-                                                                      _isCustomFish(
-                                                                        first,
-                                                                      ),
                                                                 ),
                                                               ),
-                                                            ),
-                                                          ),
-                                                          if (cellFishes
-                                                                  .length >
-                                                              1)
-                                                            GridCellCountBadge(
-                                                              label:
-                                                                  '+${cellFishes.length - 1}',
-                                                              cellWidth:
-                                                                  constraints
-                                                                      .maxWidth,
-                                                            ),
-                                                        ],
-                                                      );
-                                                    },
-                                                  )
-                                                : null,
+                                                              if (cellFishes
+                                                                      .length >
+                                                                  1)
+                                                                GridCellCountBadge(
+                                                                  label:
+                                                                      '+${cellFishes.length - 1}',
+                                                                  cellWidth:
+                                                                      constraints
+                                                                          .maxWidth,
+                                                                ),
+                                                            ],
+                                                          );
+                                                        },
+                                                      )
+                                                    : null,
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    }),
-                                  ),
-                                );
-                              }),
+                                        );
+                                      }),
+                                    ),
+                                  );
+                                }),
+                              ),
                             ),
                           ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '${l10n?.fishAtPosition ?? "Fish at position"}:',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              EditorItemCardGrid(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ...fishesInBounds.map((fish) {
+                    final idx = _fishes.indexOf(fish);
+                    return _dragFish(
+                      fish,
+                      _FishIconCard(
+                        fish: fish,
+                        displayName: _fishDisplayName(fish),
+                        iconPath: _fishIconPath(fish),
+                        isCustom: _isCustomFish(fish),
+                        onTap: () => _showFishEditSheet(
+                          fish,
+                          idx,
+                          _selectedCol,
+                          _selectedRow,
+                        ),
+                      ),
+                    );
+                  }),
+                  AddItemCard(
+                    onPressed: () => _addFishAt(_selectedCol, _selectedRow),
+                  ),
+                ],
+              ),
+              if (outsideLawn.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Icon(
+                      editorWarningIcon,
+                      color: theme.colorScheme.error,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n?.outsideLawnItems ?? 'Objects outside the lawn',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.error,
                         ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '${l10n?.fishAtPosition ?? "Fish at position"}:',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ...fishesInBounds.map((fish) {
-                  final idx = _fishes.indexOf(fish);
-                  return _FishIconCard(
-                    fish: fish,
-                    displayName: _fishDisplayName(fish),
-                    iconPath: _fishIconPath(fish),
-                    isCustom: _isCustomFish(fish),
-                    onTap: () => _showFishEditSheet(
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: outsideLawn.map((fish) {
+                    final idx = _fishes.indexOf(fish);
+                    return _dragFish(
                       fish,
-                      idx,
-                      _selectedCol,
-                      _selectedRow,
-                    ),
-                  );
-                }),
-                AddItemCard(
-                  onPressed: () => _addFishAt(_selectedCol, _selectedRow),
+                      _FishIconCard(
+                        fish: fish,
+                        displayName: _fishDisplayName(fish),
+                        iconPath: _fishIconPath(fish),
+                        isCustom: _isCustomFish(fish),
+                        showCoordinates: true,
+                        gridCols: _gridCols,
+                        gridRows: _gridRows,
+                        onTap: () => _showFishEditSheet(
+                          fish,
+                          idx,
+                          fish.position.mX,
+                          fish.position.mY,
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ],
-            ),
-            if (outsideLawn.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Icon(
-                    editorWarningIcon,
-                    color: theme.colorScheme.error,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n?.outsideLawnItems ?? 'Objects outside the lawn',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: outsideLawn.map((fish) {
-                  final idx = _fishes.indexOf(fish);
-                  return _FishIconCard(
-                    fish: fish,
-                    displayName: _fishDisplayName(fish),
-                    iconPath: _fishIconPath(fish),
-                    isCustom: _isCustomFish(fish),
-                    showCoordinates: true,
-                    gridCols: _gridCols,
-                    gridRows: _gridRows,
-                    onTap: () => _showFishEditSheet(
-                      fish,
-                      idx,
-                      fish.position.mX,
-                      fish.position.mY,
-                    ),
-                  );
-                }).toList(),
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -766,10 +823,7 @@ class _FishIconCard extends StatelessWidget {
                       displayName,
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     if (showCoordinates)
                       Padding(

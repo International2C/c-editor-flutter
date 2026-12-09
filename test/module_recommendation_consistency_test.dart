@@ -285,6 +285,7 @@ void main() {
             'VaseBreakerFlowModuleProperties',
             'LastStandMinigameProperties',
             'CowboyMinigameProperties',
+            'CannonMinigameProperties',
             'SingleHandedProperties',
             'IntroSingleHandedProperties',
             'OakTrainIntroProperties',

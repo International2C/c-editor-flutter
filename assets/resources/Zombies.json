@@ -198,7 +198,6 @@
     "name": "zombie_camel_twohump_touch",
     "tags": [
       "Egypt_Pirate",
-      "Evildave",
       "Basic",
       "International"
     ],
@@ -219,6 +218,7 @@
     "name": "zombie_pharaoh",
     "tags": [
       "Egypt_Pirate",
+      "Evildave",
       "Basic",
       "International"
     ],
@@ -333,6 +333,7 @@
     "name": "zombie_seagull",
     "tags": [
       "Egypt_Pirate",
+      "Evildave",
       "Basic",
       "Pet",
       "International"
@@ -688,6 +689,7 @@
     "name": "zombie_future_flag",
     "tags": [
       "West_Future",
+      "Evildave",
       "Basic",
       "International"
     ],
@@ -720,6 +722,7 @@
     "name": "zombie_future_imp",
     "tags": [
       "West_Future",
+      "Evildave",
       "Imp",
       "International"
     ],
@@ -1510,6 +1513,7 @@
     "name": "zombie_iceage",
     "tags": [
       "Iceage_Lostcity",
+      "Evildave",
       "Basic",
       "International"
     ],
@@ -1592,6 +1596,7 @@
     "name": "zombie_iceage_gargantuar",
     "tags": [
       "Iceage_Lostcity",
+      "Evildave",
       "Gargantuar",
       "International"
     ],
@@ -2406,6 +2411,7 @@
     "name": "zombie_kongfu_monk_imp",
     "tags": [
       "Kongfu_Skycity",
+      "Evildave",
       "Imp",
       "Chinese"
     ],
@@ -3795,6 +3801,18 @@
     "icon": "zombie_zombie_jalapeno.webp"
   },
   {
+    "id": "izombie_zombie_jalapeno",
+    "name": "zombie_izombie_zombie_jalapeno",
+    "tags": [
+      "Modern_Pvz1",
+      "Memory",
+      "Evildave",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_zombie_jalapeno.webp"
+  },
+  {
     "id": "izombie_zombie_gatlingpea",
     "name": "zombie_izombie_zombie_gatlingpea",
     "tags": [
@@ -3893,6 +3911,7 @@
     "name": "zombie_steam_gentleman",
     "tags": [
       "Steam_Renai",
+      "Evildave",
       "Basic",
       "Chinese"
     ],
@@ -3914,6 +3933,7 @@
     "name": "zombie_steam_stove",
     "tags": [
       "Steam_Renai",
+      "Evildave",
       "Basic",
       "Chinese"
     ],
@@ -3935,6 +3955,7 @@
     "name": "zombie_steam_coal_miner",
     "tags": [
       "Steam_Renai",
+      "Evildave",
       "Basic",
       "Chinese"
     ],
@@ -6559,6 +6580,7 @@
     "name": "zombie_uncharted_gentleman",
     "tags": [
       "Universe",
+      "Evildave",
       "Basic",
       "Chinese"
     ],
@@ -7485,7 +7507,7 @@
     "name": "zombie_werewolf",
     "tags": [
       "Festival2",
-      "Strong",
+      "Basic",
       "Pet",
       "Chinese"
     ],
@@ -7860,6 +7882,26 @@
     "icon": "zombie_figure_skating.webp"
   },
   {
+    "id": "zombie_Camps",
+    "name": "zombie_zombie_Camps",
+    "tags": [
+      "Festival2",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_Camps.webp"
+  },
+  {
+    "id": "zombie_snow_maker",
+    "name": "zombie_zombie_snow_maker",
+    "tags": [
+      "Festival2",
+      "Strong",
+      "Chinese"
+    ],
+    "icon": "zombie_snow_maker.webp"
+  },
+  {
     "id": "santa",
     "name": "zombie_santa",
     "tags": [
@@ -7903,9 +7945,310 @@
     "icon": "zombie_fairy_tale_imp_elite.webp"
   },
   {
+    "id": "zombie_pumpkin",
+    "name": "zombie_zombie_pumpkin",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_pumpkin.webp"
+  },
+  {
+    "id": "zombie_pumpkin_imp",
+    "name": "zombie_zombie_pumpkin_imp",
+    "tags": [
+      "FromPlants",
+      "Imp",
+      "Chinese"
+    ],
+    "icon": "zombie_pumpkin_imp.webp"
+  },
+  {
+    "id": "zombie_pumpkin_wizard",
+    "name": "zombie_zombie_pumpkin_wizard",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_pumpkin_wizard.webp"
+  },
+  {
+    "id": "zombie_pumpkin_wizard_imp",
+    "name": "zombie_zombie_pumpkin_wizard_imp",
+    "tags": [
+      "FromPlants",
+      "Imp",
+      "Chinese"
+    ],
+    "icon": "zombie_pumpkin_wizard_imp.webp"
+  },
+  {
+    "id": "imppear_imp",
+    "name": "zombie_imppear_imp",
+    "tags": [
+      "FromPlants",
+      "Imp",
+      "International"
+    ],
+    "icon": "zombie_imppear_imp.webp"
+  },
+  {
+    "id": "radiated_mid",
+    "name": "zombie_radiated_mid",
+    "tags": [
+      "FromPlants",
+      "Strong",
+      "Chinese"
+    ],
+    "icon": "zombie_radiated_mid.webp"
+  },
+  {
+    "id": "radiated_large",
+    "name": "zombie_radiated_large",
+    "tags": [
+      "FromPlants",
+      "Gargantuar",
+      "Chinese"
+    ],
+    "icon": "zombie_radiated_large.webp"
+  },
+  {
+    "id": "radiated_small",
+    "name": "zombie_radiated_small",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_imppear_imp.webp"
+  },
+  {
+    "id": "turkeypult_basic",
+    "name": "zombie_turkeypult_basic",
+    "tags": [
+      "FromPlants",
+      "Pet",
+      "International"
+    ],
+    "icon": "zombie_turkeypult_basic.webp"
+  },
+  {
+    "id": "turkeypult_turkzilla",
+    "name": "zombie_turkeypult_turkzilla",
+    "tags": [
+      "FromPlants",
+      "Pet",
+      "International"
+    ],
+    "icon": "zombie_turkeypult_turkzilla.webp"
+  },
+  {
+    "id": "turkeypult_turkzilla_avatar",
+    "name": "zombie_turkeypult_turkzilla_avatar",
+    "tags": [
+      "FromPlants",
+      "Pet",
+      "Chinese"
+    ],
+    "icon": "zombie_turkeypult_turkzilla_avatar.webp"
+  },
+  {
+    "id": "turkeypult_turkzilla_lv5",
+    "name": "zombie_turkeypult_turkzilla_lv5",
+    "tags": [
+      "FromPlants",
+      "Pet",
+      "Chinese"
+    ],
+    "icon": "zombie_turkeypult_turkzilla_lv5.webp"
+  },
+  {
+    "id": "zoybeanpod_basic",
+    "name": "zombie_zoybeanpod_basic",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "International"
+    ],
+    "icon": "zombie_zoybeanpod_basic.webp"
+  },
+  {
+    "id": "zoybeanpod_armor1",
+    "name": "zombie_zoybeanpod_armor1",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "International"
+    ],
+    "icon": "zombie_zoybeanpod_armor1.webp"
+  },
+  {
+    "id": "zoybeanpod_armor2",
+    "name": "zombie_zoybeanpod_armor2",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "International"
+    ],
+    "icon": "zombie_zoybeanpod_armor2.webp"
+  },
+  {
+    "id": "zoybeanpod_gargantuar",
+    "name": "zombie_zoybeanpod_gargantuar",
+    "tags": [
+      "FromPlants",
+      "Gargantuar",
+      "International"
+    ],
+    "icon": "zombie_zoybeanpod_gargantuar.webp"
+  },
+  {
+    "id": "zoybeanpod_gargantuar2",
+    "name": "zombie_zoybeanpod_gargantuar2",
+    "tags": [
+      "FromPlants",
+      "Gargantuar",
+      "Chinese"
+    ],
+    "icon": "zombie_zoybeanpod_gargantuar2.webp"
+  },
+  {
+    "id": "zombie_zoybeanpodgatlingpea",
+    "name": "zombie_zombie_zoybeanpodgatlingpea",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_zoybeanpodgatlingpea.webp"
+  },
+  {
+    "id": "cthulhuactinia",
+    "name": "zombie_cthulhuactinia",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_cthulhuactinia.webp"
+  },
+  {
+    "id": "cthulhuactinia_imp",
+    "name": "zombie_cthulhuactinia_imp",
+    "tags": [
+      "FromPlants",
+      "Imp",
+      "Chinese"
+    ],
+    "icon": "zombie_cthulhuactinia_imp.webp"
+  },
+  {
+    "id": "devils_mummy",
+    "name": "zombie_devils_mummy",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_devils_mummy.webp"
+  },
+  {
+    "id": "devils_mummy_imp",
+    "name": "zombie_devils_mummy_imp",
+    "tags": [
+      "FromPlants",
+      "Imp",
+      "Chinese"
+    ],
+    "icon": "zombie_devils_mummy_imp.webp"
+  },
+  {
+    "id": "devils_alien_gargantuar",
+    "name": "zombie_devils_alien_gargantuar",
+    "tags": [
+      "FromPlants",
+      "Gargantuar",
+      "Chinese"
+    ],
+    "icon": "zombie_devils_alien_gargantuar.webp"
+  },
+  {
+    "id": "super_devils_alien_gargantuar",
+    "name": "zombie_super_devils_alien_gargantuar",
+    "tags": [
+      "FromPlants",
+      "Gargantuar",
+      "Chinese"
+    ],
+    "icon": "zombie_super_devils_alien_gargantuar.webp"
+  },
+  {
+    "id": "solarsage_enlightened",
+    "name": "zombie_solarsage_enlightened",
+    "tags": [
+      "FromPlants",
+      "Basic",
+      "International"
+    ],
+    "icon": "zombie_solarsage_enlightened.webp"
+  },
+  {
+    "id": "carnie_magician_artifact",
+    "name": "zombie_carnie_magician_artifact",
+    "tags": [
+      "FromArtifacts",
+      "Basic",
+      "Pet",
+      "Chinese"
+    ],
+    "icon": "zombie_carnie_magician_artifact.webp"
+  },
+  {
+    "id": "carnie_dove_artifact",
+    "name": "zombie_carnie_dove_artifact",
+    "tags": [
+      "FromArtifacts",
+      "Pet",
+      "Chinese"
+    ],
+    "icon": "zombie_carnie_dove_artifact.webp"
+  },
+  {
+    "id": "artifact_acid_small",
+    "name": "zombie_artifact_acid_small",
+    "tags": [
+      "FromArtifacts",
+      "Basic",
+      "Chinese"
+    ],
+    "icon": "zombie_artifact_acid_small.webp"
+  },
+  {
+    "id": "artifact_acid_mid",
+    "name": "zombie_artifact_acid_mid",
+    "tags": [
+      "FromArtifacts",
+      "Strong",
+      "Chinese"
+    ],
+    "icon": "zombie_artifact_acid_mid.webp"
+  },
+  {
+    "id": "silverkey_gargantuar",
+    "name": "zombie_silverkey_gargantuar",
+    "tags": [
+      "FromArtifacts",
+      "Gargantuar",
+      "Chinese"
+    ],
+    "icon": "zombie_silverkey_gargantuar.webp"
+  },
+  {
     "id": "stay_tuned",
     "name": "zombie_stay_tuned",
-    "tags": ["Tale_ZCorp"],
+    "tags": ["Tale_ZCorp", "Roman"],
     "icon": "to_be_continued.webp"
   }
 ]
