@@ -25445,13 +25445,45 @@
       ]
     },
     {
-      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
-      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
-      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
       "number": "4.4.6",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Дзен-сад — обучение сбору садовых монет",
+      "title": "Дзен-сад — обучение поливу",
+      "characters": [
+        "zengardencrazydaveright"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "stage",
+          "text": "(Появляется Безумный Дейв.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "speech",
+          "text": "Это растение хочет пить. Видишь пузырёк над ним? Нажми на пузырёк, чтобы полить растение.",
+          "speaker": "Безумный Дейв",
+          "npc": "zengardencrazydaveright"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "stage",
+          "text": "(Безумный Дейв уходит.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "number": "4.4.7",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Дзен-сад — обучение сбору монет",
       "characters": [
         "crazydave"
       ],
@@ -25465,7 +25497,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
           "kind": "speech",
-          "text": "Когда ты ухаживаешь за растениями, они приносят садовые монеты. Нажми на монету, чтобы забрать её себе.",
+          "text": "Когда ты ухаживаешь за растениями, они приносят монеты. Нажми на монету, чтобы забрать её себе.",
           "speaker": "Безумный Дейв",
           "npc": "crazydave"
         },
@@ -25480,7 +25512,7 @@
       "value": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
       "id": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
       "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
-      "number": "4.4.7",
+      "number": "4.4.8",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Дзен-сад — обучение подкормке растений",
@@ -25512,7 +25544,7 @@
       "value": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
       "id": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
       "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
-      "number": "4.4.8",
+      "number": "4.4.9",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Дзен-сад — обучение работе с садовым помощником",
@@ -25552,7 +25584,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
-      "number": "4.4.9",
+      "number": "4.4.10",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Дзен-сад — знакомство с заказами",
@@ -25584,7 +25616,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
-      "number": "4.4.10",
+      "number": "4.4.11",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Дзен-сад — обучение получению наград за заказы",
@@ -25617,7 +25649,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
-      "number": "4.4.11",
+      "number": "4.4.12",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Дзен-сад — напоминание о заказах",

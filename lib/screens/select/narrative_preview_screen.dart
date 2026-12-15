@@ -147,7 +147,15 @@ class NarrativeLineView extends StatelessWidget {
       npc == 'winnie' ||
       npc == 'winnieicon' ||
       npc == 'specialwinnie' ||
-      npc == 'zbcommander';
+      npc == 'zbcommander' ||
+      npc == 'zengardencrazydaveright';
+
+  static String npcAvatarAssetPath(String? npc) {
+    final id = npc == 'zengardencrazydaveright' ? 'crazydave' : npc;
+    return id == null || id.isEmpty
+        ? 'assets/images/others/unknown.webp'
+        : 'assets/images/npcs/npc_$id.webp';
+  }
 
   static String normalizeDisplayText(String text) {
     return text.replaceAll(r'\n', '\n');
@@ -319,10 +327,8 @@ class _NarrativeNpcAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final id = npc;
-    final asset = id == null || id.isEmpty
-        ? 'assets/images/others/unknown.webp'
-        : 'assets/images/npcs/npc_$id.webp';
-    return AssetImageWidget(
+    final asset = NarrativeLineView.npcAvatarAssetPath(id);
+    final portrait = AssetImageWidget(
       key: ValueKey('npc-avatar-${id ?? 'unknown'}'),
       assetPath: asset,
       altCandidates: imageAltCandidates(asset),
@@ -330,5 +336,8 @@ class _NarrativeNpcAvatar extends StatelessWidget {
       height: 72,
       fit: BoxFit.contain,
     );
+    return id == 'zengardencrazydaveright'
+        ? Transform.flip(flipX: true, child: portrait)
+        : portrait;
   }
 }
