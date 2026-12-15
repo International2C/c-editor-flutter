@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _tutorialIds = <String>[
   'TUTORIAL_ZENGARDEN_SHOP',
+  'TUTORIAL_ZENGARDEN_PLANT_STEP1',
   'TUTORIAL_ZENGARDEN_PLANT_STEP2',
   'TUTORIAL_ZENGARDEN_PLANT_STEP3',
   'TUTORIAL_ZENGARDEN_PLANT_STEP4',
@@ -26,7 +27,9 @@ const _internationalNumbers = <String, String>{
 const _chineseSpeech = <String, String>{
   'NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1': '欢迎来到禅境花园！这里的植物都等着你来照顾呢。',
   'NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_2': '先去右边的花园商店看看吧，那里能买到照料植物需要的道具！',
-  'NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1': '照顾植物会掉出花园币，点一下金币就能把它收进口袋。',
+  'NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1':
+      '这株植物口渴了，看到它头上的气泡了吗？点一下气泡就能给它浇水。',
+  'NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1': '照顾植物会掉出金币，点一下金币就能把它收进口袋。',
   'NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1':
       '浇完水，还要给植物补充营养。看到肥料气泡时，点一下就能施肥，让它继续长大！',
   'NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_1':
@@ -73,11 +76,15 @@ void main() {
             entry.iconAsset,
             'assets/images/round_icons/Mode_ZenGarden.webp',
           );
-          expect(entry.characters, ['crazydave']);
+          final isWatering = id == 'TUTORIAL_ZENGARDEN_PLANT_STEP1';
+          final npc = isWatering ? 'zengardencrazydaveright' : 'crazydave';
+          expect(entry.characters, [npc]);
           expect(entry.selectable, isTrue);
           expect(entry.title, isNot(contains(internationalMarker)));
 
-          final speechCount = id == _tutorialIds[0] || id == _tutorialIds[3]
+          final speechCount =
+              id == 'TUTORIAL_ZENGARDEN_SHOP' ||
+                  id == 'TUTORIAL_ZENGARDEN_PLANT_STEP4'
               ? 2
               : 1;
           expect(entry.lines.map((line) => line.kind), [
@@ -90,22 +97,30 @@ void main() {
             'NARRATIVE_${id}_1',
             for (var line = 1; line <= speechCount; line++)
               'NARRATIVE_${id}_$line',
-            'NARRATIVE_${id}_${speechCount + 1}',
+            'NARRATIVE_${id}_${isWatering ? 1 : speechCount + 1}',
           ]);
           expect(entry.lines.first.text, isNotEmpty);
           expect(entry.lines.last.text, isNotEmpty);
           final speech = entry.lines
               .where((line) => line.kind == NarrativeLineKind.speech)
               .toList();
-          final hasPlayfulOpening = index == 0 || index == 3 || index == 5;
+          final hasPlayfulOpening = const {
+            'TUTORIAL_ZENGARDEN_SHOP',
+            'TUTORIAL_ZENGARDEN_PLANT_STEP4',
+            'TUTORIAL_ZENGARDEN_ORDER_STEP2',
+          }.contains(id);
           for (var line = 0; line < speech.length; line++) {
-            expect(speech[line].npc, 'crazydave');
+            expect(speech[line].npc, npc);
             expect(speech[line].speaker, speaker);
             expect(speech[line].text, isNotEmpty);
             expect(
               speech[line].emotion,
               hasPlayfulOpening && line == 0 ? playful : isNull,
             );
+          }
+          if (isWatering) {
+            expect(entry.lines.map((line) => line.npc), [null, npc, null]);
+            expect(entry.lines.every((line) => line.emotion == null), isTrue);
           }
 
           // The field stores the group invocation, never a NARRATIVE_ line key.
@@ -123,9 +138,12 @@ void main() {
           expect(entry.number, original.value);
           expect(entry.title, endsWith(internationalMarker));
         }
-        final lines = garden.take(7).expand((entry) => entry.lines).toList();
-        expect(lines, hasLength(23));
-        expect(lines.map((line) => line.key).toSet(), hasLength(16));
+        final lines = garden
+            .take(_tutorialIds.length)
+            .expand((entry) => entry.lines)
+            .toList();
+        expect(lines, hasLength(26));
+        expect(lines.map((line) => line.key).toSet(), hasLength(17));
         expect(lines.first.key, 'NARRATIVE_TUTORIAL_ZENGARDEN_SHOP_1');
         expect(lines.last.key, 'NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP3_2');
       }
@@ -136,6 +154,14 @@ void main() {
     'Chinese Zen Garden speech preserves the supplied wording verbatim',
     () async {
       final catalog = await NarrativeCatalog.load(const Locale('zh'));
+      expect(
+        catalog.findByValue('TUTORIAL_ZENGARDEN_PLANT_STEP1')!.title,
+        '禅境花园 - 浇水教学',
+      );
+      expect(
+        catalog.findByValue('TUTORIAL_ZENGARDEN_PLANT_STEP2')!.title,
+        '禅境花园 - 金币收集教学',
+      );
       final speech = <String, String>{};
       for (final id in _tutorialIds) {
         final entry = catalog.findByValue(id)!;
@@ -219,7 +245,6 @@ void main() {
         ).byContent.map((entry) => entry.groupId).where(_tutorialIds.contains),
         [
           'TUTORIAL_ZENGARDEN_SHOP',
-          'TUTORIAL_ZENGARDEN_PLANT_STEP2',
           'TUTORIAL_ZENGARDEN_PLANT_STEP4',
           'TUTORIAL_ZENGARDEN_ORDER_STEP1',
           'TUTORIAL_ZENGARDEN_ORDER_STEP2',
@@ -233,7 +258,7 @@ void main() {
     tester,
   ) async {
     final catalog = await NarrativeCatalog.load(const Locale('zh'));
-    final entry = catalog.findByValue(_tutorialIds.first)!;
+    final entry = catalog.findByValue('TUTORIAL_ZENGARDEN_PLANT_STEP1')!;
     final selections = <Object?>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -272,7 +297,7 @@ void main() {
 
     expect(find.byType(NarrativePreviewScreen), findsOneWidget);
     expect(selections, isEmpty);
-    expect(find.byType(NarrativeLineView), findsNWidgets(4));
+    expect(find.byType(NarrativeLineView), findsNWidgets(3));
     for (final line in entry.lines.where(
       (line) => line.kind == NarrativeLineKind.speech,
     )) {
@@ -294,7 +319,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(selections, ['TUTORIAL_ZENGARDEN_SHOP']);
+    expect(selections, ['TUTORIAL_ZENGARDEN_PLANT_STEP1']);
     expect(find.byType(NarrativePreviewScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });

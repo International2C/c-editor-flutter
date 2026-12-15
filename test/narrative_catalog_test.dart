@@ -168,10 +168,10 @@ void main() {
       final ru = await NarrativeCatalog.load(const Locale('ru'));
 
       for (final catalog in [zh, en, ru]) {
-        expect(catalog.dialogues, hasLength(679));
+        expect(catalog.dialogues, hasLength(680));
         expect(
           catalog.dialogues.where((entry) => entry.selectable),
-          hasLength(678),
+          hasLength(679),
         );
         expect(
           catalog.dialogues.any(
@@ -191,7 +191,7 @@ void main() {
         );
         expect(
           catalog.forCategory(NarrativeCategory.otherModes),
-          hasLength(148),
+          hasLength(149),
         );
         expect(
           catalog.forCategory(NarrativeCategory.systemTutorials),
@@ -827,7 +827,7 @@ void main() {
     for (final entry in catalog.dialogues) {
       if (!File(entry.iconAsset).existsSync()) missing.add(entry.iconAsset);
       for (final npc in entry.characters) {
-        final path = 'assets/images/npcs/npc_$npc.webp';
+        final path = NarrativeLineView.npcAvatarAssetPath(npc);
         if (!File(path).existsSync()) missing.add(path);
       }
     }
@@ -873,12 +873,35 @@ void main() {
     },
   );
 
-  test('Penny variants are right-aligned and Dave variants stay left', () {
+  test('Penny and garden Dave align right; ordinary Dave stays left', () {
     expect(NarrativeLineView.isRightAlignedNpc('winnie'), isTrue);
     expect(NarrativeLineView.isRightAlignedNpc('winnieicon'), isTrue);
     expect(NarrativeLineView.isRightAlignedNpc('specialwinnie'), isTrue);
+    expect(
+      NarrativeLineView.isRightAlignedNpc('zengardencrazydaveright'),
+      isTrue,
+    );
     expect(NarrativeLineView.isRightAlignedNpc('crazydave'), isFalse);
     expect(NarrativeLineView.isRightAlignedNpc('crazydaveicon'), isFalse);
     expect(NarrativeLineView.isRightAlignedNpc('zombossicon'), isFalse);
+  });
+
+  test('garden Dave reuses the base portrait without changing other NPCs', () {
+    expect(
+      NarrativeLineView.npcAvatarAssetPath('zengardencrazydaveright'),
+      'assets/images/npcs/npc_crazydave.webp',
+    );
+    for (final npc in ['crazydave', 'crazydaveicon', 'winnie', 'zombossicon']) {
+      expect(
+        NarrativeLineView.npcAvatarAssetPath(npc),
+        'assets/images/npcs/npc_$npc.webp',
+      );
+    }
+    for (final npc in [null, '']) {
+      expect(
+        NarrativeLineView.npcAvatarAssetPath(npc),
+        'assets/images/others/unknown.webp',
+      );
+    }
   });
 }

@@ -25444,13 +25444,45 @@
       ]
     },
     {
-      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
-      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
-      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
       "number": "4.4.6",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "禅境花园 - 花园币收集教学",
+      "title": "禅境花园 - 浇水教学",
+      "characters": [
+        "zengardencrazydaveright"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫登场。）"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "speech",
+          "text": "这株植物口渴了，看到它头上的气泡了吗？点一下气泡就能给它浇水。",
+          "speaker": "疯狂戴夫",
+          "npc": "zengardencrazydaveright"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "stage",
+          "text": "（疯狂戴夫离场。）"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "number": "4.4.7",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "禅境花园 - 金币收集教学",
       "characters": [
         "crazydave"
       ],
@@ -25464,7 +25496,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
           "kind": "speech",
-          "text": "照顾植物会掉出花园币，点一下金币就能把它收进口袋。",
+          "text": "照顾植物会掉出金币，点一下金币就能把它收进口袋。",
           "speaker": "疯狂戴夫",
           "npc": "crazydave"
         },
@@ -25479,7 +25511,7 @@
       "value": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
       "id": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
       "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
-      "number": "4.4.7",
+      "number": "4.4.8",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "禅境花园 - 施肥教学",
@@ -25511,7 +25543,7 @@
       "value": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
       "id": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
       "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
-      "number": "4.4.8",
+      "number": "4.4.9",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "禅境花园 - 花园伙伴教学",
@@ -25551,7 +25583,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
-      "number": "4.4.9",
+      "number": "4.4.10",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "禅境花园 - 订单教学",
@@ -25583,7 +25615,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
-      "number": "4.4.10",
+      "number": "4.4.11",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "禅境花园 - 订单奖励教学",
@@ -25616,7 +25648,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
-      "number": "4.4.11",
+      "number": "4.4.12",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "禅境花园 - 订单提醒教学",

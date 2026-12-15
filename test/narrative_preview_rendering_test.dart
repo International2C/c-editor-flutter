@@ -164,11 +164,27 @@ void main() {
     (tester) async {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      for (final npc in ['zombossicon', 'crazydave', 'winnie']) {
+      final catalog = await NarrativeCatalog.load(const Locale('en'));
+      final wateringLine = catalog
+          .findByValue('TUTORIAL_ZENGARDEN_PLANT_STEP1')!
+          .lines
+          .singleWhere((line) => line.kind == NarrativeLineKind.speech);
+      expect(wateringLine.npc, 'zengardencrazydaveright');
+      expect(wateringLine.speaker, 'Crazy Dave');
+
+      for (final npc in [
+        'zombossicon',
+        'crazydave',
+        'crazydaveicon',
+        'winnie',
+        'zengardencrazydaveright',
+      ]) {
+        final isGardenDave = npc == 'zengardencrazydaveright';
+        final asset = isGardenDave
+            ? 'assets/images/npcs/npc_crazydave.webp'
+            : 'assets/images/npcs/npc_$npc.webp';
         final sourceSize = await tester.runAsync(() async {
-          final bytes = await rootBundle.load(
-            'assets/images/npcs/npc_$npc.webp',
-          );
+          final bytes = await rootBundle.load(asset);
           final codec = await ui.instantiateImageCodec(
             bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
           );
@@ -185,20 +201,24 @@ void main() {
 
         for (final width in [320.0, 900.0]) {
           tester.view.physicalSize = Size(width, 700);
-          final line = NarrativeLine(
-            key: 'PORTRAIT_$npc',
-            kind: NarrativeLineKind.speech,
-            text: 'A dialogue line that can wrap onto multiple lines.',
-            speaker: npc,
-            npc: npc,
-          );
+          final line = isGardenDave
+              ? wateringLine
+              : NarrativeLine(
+                  key: 'PORTRAIT_$npc',
+                  kind: NarrativeLineKind.speech,
+                  text: 'A dialogue line that can wrap onto multiple lines.',
+                  speaker: npc,
+                  npc: npc,
+                );
           await tester.pumpWidget(_lineApp(line, localeCode: 'en'));
           await tester.pumpAndSettle();
 
           final portrait = find.byKey(ValueKey('npc-avatar-$npc'));
           final image = tester.widget<AssetImageWidget>(portrait);
           final imageSize = tester.getSize(portrait);
+          expect(image.assetPath, asset);
           expect(imageSize, const Size(72, 72));
+          expect(image.fit, BoxFit.contain);
           expect(
             applyBoxFit(image.fit, sourceSize, imageSize).source,
             sourceSize,
@@ -208,11 +228,38 @@ void main() {
             findsNothing,
           );
           final text = tester.getRect(find.text(line.text));
-          final avatar = tester.getRect(portrait);
-          if (npc == 'winnie') {
+          final avatar = Rect.fromPoints(
+            tester.getTopLeft(portrait),
+            tester.getBottomRight(portrait),
+          );
+          expect(avatar.size, const Size(72, 72));
+          expect(avatar.left, greaterThanOrEqualTo(0));
+          expect(avatar.right, lessThanOrEqualTo(width));
+          final rightAligned = npc == 'winnie' || isGardenDave;
+          expect(
+            find.byKey(ValueKey(rightAligned ? 'npc-right' : 'npc-left')),
+            findsOneWidget,
+          );
+          if (rightAligned) {
             expect(text.right, lessThanOrEqualTo(avatar.left - 12));
           } else {
             expect(text.left, greaterThanOrEqualTo(avatar.right + 12));
+          }
+          final mirrors = tester
+              .widgetList<Transform>(
+                find.ancestor(of: portrait, matching: find.byType(Transform)),
+              )
+              .where((widget) => widget.transform.entry(0, 0) < 0)
+              .toList();
+          expect(mirrors, hasLength(isGardenDave ? 1 : 0));
+          if (isGardenDave) {
+            final mirror = mirrors.single;
+            expect(mirror.child, same(image));
+            expect(mirror.transform.entry(0, 0), -1);
+            expect(mirror.transform.entry(1, 1), 1);
+            expect(mirror.transform.entry(2, 2), 1);
+            expect(find.text('Crazy Dave'), findsOneWidget);
+            expect(find.text(npc), findsNothing);
           }
           expect(tester.takeException(), isNull);
         }

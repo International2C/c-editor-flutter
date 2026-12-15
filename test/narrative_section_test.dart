@@ -90,14 +90,14 @@ void main() {
         NarrativeSectionId.cardClash: 4,
         NarrativeSectionId.plantEncounter: 19,
         NarrativeSectionId.travelLog: 22,
-        NarrativeSectionId.zenGarden: 11,
+        NarrativeSectionId.zenGarden: 12,
         NarrativeSectionId.pinataParty: 9,
         NarrativeSectionId.systemTutorials: 130,
       };
       const expectedCategoryCounts = <NarrativeCategory, int>{
         NarrativeCategory.mainWorlds: 302,
         NarrativeCategory.memoryLane: 99,
-        NarrativeCategory.otherModes: 148,
+        NarrativeCategory.otherModes: 149,
         NarrativeCategory.systemTutorials: 130,
       };
 
@@ -386,6 +386,7 @@ void main() {
     ];
     const zenGardenOrder = <String>[
       'TUTORIAL_ZENGARDEN_SHOP',
+      'TUTORIAL_ZENGARDEN_PLANT_STEP1',
       'TUTORIAL_ZENGARDEN_PLANT_STEP2',
       'TUTORIAL_ZENGARDEN_PLANT_STEP3',
       'TUTORIAL_ZENGARDEN_PLANT_STEP4',

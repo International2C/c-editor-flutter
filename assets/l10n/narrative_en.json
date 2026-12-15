@@ -25445,13 +25445,45 @@
       ]
     },
     {
-      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
-      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
-      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP1",
       "number": "4.4.6",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
-      "title": "Zen Garden - Garden Coin Collection Tutorial",
+      "title": "Zen Garden - Watering Tutorial",
+      "characters": [
+        "zengardencrazydaveright"
+      ],
+      "selectable": true,
+      "lines": [
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "stage",
+          "text": "(Crazy Dave appears.)"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "speech",
+          "text": "This plant is thirsty. See the bubble above its head? Click the bubble to water it.",
+          "speaker": "Crazy Dave",
+          "npc": "zengardencrazydaveright"
+        },
+        {
+          "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
+          "kind": "stage",
+          "text": "(Crazy Dave leaves.)"
+        }
+      ]
+    },
+    {
+      "value": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "id": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP2",
+      "number": "4.4.7",
+      "tag": "otherModes",
+      "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
+      "title": "Zen Garden - Coin Collection Tutorial",
       "characters": [
         "crazydave"
       ],
@@ -25465,7 +25497,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
           "kind": "speech",
-          "text": "Taking care of plants makes them drop Garden Coins. Click a coin to collect it and put it in your pocket.",
+          "text": "Taking care of plants makes them drop coins. Click a coin to collect it and put it in your pocket.",
           "speaker": "Crazy Dave",
           "npc": "crazydave"
         },
@@ -25480,7 +25512,7 @@
       "value": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
       "id": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
       "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP3",
-      "number": "4.4.7",
+      "number": "4.4.8",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Zen Garden - Fertilizing Tutorial",
@@ -25512,7 +25544,7 @@
       "value": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
       "id": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
       "groupId": "TUTORIAL_ZENGARDEN_PLANT_STEP4",
-      "number": "4.4.8",
+      "number": "4.4.9",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Zen Garden - Garden Companion Tutorial",
@@ -25552,7 +25584,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP1",
-      "number": "4.4.9",
+      "number": "4.4.10",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Zen Garden - Order Tutorial",
@@ -25584,7 +25616,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP2",
-      "number": "4.4.10",
+      "number": "4.4.11",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Zen Garden - Order Rewards Tutorial",
@@ -25617,7 +25649,7 @@
       "value": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
       "id": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
       "groupId": "TUTORIAL_ZENGARDEN_ORDER_STEP3",
-      "number": "4.4.11",
+      "number": "4.4.12",
       "tag": "otherModes",
       "icon": "assets/images/round_icons/Mode_ZenGarden.webp",
       "title": "Zen Garden - Order Reminder Tutorial",
