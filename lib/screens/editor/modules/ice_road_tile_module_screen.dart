@@ -162,7 +162,7 @@ class _IceRoadTileModuleScreenState extends State<IceRoadTileModuleScreen> {
           title: l10n?.overview ?? 'Overview',
           body:
               l10n?.iceRoadHelpOverview ??
-              'Configure ice trails, frostproof planting platforms and blizzard times.',
+              'Place initial ice trails and frostproof planting platforms on specified lawn tiles, and set the exact times when blizzards create ice trails. Commonly used in Ice Skating Jingle Bells. The game automatically skips off-lawn coordinates when placing these presets, so this module cannot create ice trails or frostproof planting platforms outside the lawn.',
         ),
         HelpSectionData(
           title: l10n?.iceRoadHelpPlacementTitle ?? 'Placement instructions',
@@ -368,7 +368,7 @@ class _IceRoadTileModuleScreenState extends State<IceRoadTileModuleScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              l10n?.iceRoadOutsideLawn ?? 'Imported positions outside the lawn',
+              l10n?.iceRoadOutsideLawn ?? 'Off-lawn configuration (no effect)',
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 8),

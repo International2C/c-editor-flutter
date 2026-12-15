@@ -345,7 +345,28 @@ void main() {
       'placement guidance appears in help in section order in $locale',
       (tester) async {
         final l10n = lookupAppLocalizations(Locale(locale));
-        await _pump(tester, _editor(_level(_module())), locale: locale);
+        final source = _fixture()
+          ..['Tiles'] = [
+            {'mX': 14, 'mY': -1, 'FuturePointFlag': 7},
+          ]
+          ..['Platforms'] = [
+            {'mX': -2, 'mY': 8},
+          ];
+        final module = _module(source);
+        final level = _level(module);
+        final original = jsonEncode(level.toJson());
+        var changes = 0;
+        await _pump(
+          tester,
+          _editor(level, onChanged: () => changes++),
+          locale: locale,
+        );
+        expect(_text(l10n.iceRoadOutsideLawn), findsOneWidget);
+        if (locale == 'zh') {
+          expect(l10n.iceRoadOutsideLawn, '场外配置（不会生效）');
+        }
+        expect(find.byType(IceRoadTilePreview), findsNothing);
+        expect(find.byType(Chip), findsNWidgets(2));
         expect(_text(l10n.rowCol0Index), findsNothing);
         expect(_text(l10n.iceRoadGridHint), findsNothing);
         expect(_text(l10n.iceRoadHelpPlacement), findsNothing);
@@ -371,6 +392,18 @@ void main() {
           expect(index, greaterThan(previous), reason: section);
           previous = index;
         }
+        const outsideGuidance = {
+          'zh': '预置时游戏会自动跳过场地外的坐标',
+          'en': 'automatically skips coordinates outside the lawn',
+          'ru': 'автоматически пропускает координаты за пределами поля',
+        };
+        expect(l10n.iceRoadHelpOverview, contains(outsideGuidance[locale]));
+        expect(changes, 0);
+        expect(jsonEncode(level.toJson()), original);
+        final reopened = PvzLevelFile.fromJson(
+          jsonDecode(jsonEncode(level.toJson())) as Map<String, dynamic>,
+        );
+        expect(reopened.objects.last.objData, source);
         expect(tester.takeException(), isNull);
       },
     );

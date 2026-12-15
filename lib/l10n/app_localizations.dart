@@ -20552,7 +20552,7 @@ abstract class AppLocalizations {
   /// No description provided for @iceRoadHelpOverview.
   ///
   /// In en, this message translates to:
-  /// **'Place initial ice trails and frostproof planting platforms on specified lawn tiles, and set the exact times when blizzards create ice trails. Commonly used in Ice Skating Jingle Bells.'**
+  /// **'Place initial ice trails and frostproof planting platforms on specified lawn tiles, and set the exact times when blizzards create ice trails. Commonly used in Ice Skating Jingle Bells. During initial placement, the game automatically skips coordinates outside the lawn, so this module cannot create ice trails or frostproof planting platforms off the lawn.'**
   String get iceRoadHelpOverview;
 
   /// No description provided for @iceRoadHelpTrails.
@@ -20636,7 +20636,7 @@ abstract class AppLocalizations {
   /// No description provided for @iceRoadOutsideLawn.
   ///
   /// In en, this message translates to:
-  /// **'Off-lawn configuration (original data preserved)'**
+  /// **'Off-lawn configuration (has no effect)'**
   String get iceRoadOutsideLawn;
 }
 

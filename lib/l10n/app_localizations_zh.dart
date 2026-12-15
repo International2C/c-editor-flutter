@@ -11267,7 +11267,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get iceRoadHelpOverview =>
-      '在场地的指定格子上预置冰道和防冻种植台，并设置暴风雪生成冰道的具体时刻，常见于滑冰响叮当。';
+      '在场地的指定格子上预置冰道和防冻种植台，并设置暴风雪生成冰道的具体时刻，常见于滑冰响叮当。预置时游戏会自动跳过场地外的坐标，因此该模块无法在场外生成冰道和防冻种植台。';
 
   @override
   String get iceRoadHelpTrails =>
@@ -11313,5 +11313,5 @@ class AppLocalizationsZh extends AppLocalizations {
   String get iceRoadClearMessage => '将移除所有预置冰道、防冻种植台和暴风雪时刻，该操作不可撤销。';
 
   @override
-  String get iceRoadOutsideLawn => '场外配置（保留原数据）';
+  String get iceRoadOutsideLawn => '场外配置（不会生效）';
 }

@@ -322,6 +322,7 @@ class ChallengeEditorContent extends StatelessWidget {
           onChanged: onChanged,
         );
       case 'StarChallengeUnfreezePlantsProps':
+      case 'StarChallengePlantFreezeProps':
         return _SimpleCountEditor(
           object: object,
           field: 'Count',

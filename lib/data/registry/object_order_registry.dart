@@ -95,6 +95,7 @@ class ObjectOrderRegistry {
     'StarChallengePlantsLostProps',
     'StarChallengeSimultaneousPlantsProps',
     'StarChallengeUnfreezePlantsProps',
+    'StarChallengePlantFreezeProps',
     'StarChallengeBlowZombieProps',
     'StarChallengeTargetScoreProps',
     'ApplyZombieConditionsChallengeProps',
