@@ -267,7 +267,7 @@
         {
           "key": "NARRATIVE_FRESHINTRO_COLLECT_INTRO_1",
           "kind": "speech",
-          "text": "Click on the Plant Food jumping around, it should be able to help us!",
+          "text": "Tap on the Plant Food jumping around, it should be able to help us!",
           "speaker": "Crazy Dave",
           "emotion": "playful",
           "npc": "crazydave"
@@ -22989,7 +22989,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ARTIFACT_SECOND_INTRO_1",
           "kind": "speech",
-          "text": "Click this button!",
+          "text": "Tap this button!",
           "speaker": "Crazy Dave",
           "emotion": "playful",
           "npc": "crazydave"
@@ -25465,7 +25465,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP1_1",
           "kind": "speech",
-          "text": "This plant is thirsty. See the bubble above its head? Click the bubble to water it.",
+          "text": "This plant is thirsty. See the bubble above its head? Tap the bubble to water it.",
           "speaker": "Crazy Dave",
           "npc": "zengardencrazydaveright"
         },
@@ -25497,7 +25497,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP2_1",
           "kind": "speech",
-          "text": "Taking care of plants makes them drop coins. Click a coin to collect it and put it in your pocket.",
+          "text": "Taking care of plants makes them drop coins. Tap a coin to collect it and put it in your pocket.",
           "speaker": "Crazy Dave",
           "npc": "crazydave"
         },
@@ -25529,7 +25529,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP3_1",
           "kind": "speech",
-          "text": "After watering your plants, you need to give them some nutrients, too. When you see a fertilizer bubble, click it to fertilize the plant and help it keep growing!",
+          "text": "After watering your plants, you need to give them some nutrients, too. When you see a fertilizer bubble, tap it to fertilize the plant and help it keep growing!",
           "speaker": "Crazy Dave",
           "npc": "crazydave"
         },
@@ -25569,7 +25569,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_PLANT_STEP4_2",
           "kind": "speech",
-          "text": "This time, don't click the coins. Wait for our companion to pick them up!",
+          "text": "This time, don't tap the coins. Wait for our companion to pick them up!",
           "speaker": "Crazy Dave",
           "npc": "crazydave"
         },
@@ -25601,7 +25601,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP1_1",
           "kind": "speech",
-          "text": "Taking good care of your plants also lets you complete Garden Orders. Click the Orders button on the right to take a look!",
+          "text": "Taking good care of your plants also lets you complete Garden Orders. Tap the Orders button on the right to take a look!",
           "speaker": "Crazy Dave",
           "npc": "crazydave"
         },
@@ -25633,7 +25633,7 @@
         {
           "key": "NARRATIVE_TUTORIAL_ZENGARDEN_ORDER_STEP2_1",
           "kind": "speech",
-          "text": "Look, the order rewards have been collected! Now click the Close button to head back to the garden.",
+          "text": "Look, the order rewards have been collected! Now tap the Close button to head back to the garden.",
           "speaker": "Crazy Dave",
           "emotion": "playful",
           "npc": "crazydave"
