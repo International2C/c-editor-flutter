@@ -212,6 +212,35 @@ class ZombossMechActionFieldsEditor extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: Theme.of(context).textTheme.titleSmall),
+            if (objclass == 'ZombossDropSandbagActionDefinition' &&
+                field.name == 'ValidDroppingRegion' &&
+                fieldNamePrefix.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                child: Card(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            AppLocalizations.of(
+                              context,
+                            )!.zombossMechSandbagDroppingRegionHint,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ZombossMechActionFieldsEditor(
               mechId: mechId,
               fields: field.objectFields,

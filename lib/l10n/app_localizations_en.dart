@@ -9005,6 +9005,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zombossMechPhasesHelpTitle => 'Phase contents';
 
   @override
+  String get zombossMechSandbagDroppingRegionHint =>
+      'Zombot Aerostatic Gondola randomly targets a Flame Trap Tile that can be triggered within the specified region (grid item type: flame_spreader_trap) to place a sandbag. If there are no eligible tiles in the region, it skips this sandbag drop and attempts other actions in the current phase according to their weights.';
+
+  @override
   String get zombossMechAddAction => 'Add action';
 
   @override

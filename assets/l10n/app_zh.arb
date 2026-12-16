@@ -2991,6 +2991,7 @@
   },
   "zombossMechPhasesHelp": "每个阶段可单独配置机甲的生命值、可使用的动作，以及阶段切换时执行的撤退动作等参数。动作列表中的技能会根据各自动作属性中的权重和重复次数执行，而非按列表顺序依次执行。",
   "zombossMechPhasesHelpTitle": "阶段内容",
+  "zombossMechSandbagDroppingRegionHint": "云霄航行者会随机瞄准指定范围内一块可触发的火焰陷阱地砖 (物品类型为 flame_spreader_trap) 来放置沙袋。若范围内没有符合条件的地砖，则跳过本次沙袋投放，并按权重尝试执行本阶段的其他动作。",
   "zombossMechAddAction": "添加动作",
   "zombossMechNoStageActions": "暂无动作",
   "zombossMechSelectAction": "选择动作",

@@ -8536,6 +8536,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get zombossMechPhasesHelpTitle => '阶段内容';
 
   @override
+  String get zombossMechSandbagDroppingRegionHint =>
+      '云霄航行者会随机瞄准指定范围内一块可触发的火焰陷阱地砖 (物品类型为 flame_spreader_trap) 来放置沙袋。若范围内没有符合条件的地砖，则跳过本次沙袋投放，并按权重尝试执行本阶段的其他动作。';
+
+  @override
   String get zombossMechAddAction => '添加动作';
 
   @override

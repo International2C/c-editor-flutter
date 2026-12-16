@@ -2972,6 +2972,7 @@
   },
   "zombossMechPhasesHelp": "Each phase can be configured independently with parameters such as the mech's health, available actions, and the retreat action performed when transitioning between phases. Actions in the list are executed based on the weights and repeat counts defined in their individual action properties; they are not executed sequentially in list order.",
   "zombossMechPhasesHelpTitle": "Phase contents",
+  "zombossMechSandbagDroppingRegionHint": "Zombot Aerostatic Gondola randomly targets a Flame Trap Tile that can be triggered within the specified region (grid item type: flame_spreader_trap) to place a sandbag. If there are no eligible tiles in the region, it skips this sandbag drop and attempts other actions in the current phase according to their weights.",
   "zombossMechAddAction": "Add action",
   "zombossMechNoStageActions": "No actions yet",
   "zombossMechSelectAction": "Select action",

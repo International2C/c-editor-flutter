@@ -8991,6 +8991,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get zombossMechPhasesHelpTitle => 'Содержимое фаз';
 
   @override
+  String get zombossMechSandbagDroppingRegionHint =>
+      'Зомбот - Аэростатическая Гондола случайным образом выбирает в указанной области объект «Плитка с огнём», который можно активировать (тип объекта: flame_spreader_trap), и размещает на нём мешок с песком. Если в области нет подходящих плиток, этот сброс мешка с песком пропускается, и зомбот пытается выполнить другие действия текущей фазы с учётом их весов.';
+
+  @override
   String get zombossMechAddAction => 'Добавить действие';
 
   @override

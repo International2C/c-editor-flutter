@@ -238,29 +238,41 @@ class _WeightedZombieRowState extends State<_WeightedZombieRow> {
               context,
               displayName: displayName,
               iconPath: iconPath,
-              showActions: compact,
             );
             final weightField = _buildWeightField(context);
+            final content = compact
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      summary,
+                      const SizedBox(height: 10),
+                      weightField,
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: summary),
+                      const SizedBox(width: 10),
+                      SizedBox(width: 168, child: weightField),
+                    ],
+                  );
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: compact
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: content),
+                  if (widget.onDuplicate != null || widget.onRemove != null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        summary,
-                        const SizedBox(height: 10),
-                        weightField,
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(child: summary),
-                        const SizedBox(width: 10),
-                        SizedBox(width: 168, child: weightField),
                         if (widget.onDuplicate != null)
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.copy_outlined, size: 18),
+                            iconSize: 18,
+                            icon: const Icon(Icons.copy_outlined),
                             tooltip:
                                 AppLocalizations.of(context)?.copy ?? 'Copy',
                             onPressed: widget.onDuplicate,
@@ -268,7 +280,8 @@ class _WeightedZombieRowState extends State<_WeightedZombieRow> {
                         if (widget.onRemove != null)
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.delete_outline, size: 18),
+                            iconSize: 18,
+                            icon: const Icon(Icons.delete_outline),
                             tooltip:
                                 AppLocalizations.of(context)?.delete ??
                                 'Delete',
@@ -276,6 +289,8 @@ class _WeightedZombieRowState extends State<_WeightedZombieRow> {
                           ),
                       ],
                     ),
+                ],
+              ),
             );
           },
         ),
@@ -287,7 +302,6 @@ class _WeightedZombieRowState extends State<_WeightedZombieRow> {
     BuildContext context, {
     required String displayName,
     required String iconPath,
-    required bool showActions,
   }) {
     final theme = Theme.of(context);
     return Row(
@@ -328,22 +342,6 @@ class _WeightedZombieRowState extends State<_WeightedZombieRow> {
             ],
           ),
         ),
-        if (showActions) ...[
-          if (widget.onDuplicate != null)
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.copy_outlined, size: 18),
-              tooltip: AppLocalizations.of(context)?.copy ?? 'Copy',
-              onPressed: widget.onDuplicate,
-            ),
-          if (widget.onRemove != null)
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.delete_outline, size: 18),
-              tooltip: AppLocalizations.of(context)?.delete ?? 'Delete',
-              onPressed: widget.onRemove,
-            ),
-        ],
       ],
     );
   }
