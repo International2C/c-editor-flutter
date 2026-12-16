@@ -123,6 +123,12 @@ class ChallengeRepository {
       initialDataFactory: () => StarChallengeUnfreezePlantsData(),
     ),
     ChallengeTypeInfo(
+      objClass: 'StarChallengePlantFreezeProps',
+      defaultAlias: 'NoPlantsFreeze',
+      icon: Icons.severe_cold,
+      initialDataFactory: () => <String, dynamic>{'Count': 2},
+    ),
+    ChallengeTypeInfo(
       objClass: 'StarChallengeBlowZombieProps',
       defaultAlias: 'BlowZombie',
       icon: Icons.air,

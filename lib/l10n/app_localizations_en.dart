@@ -11920,7 +11920,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iceRoadHelpOverview =>
-      'Place initial ice trails and frostproof planting platforms on specified lawn tiles, and set the exact times when blizzards create ice trails. Commonly used in Ice Skating Jingle Bells.';
+      'Place initial ice trails and frostproof planting platforms on specified lawn tiles, and set the exact times when blizzards create ice trails. Commonly used in Ice Skating Jingle Bells. During initial placement, the game automatically skips coordinates outside the lawn, so this module cannot create ice trails or frostproof planting platforms off the lawn.';
 
   @override
   String get iceRoadHelpTrails =>
@@ -11968,6 +11968,5 @@ class AppLocalizationsEn extends AppLocalizations {
       'All initial ice trails, frostproof planting platforms, and blizzard times will be removed. This action cannot be undone.';
 
   @override
-  String get iceRoadOutsideLawn =>
-      'Off-lawn configuration (original data preserved)';
+  String get iceRoadOutsideLawn => 'Off-lawn configuration (has no effect)';
 }

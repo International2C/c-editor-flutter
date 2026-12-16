@@ -181,6 +181,54 @@ void main() {
   });
 
   for (final locale in ['zh', 'en', 'ru']) {
+    testWidgets('challenge overview shows the frozen plant limit in $locale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final level = _level(zombieMode: false);
+      level.objects.addAll([
+        PvzObject(
+          aliases: ['Challenges'],
+          objClass: 'StarChallengeModuleProperties',
+          objData: {
+            'Challenges': [
+              ['RTID(NoPlantsFreeze@CurrentLevel)'],
+            ],
+          },
+        ),
+        PvzObject(
+          aliases: ['NoPlantsFreeze'],
+          objClass: 'StarChallengePlantFreezeProps',
+          objData: {'Count': 2},
+        ),
+      ]);
+      final original = jsonEncode(level.toJson());
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(locale),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LevelOverviewDialog(
+            levelFile: level,
+            parsed: LevelParser.parseLevel(level),
+            fileName: 'plant-freeze.json',
+            onClose: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(LevelOverviewDialog));
+      final title = ChallengeResourceL10n.title(
+        context,
+        'StarChallengePlantFreezeProps',
+      );
+      expect(find.text('$title (2)'), findsOneWidget);
+      expect(jsonEncode(level.toJson()), original);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'challenge overview localizes states and professions in $locale',
       (tester) async {

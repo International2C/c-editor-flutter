@@ -5007,6 +5007,7 @@ class _LevelOverviewDialogState extends State<LevelOverviewDialog> {
       case 'StarChallengePlantsSurviveProps':
       case 'StarChallengeBlowZombieProps':
       case 'StarChallengeUnfreezePlantsProps':
+      case 'StarChallengePlantFreezeProps':
       case 'StarChallengeSandstormZombieKillProps':
       case 'StarChallengeTentZombieKillProps':
       case 'StarChallengeBufferTileZombieKillProps':
