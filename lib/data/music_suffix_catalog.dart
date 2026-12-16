@@ -47,7 +47,7 @@ class MusicSuffixCatalog {
     }
   }
 
-  /// Returns the guide-canonical casing for a known suffix while continuing to
+  /// Returns the catalog's canonical casing for a known suffix while continuing to
   /// recognize levels saved with older casing.
   static String canonicalCode(String code) {
     final trimmed = code.trim();

@@ -1,6 +1,7 @@
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/editor/modules/wave_generator_module_screen.dart';
+import 'package:c_editor/widgets/responsive_switch_tile.dart';
 import 'package:c_editor/widgets/wave_generator_zombie_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,18 +44,19 @@ void main() {
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
-    final flagDecorator = find.byWidgetPredicate(
-      (widget) =>
-          widget is InputDecorator &&
-          widget.decoration.helperText == l10n.waveGeneratorFlagIntervalHint,
+    final flagField = find.byWidgetPredicate(
+      (widget) => widget is TextFormField && widget.controller?.text == '5',
     );
-    expect(flagDecorator, findsOneWidget);
+    final flagHint = find.text(l10n.waveGeneratorFlagIntervalHint);
+    expect(flagField, findsOneWidget);
+    expect(flagHint, findsOneWidget);
+    expect(tester.getTopLeft(flagHint).dx, tester.getTopLeft(flagField).dx);
     expect(
-      tester.widget<InputDecorator>(flagDecorator).decoration.helperMaxLines,
-      4,
+      tester.getTopLeft(flagHint).dy,
+      greaterThan(tester.getBottomLeft(flagField).dy),
     );
     final riseToggle = find.widgetWithText(
-      SwitchListTile,
+      ResponsiveSwitchTile,
       l10n.waveGeneratorRiseFromGround,
     );
     expect(
@@ -65,7 +67,7 @@ void main() {
       findsOneWidget,
     );
     final parameterCard = find.ancestor(
-      of: flagDecorator,
+      of: flagField,
       matching: find.byType(Card),
     );
     final riseCard = find.ancestor(of: riseToggle, matching: find.byType(Card));

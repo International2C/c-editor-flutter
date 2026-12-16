@@ -206,6 +206,61 @@ void main() {
     );
   });
 
+  test('chooser excludes hidden peas but other usable sources retain them', () {
+    const hiddenPeas = [
+      'soudacheMegagatling',
+      'soudacheMegagatling_Fire',
+      'soudacheMegagatling_Electric',
+    ];
+    for (final id in hiddenPeas) {
+      expect(PlantRepository().hasPlantAttributeTag(id, 'pea'), isTrue);
+      expect(
+        PlantRepository().getPlantInfoById(id)!.tags,
+        contains(PlantTag.hidden),
+      );
+    }
+    PvzLevelFile seedBank(SeedBankData data) => _level(
+      moduleAliases: ['SeedBank'],
+      objects: [_object('SeedBank', 'SeedBankProperties', data.toJson())],
+    );
+    final unrestricted = LevelIssueContext.fromLevel(seedBank(SeedBankData()));
+    expect(unrestricted.enabledPeaPlantIds, isNot(containsAll(hiddenPeas)));
+    for (final id in unrestricted.enabledPeaPlantIds) {
+      final plant = PlantRepository().getPlantInfoById(id)!;
+      expect(plant.tags, isNot(contains(PlantTag.hidden)));
+      expect(plant.hasInternalTag('_internal_no42'), isFalse);
+      expect(plant.hasInternalTag('_internal_mausoleum'), isFalse);
+    }
+    expect(
+      _detectsPea(seedBank(SeedBankData(plantWhiteList: hiddenPeas))),
+      isFalse,
+    );
+    expect(
+      LevelIssueContext.fromLevel(
+        seedBank(
+          SeedBankData(selectionMethod: 'preset', presetPlantList: hiddenPeas),
+        ),
+      ).enabledPeaPlantIds,
+      containsAll(hiddenPeas),
+    );
+    final withConveyor = seedBank(
+      SeedBankData(plantWhiteList: const ['sunflower']),
+    );
+    final definition = withConveyor.objects.first.objData as Map;
+    (definition['Modules'] as List).add('RTID(Conveyor@CurrentLevel)');
+    withConveyor.objects.add(
+      _object('Conveyor', 'ConveyorSeedBankProperties', {
+        'InitialPlantList': [
+          for (final id in hiddenPeas) {'PlantType': id},
+        ],
+      }),
+    );
+    expect(
+      LevelIssueContext.fromLevel(withConveyor).enabledPeaPlantIds,
+      containsAll(hiddenPeas),
+    );
+  });
+
   test('preset ignores zombie and grid-item seed-bank modes', () {
     PvzLevelFile preset(SeedBankData data) => _level(
       moduleAliases: const ['SeedBank'],

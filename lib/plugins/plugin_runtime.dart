@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:dart_eval/dart_eval.dart';
 import 'package:flutter_eval/flutter_eval.dart';
 import 'package:c_editor/plugin_api/eval/c_editor_plugin_eval_plugin.dart';
+import 'package:c_editor/plugin_api/eval/native_viewport_eval_plugin.dart';
 import 'package:c_editor/plugin_api/eval/host_wrappers.dart';
 import 'package:c_editor/plugins/c_plugin_manifest.dart';
 import 'package:c_editor/plugins/plugin_host_impl.dart';
 import 'package:c_editor/plugins/plugin_screen_registry.dart';
+import 'package:c_editor/plugins/plugin_runtime_scope.dart';
 
 /// Creates a dart_eval [Runtime] for a plugin EVC blob with host bridges.
 Runtime createPluginRuntime(Uint8List evcBytes) {
@@ -15,6 +17,7 @@ Runtime createPluginRuntime(Uint8List evcBytes) {
   final runtime = Runtime(ByteData.sublistView(copy));
   runtime.addPlugin(flutterEvalPlugin);
   runtime.addPlugin(const CEditorPluginEvalPlugin());
+  runtime.addPlugin(const PluginViewportEvalPlugin());
   return runtime;
 }
 
@@ -32,6 +35,7 @@ Runtime executePluginEntrypoint({
 }) {
   final rt = runtime ?? createPluginRuntime(evcBytes);
   final targetRegistry = registry ?? PluginScreenRegistry();
+  bindPluginRuntimeScope(rt, pluginId, targetRegistry);
   final host = PluginHostImpl(
     pluginId: pluginId,
     assets: MemoryCPluginAssets(assets),
@@ -39,11 +43,9 @@ Runtime executePluginEntrypoint({
   );
 
   try {
-    rt.executeLib(
-      manifest.entryLibrary,
-      manifest.entryFunction,
-      [$CPluginHost.wrap(host)],
-    );
+    rt.executeLib(manifest.entryLibrary, manifest.entryFunction, [
+      $CPluginHost.wrap(host),
+    ]);
   } on ArgumentError catch (e) {
     throw ArgumentError(
       '${e.message}\n'

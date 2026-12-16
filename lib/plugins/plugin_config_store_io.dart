@@ -23,6 +23,7 @@ Future<void> deleteConfigFile(String pluginId) async {
   final file = await _configFile(pluginId);
   if (file != null && await file.exists()) {
     await file.delete();
+    if (await file.parent.list().isEmpty) await file.parent.delete();
   }
 }
 

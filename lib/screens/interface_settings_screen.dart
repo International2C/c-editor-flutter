@@ -6,9 +6,12 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/plugins/plugin_host_hooks.dart';
 import 'package:c_editor/plugins/interface_menu_plugin_actions.dart';
 import 'package:c_editor/plugins/plugin_manager.dart';
+import 'package:c_editor/plugins/plugin_autosave.dart';
 import 'package:c_editor/widgets/app_ui_scale.dart';
 import 'package:c_editor/widgets/dropdown_pointer_focus.dart';
 import 'package:c_editor/widgets/locale_flag_icon.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
+import 'package:c_editor/widgets/responsive_switch_tile.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -207,21 +210,25 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
               ),
             );
           }
-          return SegmentedButton<String>(
-            showSelectedIcon: false,
-            expandedInsets: EdgeInsets.zero,
-            segments: [
-              for (final language in languages)
-                ButtonSegment<String>(
-                  value: language.code,
-                  icon: LocaleFlagIcon(language.code, width: 24, height: 16),
-                  label: Text(language.label),
-                ),
-            ],
-            selected: {languageCode},
-            onSelectionChanged: (selection) {
-              context.read<SettingsCubit>().setLocale(Locale(selection.first));
-            },
+          return ResponsiveSegmentedButton<String>(
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
+              segments: [
+                for (final language in languages)
+                  ButtonSegment<String>(
+                    value: language.code,
+                    icon: LocaleFlagIcon(language.code, width: 24, height: 16),
+                    label: Text(language.label),
+                  ),
+              ],
+              selected: {languageCode},
+              onSelectionChanged: (selection) {
+                context.read<SettingsCubit>().setLocale(
+                  Locale(selection.first),
+                );
+              },
+            ),
           );
         },
       ),
@@ -247,34 +254,36 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < 520;
-            final selector = SegmentedButton<ThemeMode>(
-              key: const ValueKey('interfaceSettingsThemeSelector'),
-              showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
-              segments: [
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.light,
-                  icon: Semantics(
-                    label: l10n.lightTheme,
-                    child: const Icon(Icons.light_mode),
+            final selector = ResponsiveSegmentedButton<ThemeMode>(
+              child: SegmentedButton<ThemeMode>(
+                key: const ValueKey('interfaceSettingsThemeSelector'),
+                showSelectedIcon: false,
+                expandedInsets: EdgeInsets.zero,
+                segments: [
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.light,
+                    icon: Semantics(
+                      label: l10n.lightTheme,
+                      child: const Icon(Icons.light_mode),
+                    ),
+                    label: compact ? null : Text(l10n.lightTheme),
+                    tooltip: l10n.lightTheme,
                   ),
-                  label: compact ? null : Text(l10n.lightTheme),
-                  tooltip: l10n.lightTheme,
-                ),
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.dark,
-                  icon: Semantics(
-                    label: l10n.darkTheme,
-                    child: const Icon(Icons.dark_mode),
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.dark,
+                    icon: Semantics(
+                      label: l10n.darkTheme,
+                      child: const Icon(Icons.dark_mode),
+                    ),
+                    label: compact ? null : Text(l10n.darkTheme),
+                    tooltip: l10n.darkTheme,
                   ),
-                  label: compact ? null : Text(l10n.darkTheme),
-                  tooltip: l10n.darkTheme,
-                ),
-              ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (selection) {
-                context.read<SettingsCubit>().setThemeMode(selection.first);
-              },
+                ],
+                selected: {settings.themeMode},
+                onSelectionChanged: (selection) {
+                  context.read<SettingsCubit>().setThemeMode(selection.first);
+                },
+              ),
             );
             if (!compact) return selector;
             return Column(
@@ -353,9 +362,14 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
               PluginHostHooks.openPreviewImageGenerator != null,
         )
         .toList(growable: false);
-    final selectedCount = visibleTargets
-        .where(settings.autosaveTargets.contains)
+    final pluginTargets = activePluginAutosaveTargets();
+    final pluginSelectedCount = pluginTargets
+        .where((target) => settings.pluginAutosaveTargets.contains(target.key))
         .length;
+    final visibleCount = visibleTargets.length + pluginTargets.length;
+    final selectedCount =
+        pluginSelectedCount +
+        visibleTargets.where(settings.autosaveTargets.contains).length;
     final labels = <AutosaveTarget, String>{
       AutosaveTarget.level: l10n.autosaveSubtitle,
       AutosaveTarget.zombossAction: l10n.autosaveZombossAction,
@@ -378,17 +392,26 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
             tristate: true,
             value: selectedCount == 0
                 ? false
-                : selectedCount == visibleTargets.length
+                : selectedCount == visibleCount
                 ? true
                 : null,
             onChanged: (_) {
               final next = {...settings.autosaveTargets};
-              if (selectedCount == visibleTargets.length) {
+              if (selectedCount == visibleCount) {
                 next.removeAll(visibleTargets);
               } else {
                 next.addAll(visibleTargets);
               }
               updateTargets(next);
+              final pluginNext = {...settings.pluginAutosaveTargets};
+              if (selectedCount == visibleCount) {
+                pluginNext.removeAll(pluginTargets.map((target) => target.key));
+              } else {
+                pluginNext.addAll(pluginTargets.map((target) => target.key));
+              }
+              context.read<SettingsCubit>().setPluginAutosaveTargets(
+                pluginNext,
+              );
             },
             title: Text(l10n.selectAll),
             controlAffinity: ListTileControlAffinity.leading,
@@ -405,6 +428,21 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
                 updateTargets(next);
               },
               title: Text(labels[target]!),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+            ),
+          for (final target in pluginTargets)
+            CheckboxListTile(
+              key: ValueKey('interfaceSettingsPluginAutosave_${target.key}'),
+              value: settings.pluginAutosaveTargets.contains(target.key),
+              onChanged: (selected) {
+                final next = {...settings.pluginAutosaveTargets};
+                selected == true
+                    ? next.add(target.key)
+                    : next.remove(target.key);
+                context.read<SettingsCubit>().setPluginAutosaveTargets(next);
+              },
+              title: Text(target.resolvedTitle(context)),
               controlAffinity: ListTileControlAffinity.leading,
               contentPadding: EdgeInsets.zero,
             ),
@@ -448,7 +486,10 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
     AppLocalizations l10n,
     SettingsState settings,
   ) {
-    final allActions = settings.interfaceMenuActionsFor(_selectedSurface);
+    final savedActions = settings.interfaceMenuActionsFor(_selectedSurface);
+    final allActions = _selectedSurface == InterfaceMenuSurface.workspace
+        ? workspacePluginMenuActions(savedActions)
+        : savedActions;
     final actions = allActions
         .where((action) => _actionVisibleOnThisPlatform(action.id))
         .toList(growable: false);
@@ -588,6 +629,9 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
   }
 
   bool _actionVisibleOnThisPlatform(String id) {
+    if (isPluginInterfaceMenuActionId(id)) {
+      return workspacePluginMenuElement(id) != null;
+    }
     return switch (id) {
       InterfaceMenuActionIds.refresh ||
       InterfaceMenuActionIds.switchFolder => !kIsWeb,
@@ -601,6 +645,8 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
   }
 
   String _actionLabel(String id, AppLocalizations l10n) {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) return plugin.resolvedTitle(context);
     return switch (id) {
       InterfaceMenuActionIds.language => l10n.language,
       InterfaceMenuActionIds.theme => l10n.toggleTheme,
@@ -630,6 +676,8 @@ class _InterfaceSettingsScreenState extends State<InterfaceSettingsScreen> {
   }
 
   IconData _actionIcon(String id) {
+    final plugin = workspacePluginMenuElement(id);
+    if (plugin != null) return plugin.icon;
     return switch (id) {
       InterfaceMenuActionIds.language => Icons.language,
       InterfaceMenuActionIds.theme => Icons.brightness_6_outlined,
@@ -801,41 +849,15 @@ class _ResponsiveSettingSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 360) {
-          return SwitchListTile.adaptive(
-            value: value,
-            onChanged: onChanged,
-            title: Text(title),
-            subtitle: Text(description),
-            contentPadding: EdgeInsets.zero,
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Switch.adaptive(value: value, onChanged: onChanged),
-              ],
-            ),
-            Text(
-              description,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        );
-      },
+    return ResponsiveSwitchTile(
+      adaptive: true,
+      tile: SwitchListTile.adaptive(
+        value: value,
+        onChanged: onChanged,
+        title: Text(title),
+        subtitle: Text(description),
+        contentPadding: EdgeInsets.zero,
+      ),
     );
   }
 }
@@ -1027,19 +1049,21 @@ class _SurfaceSelector extends StatelessWidget {
                 ),
           );
         }
-        return SegmentedButton<InterfaceMenuSurface>(
-          showSelectedIcon: false,
-          expandedInsets: EdgeInsets.zero,
-          segments: [
-            for (final surface in InterfaceMenuSurface.values)
-              ButtonSegment<InterfaceMenuSurface>(
-                value: surface,
-                icon: Icon(_icon(surface)),
-                label: Text(_label(surface)),
-              ),
-          ],
-          selected: {selected},
-          onSelectionChanged: (selection) => onSelected(selection.first),
+        return ResponsiveSegmentedButton<InterfaceMenuSurface>(
+          child: SegmentedButton<InterfaceMenuSurface>(
+            showSelectedIcon: false,
+            expandedInsets: EdgeInsets.zero,
+            segments: [
+              for (final surface in InterfaceMenuSurface.values)
+                ButtonSegment<InterfaceMenuSurface>(
+                  value: surface,
+                  icon: Icon(_icon(surface)),
+                  label: Text(_label(surface)),
+                ),
+            ],
+            selected: {selected},
+            onSelectionChanged: (selection) => onSelected(selection.first),
+          ),
         );
       },
     );
@@ -1242,36 +1266,38 @@ class _PlacementControl extends StatelessWidget {
         ),
       );
     }
-    return SizedBox(
-      height: controlHeight,
-      child: SegmentedButton<InterfaceMenuPlacement>(
-        showSelectedIcon: false,
-        expandedInsets: EdgeInsets.zero,
-        style: SegmentedButton.styleFrom(
-          textStyle: labelStyle,
-          visualDensity: theme.visualDensity,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        segments: [
-          ButtonSegment(
-            value: InterfaceMenuPlacement.toolbar,
-            icon: const Icon(Icons.push_pin_outlined),
-            label: Text(toolbarLabel),
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: controlHeight),
+      child: ResponsiveSegmentedButton<InterfaceMenuPlacement>(
+        child: SegmentedButton<InterfaceMenuPlacement>(
+          showSelectedIcon: false,
+          expandedInsets: EdgeInsets.zero,
+          style: SegmentedButton.styleFrom(
+            textStyle: labelStyle,
+            visualDensity: theme.visualDensity,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          ButtonSegment(
-            value: InterfaceMenuPlacement.overflow,
-            icon: const Icon(Icons.more_vert),
-            label: Text(overflowLabel),
-          ),
-          if (allowSettingsPage)
+          segments: [
             ButtonSegment(
-              value: InterfaceMenuPlacement.settingsPage,
-              icon: const Icon(Icons.tune),
-              label: Text(settingsPageLabel),
+              value: InterfaceMenuPlacement.toolbar,
+              icon: const Icon(Icons.push_pin_outlined),
+              label: Text(toolbarLabel),
             ),
-        ],
-        selected: {placement},
-        onSelectionChanged: (selection) => onChanged(selection.first),
+            ButtonSegment(
+              value: InterfaceMenuPlacement.overflow,
+              icon: const Icon(Icons.more_vert),
+              label: Text(overflowLabel),
+            ),
+            if (allowSettingsPage)
+              ButtonSegment(
+                value: InterfaceMenuPlacement.settingsPage,
+                icon: const Icon(Icons.tune),
+                label: Text(settingsPageLabel),
+              ),
+          ],
+          selected: {placement},
+          onSelectionChanged: (selection) => onChanged(selection.first),
+        ),
       ),
     );
   }

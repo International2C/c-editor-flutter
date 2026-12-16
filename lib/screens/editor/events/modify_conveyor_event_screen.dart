@@ -351,13 +351,18 @@ class _ModifyConveyorEventScreenState extends State<ModifyConveyorEventScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       children: [
-                        Icon(editorErrorIcon, color: theme.colorScheme.error),
+                        Icon(
+                          editorErrorIcon,
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             l10n?.modifyConveyorMissingModule ??
                                 'Level has no conveyor module. This event may not work.',
-                            style: TextStyle(color: theme.colorScheme.error),
+                            style: TextStyle(
+                              color: theme.colorScheme.onErrorContainer,
+                            ),
                           ),
                         ),
                       ],
@@ -628,123 +633,129 @@ class _ModifyConveyorEntryDialogState
     final isTool = widget.isTool;
     return AlertDialog(
       title: Text(l10n?.modifyConveyorEntryEditTitle ?? 'Conveyor entry'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (isTool)
-              _McNumField(
-                label: l10n?.initialWeight ?? 'Weight (Weight)',
-                value: _weight,
-                onChanged: (v) => setState(() => _weight = v),
-              )
-            else ...[
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isTool)
+                _McNumField(
+                  label: l10n?.initialWeight ?? 'Weight (Weight)',
+                  value: _weight,
+                  onChanged: (v) => setState(() => _weight = v),
+                )
+              else ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: _McNumField(
+                        label: l10n?.initialWeight ?? 'Weight (Weight)',
+                        value: _weight,
+                        onChanged: (v) => setState(() => _weight = v),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _McNumField(
+                        label: localizedPropertyLabel(
+                          context,
+                          l10n?.plantLevelLabel ?? 'Plant level',
+                          'iLevel',
+                        ),
+                        value: _level,
+                        onChanged: (v) =>
+                            setState(() => _level = v.clamp(0, 5)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Opacity(
+                  opacity: widget.hasCustomLevelModule ? 0.5 : 1.0,
+                  child: Tooltip(
+                    message: l10n?.conveyorPlantWearCostumeTooltip ?? '',
+                    child: ResponsiveSwitchTile(
+                      tile: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          l10n?.conveyorPlantWearCostume ??
+                              'Wear costume (iAvatar)',
+                        ),
+                        value: _iAvatar,
+                        onChanged: widget.hasCustomLevelModule
+                            ? null
+                            : (v) => setState(() => _iAvatar = v),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const Divider(height: 20),
+              Text(
+                l10n?.maxLimits ?? 'Max limits',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: _McNumField(
-                      label: l10n?.initialWeight ?? 'Weight (Weight)',
-                      value: _weight,
-                      onChanged: (v) => setState(() => _weight = v),
+                      label: l10n?.maxCountThreshold ?? 'Max count (MaxCount)',
+                      value: _maxCount,
+                      onChanged: (v) => setState(() => _maxCount = v),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: _McNumField(
+                    child: _McDoubleField(
                       label: localizedPropertyLabel(
                         context,
-                        l10n?.plantLevelLabel ?? 'Plant level',
-                        'iLevel',
+                        l10n?.weightFactor ?? 'Max weight factor',
+                        'MaxWeightFactor',
                       ),
-                      value: _level,
-                      onChanged: (v) => setState(() => _level = v.clamp(0, 5)),
+                      value: _maxWeightFactor,
+                      onChanged: (v) => setState(() => _maxWeightFactor = v),
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              Text(
+                l10n?.minLimits ?? 'Min limits',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
-              Opacity(
-                opacity: widget.hasCustomLevelModule ? 0.5 : 1.0,
-                child: Tooltip(
-                  message: l10n?.conveyorPlantWearCostumeTooltip ?? '',
-                  child: SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      l10n?.conveyorPlantWearCostume ??
-                          'Wear costume (iAvatar)',
+              Row(
+                children: [
+                  Expanded(
+                    child: _McNumField(
+                      label: l10n?.minCountThreshold ?? 'Min count (MinCount)',
+                      value: _minCount,
+                      onChanged: (v) => setState(() => _minCount = v),
                     ),
-                    value: _iAvatar,
-                    onChanged: widget.hasCustomLevelModule
-                        ? null
-                        : (v) => setState(() => _iAvatar = v),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _McDoubleField(
+                      label: localizedPropertyLabel(
+                        context,
+                        l10n?.weightFactor ?? 'Min weight factor',
+                        'MinWeightFactor',
+                      ),
+                      value: _minWeightFactor,
+                      onChanged: (v) => setState(() => _minWeightFactor = v),
+                    ),
+                  ),
+                ],
               ),
             ],
-            const Divider(height: 20),
-            Text(
-              l10n?.maxLimits ?? 'Max limits',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _McNumField(
-                    label: l10n?.maxCountThreshold ?? 'Max count (MaxCount)',
-                    value: _maxCount,
-                    onChanged: (v) => setState(() => _maxCount = v),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _McDoubleField(
-                    label: localizedPropertyLabel(
-                      context,
-                      l10n?.weightFactor ?? 'Max weight factor',
-                      'MaxWeightFactor',
-                    ),
-                    value: _maxWeightFactor,
-                    onChanged: (v) => setState(() => _maxWeightFactor = v),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n?.minLimits ?? 'Min limits',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _McNumField(
-                    label: l10n?.minCountThreshold ?? 'Min count (MinCount)',
-                    value: _minCount,
-                    onChanged: (v) => setState(() => _minCount = v),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _McDoubleField(
-                    label: localizedPropertyLabel(
-                      context,
-                      l10n?.weightFactor ?? 'Min weight factor',
-                      'MinWeightFactor',
-                    ),
-                    value: _minWeightFactor,
-                    onChanged: (v) => setState(() => _minWeightFactor = v),
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
       actions: [

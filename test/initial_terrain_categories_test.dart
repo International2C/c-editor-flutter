@@ -231,6 +231,7 @@ void main() {
   for (final objClass in [
     'RadiationMeteorModuleProperties',
     'GladiatorRowModuleProperties',
+    'TimeEnergyModuleProperties',
     'BombProperties',
     'PVZ1PassageModuleProperties',
     'BowlingMinigameProperties',

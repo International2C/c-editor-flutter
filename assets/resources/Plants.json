@@ -385,8 +385,7 @@
             "White",
             "Support",
             "Magic",
-            "Chinese",
-            "Tier4"
+            "Chinese"
         ],
         "icon": "icon_peach.webp"
     },
@@ -3609,6 +3608,17 @@
         "icon": "icon_mangofier.webp"
     },
     {
+        "id": "heatherbot",
+        "name": "plant_heatherbot",
+        "tags": [
+            "Orange",
+            "Vanguard",
+            "Physical",
+            "Chinese"
+        ],
+        "icon": "icon_heatherbot.webp"
+    },
+    {
         "id": "smallcherry",
         "name": "plant_smallcherry",
         "tags": [
@@ -4169,7 +4179,7 @@
             "_internal_no42",
             "Chinese"
         ],
-        "icon": "icon_parallel_jackfriut.png"
+        "icon": "icon_parallel_jackfriut.webp"
     },
     {
         "id": "minigame_imitater",
@@ -4181,7 +4191,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_white.png"
+        "icon": "icon_minigame_imitater_white.webp"
     },
     {
         "id": "minigame_imitater_sun",
@@ -4193,7 +4203,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_melee1",
@@ -4205,7 +4215,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_melee2",
@@ -4217,7 +4227,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_melee3",
@@ -4229,7 +4239,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_melee4",
@@ -4241,7 +4251,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_defense",
@@ -4253,7 +4263,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_pitfall",
@@ -4265,7 +4275,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_helper",
@@ -4277,7 +4287,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_adc1",
@@ -4289,7 +4299,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_adc2",
@@ -4301,7 +4311,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_adc3",
@@ -4313,7 +4323,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_adc4",
@@ -4325,7 +4335,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "minigame_imitater_adc5",
@@ -4338,7 +4348,7 @@
             "_internal_copycats",
             "Chinese"
         ],
-        "icon": "icon_minigame_imitater_orange.png"
+        "icon": "icon_minigame_imitater_orange.webp"
     },
     {
         "id": "coming_soon",

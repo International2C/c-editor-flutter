@@ -51,18 +51,18 @@ void main() {
     expect(MusicSuffixCatalog.orderedCodes, isNot(contains('circus')));
   });
 
-  test('music suffixes use guide casing and omit the empty default option', () {
+  test('music suffixes use canonical casing and omit empty default', () {
     final codes = MusicSuffixCatalog.orderedCodes;
     expect(codes, isNot(contains('')));
-    expect(codes, containsAll(const ['modern', 'Mausoleum', 'Ghostdom']));
-    expect(codes, isNot(contains('Modern')));
+    expect(codes, containsAll(const ['Modern', 'Mausoleum', 'Ghostdom']));
+    expect(codes, isNot(contains('modern')));
     expect(codes, isNot(contains('mausoleum')));
     expect(codes, isNot(contains('ghostdom')));
     expect(
       codes.where((code) => MusicTypeCatalog.forSuffix(code) == null),
       isEmpty,
     );
-    expect(MusicSuffixCatalog.canonicalCode('Modern'), 'modern');
+    expect(MusicSuffixCatalog.canonicalCode('modern'), 'Modern');
     expect(MusicSuffixCatalog.canonicalCode('mausoleum'), 'Mausoleum');
     expect(MusicSuffixCatalog.canonicalCode('GHOSTDOM'), 'Ghostdom');
     expect(MusicSuffixCatalog.resourceKey(''), isEmpty);
@@ -77,7 +77,7 @@ void main() {
   });
 
   for (final casing in const [
-    (legacy: 'Modern', canonical: 'modern'),
+    (legacy: 'modern', canonical: 'Modern'),
     (legacy: 'mausoleum', canonical: 'Mausoleum'),
     (legacy: 'ghostdom', canonical: 'Ghostdom'),
   ]) {
@@ -118,14 +118,14 @@ void main() {
   test('Roman music entries use the requested order and their own icons', () {
     final codes = MusicSuffixCatalog.orderedCodes;
     expect(codes[codes.indexOf('TeamBoss') + 1], 'TeamBossRoman');
-    expect(codes[codes.indexOf('SilkRoad') + 1], 'Roman');
+    expect(codes[codes.indexOf('Ghostdom') + 1], 'Roman');
     expect(
       MusicSuffixCatalog.iconAsset('TeamBossRoman'),
       'assets/images/round_icons/Suffix_TeamBossRoman.webp',
     );
     expect(
       MusicSuffixCatalog.iconAsset('Roman'),
-      'assets/images/round_icons/Suffix_Roman.webp',
+      'assets/images/round_icons/Stage_Roman.webp',
     );
   });
 

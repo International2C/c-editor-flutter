@@ -13,10 +13,7 @@ class ZombossLastStandMinigameData extends PvzModel {
     this.skipPlanting = true,
   }) : resourceGroupNames = List<String>.from(
          resourceGroupNames ??
-             const [
-               'ZombieKongFuZombossQigongGroup',
-               'ZombossQigongAudio',
-             ],
+             const ['ZombieKongFuZombossQigongGroup', 'ZombossQigongAudio'],
        );
 
   List<String> resourceGroupNames;
@@ -44,7 +41,7 @@ class ZombossLastStandMinigameData extends PvzModel {
       reservedColumnCount: json['ReservedColumnCount'] as int? ?? 3,
       zombossTypeName:
           json['ZombossTypeName'] as String? ?? 'kongfu_zomboss_qigong',
-      skipPlanting: json['SkipPlanting'] as bool? ?? true,
+      skipPlanting: json['SkipPlanting'] as bool? ?? false,
     );
   }
 

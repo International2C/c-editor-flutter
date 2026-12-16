@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:c_editor/plugin_api/c_plugin_host.dart';
 import 'package:c_editor/plugins/plugin_manager.dart';
 import 'package:c_editor/plugins/plugin_screen_registry.dart';
+import 'package:c_editor/plugins/plugin_screen_route.dart';
 import 'package:c_editor/widgets/editor_components.dart'
     show EditorPopupMenuTile;
 
 /// Opens a plugin-contributed UI element as a full-screen route.
-void openPluginUiElement(BuildContext context, PluginUiElement element) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (context) => element.builder(context)),
-  );
-}
+Future<bool> openPluginUiElement(
+  BuildContext context,
+  PluginUiElement element,
+) => openPluginScreen(
+  context,
+  title: element.resolvedTitle(context),
+  builder: element.builder,
+  pluginId: element.pluginId,
+  entryId: element.id,
+);
 
 /// AppBar icon buttons for [CPluginUiSlots.editorAppBar].
 List<Widget> pluginEditorAppBarActions(BuildContext context) {

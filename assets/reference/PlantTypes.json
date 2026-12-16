@@ -123,6 +123,7 @@
         "Profession": "shooter",
         "Rare": 0,
         "PlantResourceGroups": [
+          "PlantPeashooter",
           "PlantPeashooterAudio"
         ],
         "Properties": "RTID(PeashooterDefault@PropertySheets)",
@@ -159,6 +160,10 @@
             "AvatarLayers": [
               "custom_07"
             ]
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": []
           }
         ],
         "Attribute": {
@@ -192,7 +197,306 @@
             "physical",
             "pea"
           ]
-        }
+        },
+        "SecondPopAnimRare": [
+          "rare1"
+        ],
+        "ProjectileVisualProfiles": [
+          {
+            "AvatarIndex": 4,
+            "AvatarRare": 1,
+            "Rules": [
+              {
+                "Projectile": "RTID(PeaDefault@ProjectileTypes)",
+                "Variant": 0,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "projectile_strawberry",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "projectile_hit_strawberry",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(GiantPeaDefault@ProjectileTypes)",
+                "Variant": 0,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "giantpea_strawberry",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "giantpea_hit_strawberry",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(DamagePeaDefault@ProjectileTypes)",
+                "Variant": 0,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "projectile_strawberry_lv5",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "projectile_hit_strawberry_lv5",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(GiantDamagePeaDefault@ProjectileTypes)",
+                "Variant": 0,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "plantfood_strawberry_lv5",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 0.5,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "plantfood_hit_strawberry_lv5",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(PeaDefault@ProjectileTypes)",
+                "Variant": 1,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "projectile_greenapple",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "projectile_hit_greenapple",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(GiantPeaDefault@ProjectileTypes)",
+                "Variant": 1,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "giantpea_greenapple",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "giantpea_hit_greenapple",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(DamagePeaDefault@ProjectileTypes)",
+                "Variant": 1,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "projectile_greenapple_lv5",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "projectile_hit_greenapple_lv5",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(GiantDamagePeaDefault@ProjectileTypes)",
+                "Variant": 1,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "plantfood_greenapple_lv5",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 0.5,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "plantfood_hit_greenapple_lv5",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(PeaDefault@ProjectileTypes)",
+                "Variant": 2,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "projectile_blueberry",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "projectile_hit_blueberry",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(GiantPeaDefault@ProjectileTypes)",
+                "Variant": 2,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "giantpea_blueberry",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "giantpea_hit_blueberry",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(DamagePeaDefault@ProjectileTypes)",
+                "Variant": 2,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "projectile_blueberry_lv5",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "projectile_hit_blueberry_lv5",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(GiantDamagePeaDefault@ProjectileTypes)",
+                "Variant": 2,
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE",
+                "FlightAnimation": "plantfood_blueberry_lv5",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 0.5,
+                "ImpactPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_HIT",
+                "ImpactAnimation": "plantfood_hit_blueberry_lv5",
+                "ImpactSoundEvent": "Play_Plant_Peashooter_NewAvatar_Attack_Impact"
+              },
+              {
+                "Projectile": "RTID(FirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "projectile_fire",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 2.857142857142857
+              },
+              {
+                "Projectile": "RTID(UltraFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "projectile_fire_blue",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 2.857142857142857
+              },
+              {
+                "Projectile": "RTID(AvatarUltraFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "projectile_fire_purple",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 2.857142857142857
+              },
+              {
+                "Projectile": "RTID(GiantFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "giantpea_fire",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1.3333333333333333
+              },
+              {
+                "Projectile": "RTID(GiantUltraFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "giantpea_fire_blue",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1.3333333333333333
+              },
+              {
+                "Projectile": "RTID(AvatarGiantUltraFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "giantpea_fire_purple",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1.3333333333333333
+              },
+              {
+                "Projectile": "RTID(DamageFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "projectile_lv5_fire",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 2
+              },
+              {
+                "Projectile": "RTID(DamageFireBluePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "projectile_lv5_fire_blue",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 2
+              },
+              {
+                "Projectile": "RTID(AvatarDamageFireBluePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "projectile_lv5_fire_purple",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 2
+              },
+              {
+                "Projectile": "RTID(GiantDamageFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "plantfood_lv5_fire",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1
+              },
+              {
+                "Projectile": "RTID(GiantDamageFireBluePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "plantfood_lv5_fire_blue",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1
+              },
+              {
+                "Projectile": "RTID(AvatarGiantDamageFireBluePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEASHOOTER_RESKIN_PROJECTILE_FIRE",
+                "FlightAnimation": "plantfood_lv5_fire_purple",
+                "FlightOffset": {
+                  "x": -197,
+                  "y": -197
+                },
+                "DrawScale": 1
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -579,7 +883,6 @@
       ],
       "objdata": {
         "BondTags": [
-          "shroom",
           "poison"
         ],
         "DisplayFamilyId": 50027,
@@ -630,9 +933,6 @@
         "TypeName": "tigerstool",
         "PlantFramework": "PlantTigerstool",
         "Rare": 4,
-        "BondTags": [
-          "poison"
-        ],
         "ExchangeAvatarCost": 800,
         "PlantResourceGroups": [
           "PlantTigerstool",
@@ -10261,6 +10561,7 @@
         "PlantFramework": "PlantCottonYeti",
         "Rare": 2,
         "PlantResourceGroups": [
+          "PlantCottonSnowAudio",
           "PlantCabbagepultAudio",
           "PlantSquashAudio",
           "FreezonEffectGroup"
@@ -10998,6 +11299,12 @@
             "AvatarType": "normal",
             "AvatarLayers": [
               "custom_01"
+            ]
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_02"
             ]
           }
         ]
@@ -12938,6 +13245,12 @@
             "AvatarLayers": [
               "custom_01"
             ]
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_02"
+            ]
           }
         ]
       }
@@ -14560,6 +14873,12 @@
             "AvatarLayers": [
               "custom_02"
             ]
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_03"
+            ]
           }
         ],
         "HomeWorld": "modern"
@@ -15806,10 +16125,9 @@
         ],
         "Properties": "RTID(ImpPearDefault@PropertySheets)",
         "AnimRigClass": "PlantAnimRig",
-        "SeedChooserBigVerticalOffset": 0.3,
+        "SeedChooserBigVerticalOffset": 0.5,
         "PopAnim": "POPANIM_PLANT_IMPPEAR",
         "SeedChooserBigScale": 1.2,
-        "SeedChooserBigVerticalOffset": 0.5,
         "AlmanacBackdropName": "warp",
         "PlantPieceImageName": "IMAGE_UI_FRAGMENT_PIECES_PACKETS_IMPPEAR",
         "AvatarPieceImageName": "IMAGE_UI_FRAGMENT_AVATAR_AVATAR_IMPPEAR",
@@ -18595,7 +18913,7 @@
         "PlantPieceImageName": "IMAGE_UI_FRAGMENT_PIECES_PACKETS_VANILLA",
         "AvatarPieceImageName": "IMAGE_UI_FRAGMENT_AVATAR_AVATAR_VANILLA",
         "AdventureFlags": [
-          "yellow"
+          "blue"
         ],
         "Avatars": [
           {
@@ -18612,9 +18930,6 @@
           }
         ],
         "AvatarPlantFoodLayer": "custom_03",
-        "AdventureFlags": [
-          "blue"
-        ],
         "HomeWorld": "steam"
       }
     },
@@ -18940,6 +19255,26 @@
             "AvatarLayers": [
               "custom_3a",
               "custom_3b"
+            ]
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_04a",
+              "custom_04b",
+              "custom_04c",
+              "custom_04d",
+              "custom_04e",
+              "custom_04f",
+              "custom_04g",
+              "custom_04h",
+              "custom_04i",
+              "custom_04j",
+              "custom_04k",
+              "custom_04l",
+              "custom_04m",
+              "custom_04n",
+              "custom_04o"
             ]
           }
         ],
@@ -21708,6 +22043,12 @@
             "AvatarLayers": [
               "custom_02"
             ]
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_03"
+            ]
           }
         ]
       }
@@ -23090,12 +23431,104 @@
         "PlantFramework": "PlantPeavine",
         "PlantResourceGroups": [
           "PlantPeashooter",
-          "PlantPeavine"
+          "PlantPeavine",
+          "PlantPeavineAudio"
         ],
         "Rare": 4,
         "Properties": "RTID(PlantPeavineDefault@PropertySheets)",
         "AnimRigClass": "PlantAnimRig_Peavine",
         "PopAnim": "POPANIM_PLANT_PEAVINE",
+        "SecondPopAnimRare": [
+          "rare1"
+        ],
+        "ProjectileVisualProfiles": [
+          {
+            "AvatarIndex": 1,
+            "AvatarRare": 1,
+            "Rules": [
+              {
+                "Projectile": "RTID(PeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEAVINE_ZD",
+                "FlightAnimation": "animate1",
+                "FlightOffset": {
+                  "x": -207,
+                  "y": -201
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEAVINE_HIT",
+                "ImpactAnimation": "hit01",
+                "ImpactOffsetY": -8
+              },
+              {
+                "Projectile": "RTID(SnowPeaDefault@ProjectileTypes)",
+                "WeaponSlot": 1,
+                "PlantFood": 0,
+                "FlightPAM": "POPANIM_EFFECTS_PEAVINE_ZD",
+                "FlightAnimation": "animate2",
+                "FlightOffset": {
+                  "x": -207,
+                  "y": -201
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEAVINE_HIT",
+                "ImpactAnimation": "hit02",
+                "ImpactOffsetY": -8
+              },
+              {
+                "Projectile": "RTID(SnowPeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEAVINE_ZD",
+                "FlightAnimation": "animate1",
+                "FlightOffset": {
+                  "x": -207,
+                  "y": -201
+                },
+                "DrawScale": 1,
+                "ImpactPAM": "POPANIM_EFFECTS_PEAVINE_HIT",
+                "ImpactAnimation": "hit01",
+                "ImpactOffsetY": -8
+              },
+              {
+                "Projectile": "RTID(FirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEAVINE_ZD",
+                "FlightAnimation": "animate3",
+                "FlightOffset": {
+                  "x": -207,
+                  "y": -201
+                },
+                "DrawScale": 2.85,
+                "ImpactPAM": "POPANIM_EFFECTS_PEAVINE_HIT",
+                "ImpactAnimation": "hit03",
+                "ImpactOffsetY": -8
+              },
+              {
+                "Projectile": "RTID(UltraFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEAVINE_ZD",
+                "FlightAnimation": "animate4",
+                "FlightOffset": {
+                  "x": -207,
+                  "y": -201
+                },
+                "DrawScale": 2.85,
+                "ImpactPAM": "POPANIM_EFFECTS_PEAVINE_HIT",
+                "ImpactAnimation": "hit04",
+                "ImpactOffsetY": -8
+              },
+              {
+                "Projectile": "RTID(AvatarUltraFirePeaDefault@ProjectileTypes)",
+                "FlightPAM": "POPANIM_EFFECTS_PEAVINE_ZD",
+                "FlightAnimation": "animate5",
+                "FlightOffset": {
+                  "x": -207,
+                  "y": -201
+                },
+                "DrawScale": 2.857,
+                "ImpactPAM": "POPANIM_EFFECTS_PEAVINE_HIT",
+                "ImpactAnimation": "hit05",
+                "ImpactOffsetY": -8
+              }
+            ]
+          }
+        ],
         "SeedChooserBigVerticalOffset": 0.34,
         "SeasonsVerticalOffset": -20.3,
         "PlantPieceImageName": "IMAGE_UI_FRAGMENT_PIECES_PACKETS_PEAVINE",
@@ -23113,6 +23546,10 @@
             "AvatarLayers": [
               "custom_01"
             ]
+          },
+          {
+            "AvatarType": "none",
+            "AvatarLayers": []
           }
         ]
       }
@@ -24398,6 +24835,34 @@
           {
             "AvatarType": "none",
             "AvatarLayers": []
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_04a",
+              "custom_04b",
+              "custom_04c",
+              "custom_04d",
+              "custom_04e",
+              "custom_04f",
+              "custom_04g",
+              "custom_04h",
+              "custom_04i"
+            ]
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_05a",
+              "custom_05b",
+              "custom_05c",
+              "custom_05d",
+              "custom_05e",
+              "custom_05f",
+              "custom_05g",
+              "custom_05h",
+              "custom_05i"
+            ]
           }
         ]
       }
@@ -27356,6 +27821,15 @@
             "AvatarLayers": [
               "custom_01"
             ]
+          },
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_02a",
+              "custom_02a1",
+              "custom_02b",
+              "custom_02b1"
+            ]
           }
         ]
       }
@@ -29526,6 +30000,75 @@
             "AvatarType": "normal",
             "AvatarLayers": [
               "custom_02"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "objclass": "PlantType",
+      "aliases": [
+        "heatherbot"
+      ],
+      "objdata": {
+        "Profession": "warrior",
+        "Attribute": {
+          "Attributes": [
+            {
+              "Type": "hp",
+              "Rank": "none"
+            },
+            {
+              "Type": "plant",
+              "Rank": "none"
+            },
+            {
+              "Type": "attack",
+              "Rank": "B"
+            },
+            {
+              "Type": "range",
+              "Rank": "A"
+            },
+            {
+              "Type": "support",
+              "Rank": "none"
+            },
+            {
+              "Type": "control",
+              "Rank": "B"
+            }
+          ],
+          "Tags": [
+            "physical",
+            "dps"
+          ]
+        },
+        "TypeName": "heatherbot",
+        "PlantFramework": "PlantHeatherbot",
+        "Rare": 4,
+        "PlantResourceGroups": [
+          "PlantHeatherbot",
+          "PlantHeatherbotAudio"
+        ],
+        "Properties": "RTID(HeatherbotDefault@PropertySheets)",
+        "AnimRigClass": "PlantAnimRig_Heatherbot",
+        "PopAnim": "POPANIM_PLANT_HEATHERBOT",
+        "HomeWorld": "tutorial",
+        "PlantPieceImageName": "IMAGE_UI_FRAGMENT_PIECES_PACKETS_HEATHERBOT",
+        "AvatarPieceImageName": "IMAGE_UI_FRAGMENT_AVATAR_AVATAR_HEATHERBOT",
+        "AdventureFlags": [
+          "green",
+          "red",
+          "rotation"
+        ],
+        "Avatars": [
+          {
+            "AvatarType": "normal",
+            "AvatarLayers": [
+              "custom_01a",
+              "custom_01b",
+              "custom_01c"
             ]
           }
         ]

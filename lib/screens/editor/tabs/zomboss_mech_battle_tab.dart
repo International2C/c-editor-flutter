@@ -5,6 +5,7 @@ import 'package:c_editor/data/grid_override_module_utils.dart';
 import 'package:c_editor/data/module_instance_utils.dart';
 import 'package:c_editor/data/models/zomboss_mech_catalog.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/registry/issue_registry.dart';
 import 'package:c_editor/data/repository/zomboss_mech_repository.dart';
 import 'package:c_editor/data/zomboss_eighties_speaker_presets.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
@@ -14,6 +15,7 @@ import 'package:c_editor/screens/editor/others/custom_zomboss_mech_properties_sc
 import 'package:c_editor/screens/editor/others/zomboss_mech_base_selection_screen.dart';
 import 'package:c_editor/screens/editor/others/zomboss_mech_properties_view_screen.dart';
 import 'package:c_editor/widgets/editor_components.dart';
+import 'package:c_editor/widgets/level_issue_banner.dart';
 import 'package:c_editor/widgets/reserved_column_preview_grid.dart';
 import 'package:c_editor/widgets/separated_option_picker_field.dart';
 import 'package:c_editor/widgets/zomboss_mech_editor_widgets.dart';
@@ -591,6 +593,14 @@ class _ZombossMechBattleTabState extends State<ZombossMechBattleTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        for (final issue in LevelIssueRegistry.forLevel(
+          context,
+          widget.levelFile,
+        ).where((issue) => issue.id == 'cannonMechBossWarning'))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: LevelIssueBanner(key: ValueKey(issue.id), issue: issue),
+          ),
         if (!_hasIntroModule)
           Card(
             color: theme.colorScheme.errorContainer,

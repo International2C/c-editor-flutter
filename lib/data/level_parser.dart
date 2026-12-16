@@ -25,10 +25,7 @@ class LevelParser {
   static const _soudacheBackgroundGroup = 'DelayLoad_Background_SouDaChe';
   static const _soudacheBackgroundPrefix = 'IMAGE_BACKGROUNDS_SOUDACHE';
 
-  static const levelJamMusicStageObjclasses = {
-    'EightiesStageProperties',
-    'ModernStageProperties',
-  };
+  static const levelJamMusicStageObjclasses = {'EightiesStageProperties'};
 
   static ParsedLevelData parseLevel(PvzLevelFile levelFile) {
     final objectMap = <String, PvzObject>{};

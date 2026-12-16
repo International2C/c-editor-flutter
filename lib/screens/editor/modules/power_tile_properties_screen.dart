@@ -10,6 +10,7 @@ import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 
 /// Power tile properties. Ported from Z-Editor-master PowerTilePropertiesEP.kt
 class PowerTilePropertiesScreen extends StatefulWidget {
@@ -33,6 +34,11 @@ class PowerTilePropertiesScreen extends StatefulWidget {
 
 typedef _GroupInfo = (String id, String label, Color accent, String fileName);
 
+String _formatPropagationDelay(double value) =>
+    value.isFinite && value == value.roundToDouble()
+    ? value.toInt().toString()
+    : value.toString();
+
 class _PowerTilePropertiesScreenState extends State<PowerTilePropertiesScreen> {
   static const _objClass = 'PowerTileProperties';
   late String _alias;
@@ -41,15 +47,15 @@ class _PowerTilePropertiesScreenState extends State<PowerTilePropertiesScreen> {
   String _selectedGroup = 'alpha';
 
   static const List<_GroupInfo> _groups = [
-    ('alpha', 'Alpha (Green)', Color(0xFF41FF4B), 'tool_powertile_alpha.png'),
-    ('beta', 'Beta (Red)', Color(0xFFFF493A), 'tool_powertile_beta.png'),
-    ('gamma', 'Gamma (Cyan)', Color(0xFF3CFFFF), 'tool_powertile_gamma.png'),
-    ('delta', 'Delta (Yellow)', Color(0xFFFFE837), 'tool_powertile_delta.png'),
+    ('alpha', 'Alpha (Green)', Color(0xFF41FF4B), 'tool_powertile_alpha.webp'),
+    ('beta', 'Beta (Red)', Color(0xFFFF493A), 'tool_powertile_beta.webp'),
+    ('gamma', 'Gamma (Cyan)', Color(0xFF3CFFFF), 'tool_powertile_gamma.webp'),
+    ('delta', 'Delta (Yellow)', Color(0xFFFFE837), 'tool_powertile_delta.webp'),
     (
       'epsilon',
       'Epsilon (Purple)',
       Color(0xFFAB47BC),
-      'tool_powertile_epsilon.png',
+      'tool_powertile_epsilon.webp',
     ),
   ];
 
@@ -127,7 +133,7 @@ class _PowerTilePropertiesScreenState extends State<PowerTilePropertiesScreen> {
     newList.add(
       LinkedTileData(
         group: group,
-        propagationDelay: delay.clamp(0.0, 5.0),
+        propagationDelay: delay,
         location: TileLocationData(mx: mx, my: my),
       ),
     );
@@ -154,13 +160,12 @@ class _PowerTilePropertiesScreenState extends State<PowerTilePropertiesScreen> {
   }
 
   void _updateDelay(LinkedTileData tile, double delay) {
-    final d = delay.clamp(0.0, 5.0);
     final newList = _data.linkedTiles.map((t) {
       if (t.location.mx == tile.location.mx &&
           t.location.my == tile.location.my) {
         return LinkedTileData(
           group: t.group,
-          propagationDelay: d,
+          propagationDelay: delay,
           location: t.location,
         );
       }
@@ -562,16 +567,22 @@ class _PropagationDelayFieldState extends State<_PropagationDelayField> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: _fmt(widget.initialDelay));
+    _controller = TextEditingController(
+      text: _formatPropagationDelay(widget.initialDelay),
+    );
     _focus = FocusNode()..addListener(() => setState(() {}));
   }
 
   @override
   void didUpdateWidget(covariant _PropagationDelayField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialDelay != widget.initialDelay) {
-      final t = _fmt(widget.initialDelay);
-      if (_controller.text != t) _controller.text = t;
+    if (oldWidget.initialDelay != widget.initialDelay &&
+        double.tryParse(_controller.text.trim()) != widget.initialDelay) {
+      final t = _formatPropagationDelay(widget.initialDelay);
+      _controller.value = TextEditingValue(
+        text: t,
+        selection: TextSelection.collapsed(offset: t.length),
+      );
     }
   }
 
@@ -582,18 +593,13 @@ class _PropagationDelayFieldState extends State<_PropagationDelayField> {
     super.dispose();
   }
 
-  String _fmt(double v) {
-    if ((v * 100).round() % 100 == 0) return v.toStringAsFixed(0);
-    return v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-
   @override
   Widget build(BuildContext context) {
     final base = editorInputDecoration(
       context,
       focusColor: widget.accentColor,
       isFocused: _focus.hasFocus,
-    );
+    ).copyWith(errorMaxLines: 3);
     final decoration = widget.compact
         ? base.copyWith(
             isDense: true,
@@ -609,16 +615,19 @@ class _PropagationDelayFieldState extends State<_PropagationDelayField> {
       child: EditorResponsiveInputField(
         label: widget.label,
         decoration: decoration,
-        builder: (context, decoration) => TextField(
+        builder: (context, decoration) => TextFormField(
           controller: _controller,
           focusNode: _focus,
           style: widget.compact ? Theme.of(context).textTheme.bodyMedium : null,
           textAlign: widget.compact ? TextAlign.center : TextAlign.start,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: decoration,
+          autovalidateMode: AutovalidateMode.always,
+          validator: (text) =>
+              validateEditorNumber(context, text, min: 0, max: 5),
           onChanged: (s) {
-            final v = double.tryParse(s.trim());
-            if (v != null) widget.onChanged(v.clamp(0.0, 5.0));
+            final v = parseEditorNumber(s);
+            if (v != null) widget.onChanged(v.toDouble());
           },
         ),
       ),
@@ -655,7 +664,7 @@ class _CellEditDialogState extends State<_CellEditDialog> {
     super.initState();
     _group = widget.existing?.group;
     _delayController = TextEditingController(
-      text: _fmtDelay(widget.existing?.propagationDelay ?? 1.5),
+      text: _formatPropagationDelay(widget.existing?.propagationDelay ?? 1.5),
     );
     _delayFocus = FocusNode()..addListener(() => setState(() {}));
   }
@@ -667,11 +676,6 @@ class _CellEditDialogState extends State<_CellEditDialog> {
     super.dispose();
   }
 
-  String _fmtDelay(double v) {
-    if ((v * 100).round() % 100 == 0) return v.toStringAsFixed(0);
-    return v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -679,7 +683,7 @@ class _CellEditDialogState extends State<_CellEditDialog> {
     final accent = theme.colorScheme.primary;
 
     return AlertDialog(
-    constraints: const BoxConstraints.tightFor(width: 560),
+      constraints: const BoxConstraints.tightFor(width: 560),
       title: Text(l10n?.powerTileDialogEditCell ?? 'Edit cell'),
       content: SingleChildScrollView(
         child: Column(
@@ -702,6 +706,12 @@ class _CellEditDialogState extends State<_CellEditDialog> {
               isExpanded: true,
               value: _group,
               items: [
+                if (_group != null &&
+                    !widget.groups.any((group) => group.$1 == _group))
+                  DropdownMenuItem<String?>(
+                    value: _group,
+                    child: Text(_group!),
+                  ),
                 DropdownMenuItem<String?>(
                   value: null,
                   child: Text(l10n?.powerTileDialogNone ?? 'None'),
@@ -725,14 +735,17 @@ class _CellEditDialogState extends State<_CellEditDialog> {
                     context,
                     focusColor: accent,
                     isFocused: _delayFocus.hasFocus,
-                  ),
-                  builder: (context, decoration) => TextField(
+                  ).copyWith(errorMaxLines: 3),
+                  builder: (context, decoration) => TextFormField(
                     controller: _delayController,
                     focusNode: _delayFocus,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                     decoration: decoration,
+                    autovalidateMode: AutovalidateMode.always,
+                    validator: (text) =>
+                        validateEditorNumber(context, text, min: 0, max: 5),
                   ),
                 ),
               ),
@@ -750,9 +763,11 @@ class _CellEditDialogState extends State<_CellEditDialog> {
             if (_group == null) {
               widget.onApply(null, 0);
             } else {
-              final parsed = double.tryParse(_delayController.text.trim());
-              final delay = (parsed ?? widget.existing?.propagationDelay ?? 1.5)
-                  .clamp(0.0, 5.0);
+              final parsed = parseEditorNumber(_delayController.text);
+              final delay =
+                  parsed?.toDouble() ??
+                  widget.existing?.propagationDelay ??
+                  1.5;
               widget.onApply(_group, delay);
             }
             Navigator.pop(context);

@@ -81,7 +81,13 @@ class _SpawnGraveStonesEventScreenState
   }
 
   void _sync() {
-    _moduleObj.objData = _data.toJson();
+    _moduleObj.objData = GridItemRepository.ensurePlacementResources(
+      _data.toJson(),
+      _data.gravestonePool.map((item) => item.type),
+      previousPayload: _moduleObj.objData is Map
+          ? Map<String, dynamic>.from(_moduleObj.objData as Map)
+          : null,
+    );
     GridItemRepository.cleanupUnusedCustomGridItemTypes(widget.levelFile);
     widget.onChanged();
     setState(() {});
@@ -182,7 +188,10 @@ class _SpawnGraveStonesEventScreenState
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: Text(l10n?.warning ?? 'Warning'),
+        title: Text(
+          l10n?.spawnGravestonesCrashProneItemsTitle ??
+              'Unsupported grid item spawning method',
+        ),
         content: Text(
           l10n?.spawnGravestonesCrashProneItemsWarning ??
               'Spawning Heavy Shield or Cavalry Lance through the "Grid Item Spawn" event causes the level to crash. Please spawn it another way.',
@@ -331,13 +340,13 @@ class _SpawnGraveStonesEventScreenState
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(editorErrorIcon, color: theme.colorScheme.error),
+            Icon(editorErrorIcon, color: theme.colorScheme.onErrorContainer),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 l10n?.spawnGravestonesCrashProneItemsWarning ??
                     'Spawning Heavy Shield or Cavalry Lance through the "Grid Item Spawn" event causes the level to crash. Please spawn it another way.',
-                style: TextStyle(color: theme.colorScheme.error),
+                style: TextStyle(color: theme.colorScheme.onErrorContainer),
               ),
             ),
           ],
@@ -560,6 +569,9 @@ class _SpawnGraveStonesEventScreenState
     final resourceKey = 'griditem_$displayTypeName';
     final displayName = ResourceNames.lookup(context, resourceKey);
     final name = displayName != resourceKey ? displayName : displayTypeName;
+    final invalidForeground = isValid
+        ? null
+        : theme.colorScheme.onErrorContainer;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -576,6 +588,7 @@ class _SpawnGraveStonesEventScreenState
           children: [
             PresetAwareGridItemIcon(
               typeName: displayTypeName,
+              levelFile: widget.levelFile,
               size: 48,
               fit: BoxFit.contain,
             ),
@@ -588,6 +601,7 @@ class _SpawnGraveStonesEventScreenState
                     name,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
+                      color: invalidForeground,
                     ),
                   ),
                   Text(
@@ -595,7 +609,7 @@ class _SpawnGraveStonesEventScreenState
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: isValid
                           ? theme.colorScheme.onSurfaceVariant
-                          : theme.colorScheme.error,
+                          : invalidForeground,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -607,13 +621,35 @@ class _SpawnGraveStonesEventScreenState
               width: 104,
               child: EditorResponsiveInputField(
                 label: l10n?.count ?? 'Count',
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
+                externalLabelStyle: isValid
+                    ? null
+                    : theme.textTheme.bodySmall?.copyWith(
+                        color: invalidForeground,
+                      ),
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
                   isDense: true,
+                  labelStyle: TextStyle(color: invalidForeground),
+                  floatingLabelStyle: TextStyle(color: invalidForeground),
+                  enabledBorder: isValid
+                      ? null
+                      : OutlineInputBorder(
+                          borderSide: BorderSide(color: invalidForeground!),
+                        ),
+                  focusedBorder: isValid
+                      ? null
+                      : OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: invalidForeground!,
+                            width: 2,
+                          ),
+                        ),
                 ),
                 builder: (context, decoration) => TextFormField(
                   initialValue: '${item.count}',
                   decoration: decoration,
+                  style: TextStyle(color: invalidForeground),
+                  cursorColor: invalidForeground,
                   keyboardType: TextInputType.number,
                   inputFormatters: const [PositiveIntegerInputFormatter()],
                   onChanged: (s) {
@@ -626,6 +662,7 @@ class _SpawnGraveStonesEventScreenState
             const SizedBox(width: 8),
             IconButton(
               icon: const Icon(Icons.delete_outline),
+              color: invalidForeground,
               tooltip: l10n?.delete ?? 'Delete',
               onPressed: () => _removeItem(index),
             ),

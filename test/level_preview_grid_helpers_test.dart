@@ -7,6 +7,44 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('reads only referenced initial plant protection targets', () {
+    PvzObject protection(String alias, String plant, int x, int y) => PvzObject(
+      aliases: [alias],
+      objClass: 'StarChallengeProtectPlantProps',
+      objData: {
+        'Plants': [
+          {'PlantType': plant, 'GridX': x, 'GridY': y},
+        ],
+      },
+    );
+
+    final level = PvzLevelFile(
+      objects: [
+        PvzObject(
+          aliases: const ['Challenges'],
+          objClass: 'StarChallengeModuleProperties',
+          objData: const <String, dynamic>{
+            'Challenges': [
+              ['RTID(ProtectMagnetshroom@CurrentLevel)'],
+              [
+                'RTID(ProtectMagnetshroom@CurrentLevel)',
+                'RTID(Missing@CurrentLevel)',
+              ],
+            ],
+          },
+        ),
+        protection('ProtectMagnetshroom', 'magnetshroom', 4, 2),
+        protection('Unreferenced', 'sunflower', 0, 0),
+      ],
+    );
+
+    final target = readInitialProtectedPlants(level).single;
+    expect(
+      (target.plantType, target.gridX, target.gridY),
+      ('magnetshroom', 4, 2),
+    );
+  });
+
   group('level overview tunnel variants', () {
     test('recognizes expedition tiles by alias or brick map index', () {
       final byAlias = PvzObject(

@@ -315,17 +315,17 @@ class _VaseBreakerTabState extends State<VaseBreakerTab> {
     int current,
     bool isError,
   ) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = isError ? colors.onErrorContainer : null;
     return Card(
-      color: isError ? Theme.of(context).colorScheme.errorContainer : null,
+      color: isError ? colors.errorContainer : null,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Row(
           children: [
             Icon(
               isError ? editorWarningIcon : Icons.check_circle,
-              color: isError
-                  ? Theme.of(context).colorScheme.error
-                  : Colors.green,
+              color: isError ? foreground : Colors.green,
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -334,7 +334,10 @@ class _VaseBreakerTabState extends State<VaseBreakerTab> {
                 children: [
                   Text(
                     l10n?.vaseCapacityTitle ?? 'Vase Capacity',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: foreground,
+                    ),
                   ),
                   Text(
                     l10n?.vaseCapacitySummary(
@@ -342,6 +345,7 @@ class _VaseBreakerTabState extends State<VaseBreakerTab> {
                           total.toString(),
                         ) ??
                         'Assigned: $current / Total Slots: $total',
+                    style: TextStyle(color: foreground),
                   ),
                 ],
               ),
@@ -739,13 +743,17 @@ class _InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      color: theme.colorScheme.errorContainer.withValues(alpha: 0.5),
+      color: theme.colorScheme.errorContainer,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info_outline, color: theme.colorScheme.error, size: 24),
+            Icon(
+              Icons.info_outline,
+              color: theme.colorScheme.onErrorContainer,
+              size: 24,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

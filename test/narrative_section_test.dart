@@ -39,6 +39,8 @@ void main() {
         NarrativeSectionId.memorySeason30,
         NarrativeSectionId.memorySeason31,
         NarrativeSectionId.memorySeason32,
+        NarrativeSectionId.memorySeason33,
+        NarrativeSectionId.memorySeason34,
         NarrativeSectionId.secretRealm,
         NarrativeSectionId.twoPlayerDuel,
         NarrativeSectionId.pennysPursuit,
@@ -78,6 +80,8 @@ void main() {
         NarrativeSectionId.memorySeason30: 15,
         NarrativeSectionId.memorySeason31: 15,
         NarrativeSectionId.memorySeason32: 15,
+        NarrativeSectionId.memorySeason33: 2,
+        NarrativeSectionId.memorySeason34: 1,
         NarrativeSectionId.secretRealm: 31,
         NarrativeSectionId.twoPlayerDuel: 3,
         NarrativeSectionId.pennysPursuit: 2,
@@ -86,14 +90,14 @@ void main() {
         NarrativeSectionId.cardClash: 4,
         NarrativeSectionId.plantEncounter: 19,
         NarrativeSectionId.travelLog: 22,
-        NarrativeSectionId.zenGarden: 4,
+        NarrativeSectionId.zenGarden: 12,
         NarrativeSectionId.pinataParty: 9,
         NarrativeSectionId.systemTutorials: 130,
       };
       const expectedCategoryCounts = <NarrativeCategory, int>{
         NarrativeCategory.mainWorlds: 302,
-        NarrativeCategory.memoryLane: 96,
-        NarrativeCategory.otherModes: 141,
+        NarrativeCategory.memoryLane: 99,
+        NarrativeCategory.otherModes: 149,
         NarrativeCategory.systemTutorials: 130,
       };
 
@@ -132,6 +136,20 @@ void main() {
     },
   );
 
+  test('Season 33 weekly dialogues follow chronological order', () async {
+    for (final language in ['zh', 'en', 'ru']) {
+      final catalog = await NarrativeCatalog.load(Locale(language));
+      final entries = catalog.entriesForSection(
+        NarrativeSectionId.memorySeason33,
+      );
+      expect(entries.map((entry) => entry.groupId), [
+        'MEMORY_FALLBACK_UPDATE_WARNING',
+        'S34_060_KLOTSKI_HINT',
+      ]);
+      expect(entries.map((entry) => entry.number), ['3.8.1', '3.8.2']);
+    }
+  });
+
   test(
     'mode tutorials lead their sections and secret realms use release order',
     () async {
@@ -148,6 +166,22 @@ void main() {
       };
       for (final entry in leadingTutorials.entries) {
         expect(catalog.entriesForSection(entry.key).first.groupId, entry.value);
+      }
+
+      for (final language in ['zh', 'en', 'ru']) {
+        final localized = await NarrativeCatalog.load(Locale(language));
+        expect(
+          localized
+              .entriesForSection(NarrativeSectionId.cardClash)
+              .map((entry) => entry.groupId),
+          [
+            'TUTORIAL_CARD_GAME_INTRO',
+            'CARD_GAME_START_INTRO',
+            'CARD_GAME_TURN2_INTRO',
+            'CARD_GAME_END_INTRO',
+          ],
+          reason: language,
+        );
       }
 
       final secretRealm = catalog.entriesForSection(
@@ -351,6 +385,14 @@ void main() {
       'EYGPT_OUTRO_ZOMBOSS',
     ];
     const zenGardenOrder = <String>[
+      'TUTORIAL_ZENGARDEN_SHOP',
+      'TUTORIAL_ZENGARDEN_PLANT_STEP1',
+      'TUTORIAL_ZENGARDEN_PLANT_STEP2',
+      'TUTORIAL_ZENGARDEN_PLANT_STEP3',
+      'TUTORIAL_ZENGARDEN_PLANT_STEP4',
+      'TUTORIAL_ZENGARDEN_ORDER_STEP1',
+      'TUTORIAL_ZENGARDEN_ORDER_STEP2',
+      'TUTORIAL_ZENGARDEN_ORDER_STEP3',
       'ZEN_GARDEN_MARIGOLD_TUTORIAL_WELCOME',
       'ZEN_GARDEN_MARIGOLD_TUTORIAL_SPEED_UP',
       'ZEN_GARDEN_INTRO_TUTORIAL_SPEED_UP',

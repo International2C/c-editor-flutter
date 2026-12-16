@@ -20,6 +20,7 @@ DART_DEFINES="$(bash .github/scripts/flutter-dart-defines.sh)"
 # Compile the RSB export Web Worker (flutter build web does not compile it) so
 # heavy pack/unpack runs off the UI thread. Must run after `flutter pub get`.
 dart compile js web/rsb_worker.dart -o web/rsb_worker.dart.js -O2
+dart compile js web/apk_worker.dart -o web/apk_worker.dart.js -O2
 
 # JS (dart2js) target on purpose — no `--wasm`, to compare non-wasm performance.
 # --no-tree-shake-icons: plugins use runtime IconData(codePoint).

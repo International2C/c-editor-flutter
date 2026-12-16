@@ -6,6 +6,7 @@ import 'package:c_editor/data/repository/custom_stage_preset_repository.dart';
 import 'package:c_editor/data/repository/fish_properties_repository.dart';
 import 'package:c_editor/data/repository/fish_type_repository.dart';
 import 'package:c_editor/data/repository/grid_item_repository.dart';
+import 'package:c_editor/data/repository/gladiator_row_config_repository.dart';
 import 'package:c_editor/data/repository/plant_repository.dart';
 import 'package:c_editor/data/repository/portal_repository.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
@@ -95,6 +96,7 @@ abstract final class AppBootstrap {
       BootstrapLoadingCategory.reference,
     );
     await ReferenceRepository.init();
+    await GladiatorRowConfigRepository.init();
     dataTick(BootstrapLoadingCategory.reference);
 
     onProgress?.call(

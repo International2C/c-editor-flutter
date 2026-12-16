@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:c_editor/data/custom_zombie_level_utils.dart';
 import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/placement_json_preserver.dart';
 import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
@@ -51,6 +54,7 @@ class _ZombieTentWaveEventScreenState extends State<ZombieTentWaveEventScreen> {
   int _selectedY = 0;
   int? _tentToDelete;
   String _defaultTentType = ZombieTentData.zombieTentTypeFestival;
+  late PlacementJsonPreserver<ZombieTentData> _json;
 
   bool get _isDeepSeaLawn =>
       LevelParser.isDeepSeaLawnFromFile(widget.levelFile);
@@ -89,10 +93,29 @@ class _ZombieTentWaveEventScreenState extends State<ZombieTentWaveEventScreen> {
     if (_data.zombieTents.isNotEmpty) {
       _defaultTentType = _data.zombieTents.last.tentType;
     }
+    _json = PlacementJsonPreserver<ZombieTentData>(
+      moduleJson: _moduleObj.objData is Map
+          ? Map<String, dynamic>.from(_moduleObj.objData as Map)
+          : <String, dynamic>{},
+      items: _data.zombieTents,
+      fieldName: 'ZombieTents',
+      itemFields: const {
+        'Column',
+        'Row',
+        'Hitpoints',
+        'ProductionInterval',
+        'TentType',
+        'ZombieTypesToSpawn',
+      },
+    );
   }
 
   void _sync() {
-    _moduleObj.objData = _data.toJson();
+    _moduleObj.objData = _json.encode(
+      moduleJson: _data.toJson(),
+      items: _data.zombieTents,
+      itemJson: (tent) => tent.toJson(),
+    );
     widget.onChanged();
     setState(() {});
   }
@@ -103,10 +126,17 @@ class _ZombieTentWaveEventScreenState extends State<ZombieTentWaveEventScreen> {
   }
 
   void _updateTent(int index, ZombieTentData tent) {
-    final tents = List<ZombieTentData>.from(_data.zombieTents);
-    tents[index] = tent;
+    // Retain the placement identity while typing so its drag wrapper and
+    // editable card remain mounted throughout each numeric change.
+    final current = _data.zombieTents[index];
+    current.column = tent.column;
+    current.row = tent.row;
+    current.hitpoints = tent.hitpoints;
+    current.productionInterval = tent.productionInterval;
+    current.tentType = tent.tentType;
+    current.zombieTypesToSpawn = tent.zombieTypesToSpawn;
     _defaultTentType = tent.tentType;
-    _replaceTents(tents);
+    _sync();
   }
 
   void _addTent() {
@@ -123,6 +153,48 @@ class _ZombieTentWaveEventScreenState extends State<ZombieTentWaveEventScreen> {
     _replaceTents(tents);
     setState(() => _tentToDelete = null);
   }
+
+  void _copyTent(ZombieTentData tent) {
+    if (!_data.zombieTents.contains(tent)) return;
+    final copy = ZombieTentData.fromJson(
+      jsonDecode(jsonEncode(_json.encodeItem(tent, tent.toJson())))
+          as Map<String, dynamic>,
+    );
+    _json.copyExtras(tent, copy);
+    _replaceTents([..._data.zombieTents, copy]);
+  }
+
+  void _moveTent(Object item, int column, int row) {
+    if (item is! ZombieTentData || !_data.zombieTents.contains(item)) return;
+    if (item.column == column + 1 && item.row == row + 1) return;
+    item.column = column + 1;
+    item.row = row + 1;
+    _selectedX = column;
+    _selectedY = row;
+    _sync();
+  }
+
+  Widget _dragTent(ZombieTentData tent, Widget child) => PlacementDraggable(
+    key: ObjectKey(tent),
+    scope: this,
+    item: tent,
+    feedback: GridItemIcon(
+      typeName: tent.tentType,
+      size: 48,
+      fit: BoxFit.contain,
+    ),
+    child: child,
+  );
+
+  Widget _tentCell(ZombieTentData? tent, int column, int row, Widget child) =>
+      PlacementDropTarget(
+        key: ValueKey('tent-placement-cell-$column-$row'),
+        scope: this,
+        column: column,
+        row: row,
+        onMove: _moveTent,
+        child: tent == null ? child : _dragTent(tent, child),
+      );
 
   void _addZombie(int tentIndex) {
     (widget.onRequestZombieMultiSelection ?? widget.onRequestZombieSelection)((
@@ -148,11 +220,7 @@ class _ZombieTentWaveEventScreenState extends State<ZombieTentWaveEventScreen> {
         tent.zombieTypesToSpawn,
       );
       final current = zombies[zombieIndex];
-      zombies[zombieIndex] = ZombieTentSpawnEntryData(
-        zombieTypeName: id,
-        weight: current.weight,
-        level: current.level,
-      );
+      zombies[zombieIndex] = current.copyWith(zombieTypeName: id);
       _updateTent(tentIndex, tent.copyWith(zombieTypesToSpawn: zombies));
     });
   }
@@ -273,115 +341,128 @@ class _ZombieTentWaveEventScreenState extends State<ZombieTentWaveEventScreen> {
         onTap: () => FocusScope.of(context).unfocus(),
         child: Stack(
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  EditorAliasInputField(
-                    alias: _alias,
-                    levelFile: widget.levelFile,
-                    onAliasChanged: _handleAliasChanged,
-                    onChanged: widget.onChanged,
-                  ),
-                  const SizedBox(height: 16),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n?.selectedPosition ?? 'Selected position',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+            PlacementDragScrollArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    EditorAliasInputField(
+                      alias: _alias,
+                      levelFile: widget.levelFile,
+                      onAliasChanged: _handleAliasChanged,
+                      onChanged: widget.onChanged,
+                    ),
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n?.selectedPosition ?? 'Selected position',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                          Text(
-                            'R${_selectedY + 1} : C${_selectedX + 1}',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.primary,
+                            Text(
+                              'R${_selectedY + 1} : C${_selectedX + 1}',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.primary,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          _buildGrid(),
-                        ],
+                            const SizedBox(height: 16),
+                            _buildGrid(),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n?.zombieTentSectionTitle ?? 'Tents at selected tile',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ...tentsAtPosition.map(
-                    (e) => Padding(
-                      key: ValueKey(
-                        'tent_${_data.zombieTents.length}_${e.index}',
-                      ),
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _TentEditorCard(
-                        tent: e.tent,
-                        showCoordinates: false,
-                        tentTypeLabel: _tentTypeLabel,
-                        l10n: l10n,
-                        levelMin: _levelMin,
-                        levelMax: _levelMax,
-                        onDelete: () => setState(() => _tentToDelete = e.index),
-                        onChanged: (next) => _updateTent(e.index, next),
-                        onAddZombie: () => _addZombie(e.index),
-                        onRemoveZombie: (zi) => _removeZombie(e.index, zi),
-                        onSwitchZombie: (zi) => _switchZombie(e.index, zi),
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: FilledButton.icon(
-                      onPressed: _addTent,
-                      icon: const Icon(Icons.add),
-                      label: Text(l10n?.zombieTentAddTent ?? 'Add tent'),
-                    ),
-                  ),
-                  if (tentsOutside.isNotEmpty) ...[
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     Text(
-                      l10n?.outsideLawnItems ?? 'Objects outside the lawn',
+                      l10n?.zombieTentSectionTitle ?? 'Tents at selected tile',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ...tentsOutside.map(
+                    ...tentsAtPosition.map(
                       (e) => Padding(
                         key: ValueKey(
                           'tent_${_data.zombieTents.length}_${e.index}',
                         ),
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: _TentEditorCard(
-                          tent: e.tent,
-                          showCoordinates: true,
-                          tentTypeLabel: _tentTypeLabel,
-                          l10n: l10n,
-                          levelMin: _levelMin,
-                          levelMax: _levelMax,
-                          onDelete: () =>
-                              setState(() => _tentToDelete = e.index),
-                          onChanged: (next) => _updateTent(e.index, next),
-                          onAddZombie: () => _addZombie(e.index),
-                          onRemoveZombie: (zi) => _removeZombie(e.index, zi),
-                          onSwitchZombie: (zi) => _switchZombie(e.index, zi),
+                        child: _dragTent(
+                          e.tent,
+                          _TentEditorCard(
+                            tent: e.tent,
+                            onCopy: () => _copyTent(e.tent),
+                            showCoordinates: false,
+                            tentTypeLabel: _tentTypeLabel,
+                            l10n: l10n,
+                            levelMin: _levelMin,
+                            levelMax: _levelMax,
+                            onDelete: () =>
+                                setState(() => _tentToDelete = e.index),
+                            onChanged: (next) => _updateTent(e.index, next),
+                            onAddZombie: () => _addZombie(e.index),
+                            onRemoveZombie: (zi) => _removeZombie(e.index, zi),
+                            onSwitchZombie: (zi) => _switchZombie(e.index, zi),
+                          ),
                         ),
                       ),
                     ),
+                    Center(
+                      child: FilledButton.icon(
+                        onPressed: _addTent,
+                        icon: const Icon(Icons.add),
+                        label: Text(l10n?.zombieTentAddTent ?? 'Add tent'),
+                      ),
+                    ),
+                    if (tentsOutside.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      Text(
+                        l10n?.outsideLawnItems ?? 'Objects outside the lawn',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...tentsOutside.map(
+                        (e) => Padding(
+                          key: ValueKey(
+                            'tent_${_data.zombieTents.length}_${e.index}',
+                          ),
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _dragTent(
+                            e.tent,
+                            _TentEditorCard(
+                              tent: e.tent,
+                              onCopy: () => _copyTent(e.tent),
+                              showCoordinates: true,
+                              tentTypeLabel: _tentTypeLabel,
+                              l10n: l10n,
+                              levelMin: _levelMin,
+                              levelMax: _levelMax,
+                              onDelete: () =>
+                                  setState(() => _tentToDelete = e.index),
+                              onChanged: (next) => _updateTent(e.index, next),
+                              onAddZombie: () => _addZombie(e.index),
+                              onRemoveZombie: (zi) =>
+                                  _removeZombie(e.index, zi),
+                              onSwitchZombie: (zi) =>
+                                  _switchZombie(e.index, zi),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 32),
                   ],
-                  const SizedBox(height: 32),
-                ],
+                ),
               ),
             ),
             if (_tentToDelete != null)
@@ -436,58 +517,66 @@ class _ZombieTentWaveEventScreenState extends State<ZombieTentWaveEventScreen> {
                           .toList();
                       final count = cellTents.length;
                       return Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() {
-                            _selectedX = col;
-                            _selectedY = row;
-                          }),
-                          child: Container(
-                            margin: const EdgeInsets.all(0.5),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? theme.colorScheme.primary.withValues(
-                                      alpha: 0.2,
-                                    )
-                                  : Colors.transparent,
-                              border: Border.all(
+                        child: _tentCell(
+                          cellTents.firstOrNull,
+                          col,
+                          row,
+                          GestureDetector(
+                            onTap: () => setState(() {
+                              _selectedX = col;
+                              _selectedY = row;
+                            }),
+                            child: Container(
+                              margin: const EdgeInsets.all(0.5),
+                              decoration: BoxDecoration(
                                 color: isSelected
-                                    ? theme.colorScheme.primary
-                                    : const Color(
-                                        0xFF6B899A,
-                                      ).withValues(alpha: 0.35),
+                                    ? theme.colorScheme.primary.withValues(
+                                        alpha: 0.2,
+                                      )
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: isSelected
+                                      ? theme.colorScheme.primary
+                                      : const Color(
+                                          0xFF6B899A,
+                                        ).withValues(alpha: 0.35),
+                                ),
                               ),
-                            ),
-                            child: count == 0
-                                ? null
-                                : LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      final firstTent = cellTents.first;
-                                      return Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          Positioned.fill(
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(2),
-                                              child: FittedBox(
-                                                fit: BoxFit.contain,
-                                                child: GridItemIcon(
-                                                  typeName: firstTent.tentType,
-                                                  size: 32,
+                              child: count == 0
+                                  ? null
+                                  : LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        final firstTent = cellTents.first;
+                                        return Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Positioned.fill(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  2,
+                                                ),
+                                                child: FittedBox(
                                                   fit: BoxFit.contain,
-                                                  borderRadius: 4,
+                                                  child: GridItemIcon(
+                                                    typeName:
+                                                        firstTent.tentType,
+                                                    size: 32,
+                                                    fit: BoxFit.contain,
+                                                    borderRadius: 4,
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                          if (count > 1)
-                                            GridCellCountBadge(
-                                              label: '+${count - 1}',
-                                              cellWidth: constraints.maxWidth,
-                                            ),
-                                        ],
-                                      );
-                                    },
-                                  ),
+                                            if (count > 1)
+                                              GridCellCountBadge(
+                                                label: '+${count - 1}',
+                                                cellWidth: constraints.maxWidth,
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                            ),
                           ),
                         ),
                       );
@@ -512,6 +601,7 @@ class _TentEditorCard extends StatelessWidget {
     required this.levelMin,
     required this.levelMax,
     required this.onDelete,
+    required this.onCopy,
     required this.onChanged,
     required this.onAddZombie,
     required this.onRemoveZombie,
@@ -525,6 +615,7 @@ class _TentEditorCard extends StatelessWidget {
   final int levelMin;
   final int levelMax;
   final VoidCallback onDelete;
+  final VoidCallback onCopy;
   final void Function(ZombieTentData tent) onChanged;
   final VoidCallback onAddZombie;
   final void Function(int zombieIndex) onRemoveZombie;
@@ -593,6 +684,11 @@ class _TentEditorCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: PlacementCopyButton(onPressed: onCopy),
+            ),
+            const SizedBox(height: 8),
             if (showCoordinates) ...[
               Text(
                 'R${tent.row} : C${tent.column}',
@@ -885,13 +981,7 @@ class _SpawnEntryRow extends StatelessWidget {
                     onChanged: (v) {
                       final n = num.tryParse(v);
                       if (n == null) return;
-                      onUpdate(
-                        ZombieTentSpawnEntryData(
-                          zombieTypeName: entry.zombieTypeName,
-                          weight: n,
-                          level: entry.level,
-                        ),
-                      );
+                      onUpdate(entry.copyWith(weight: n));
                     },
                   ),
                 );
@@ -916,13 +1006,7 @@ class _SpawnEntryRow extends StatelessWidget {
                         decoration: decoration,
                         onChanged: (level) {
                           if (level == null) return;
-                          onUpdate(
-                            ZombieTentSpawnEntryData(
-                              zombieTypeName: entry.zombieTypeName,
-                              weight: entry.weight,
-                              level: level,
-                            ),
-                          );
+                          onUpdate(entry.copyWith(level: level));
                         },
                       ),
                 );

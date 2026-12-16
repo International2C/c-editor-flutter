@@ -392,6 +392,13 @@ void main() {
         find.descendant(of: card, matching: find.byType(Image)),
         findsNWidgets(7),
       );
+      final symbols = tester.widgetList<Image>(
+        find.descendant(of: card, matching: find.byType(Image)),
+      );
+      expect(symbols.map((image) => (image.image as AssetImage).assetName), [
+        for (final asset in [2, 3, 1, 4, 5, 7, 6])
+          'assets/images/others/camelminigame_$asset.webp',
+      ]);
       expect(
         find.descendant(of: card, matching: find.byType(TextField)),
         findsNothing,
@@ -417,6 +424,17 @@ void main() {
         await tester.pump();
       }
       expect(level.objects[1].objData['CardTypesUsed'], 1);
+      for (final asset in [1, 2, 3, 4, 5, 6, 7]) {
+        final opacity = tester.widget<Opacity>(
+          find
+              .ancestor(
+                of: find.byKey(ValueKey('camelCardTypeIcon$asset')),
+                matching: find.byType(Opacity),
+              )
+              .first,
+        );
+        expect(opacity.opacity, asset == 2 ? 1 : 0.25);
+      }
       expect(
         tester
             .widget<IconButton>(

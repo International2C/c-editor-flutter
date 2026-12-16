@@ -11,6 +11,7 @@ import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/level_issue_banner.dart';
 
 const String _kUnknownIconPath = 'assets/images/others/unknown.webp';
 
@@ -223,6 +224,8 @@ class _PVZ1SeeingStarsModuleScreenState
         .where(
           (w) =>
               w.id == 'seeingStarsWinConWarning' ||
+              w.id == 'seeingStarsMissingWaveContainer' ||
+              w.id == 'seeingStarsLoopOutOfRange' ||
               w.id == 'seeingStarsCompatibilityWarning',
         );
 
@@ -265,11 +268,10 @@ class _PVZ1SeeingStarsModuleScreenState
             ),
             for (final warning in warnings) ...[
               const SizedBox(height: 16),
-              EditorWarningBanner(
+              LevelIssueBanner(
                 key: ValueKey(warning.id),
                 margin: EdgeInsets.zero,
-                title: warning.title,
-                message: warning.message,
+                issue: warning,
               ),
             ],
             const SizedBox(height: 16),

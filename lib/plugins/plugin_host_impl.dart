@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:c_editor/bloc/settings/settings_cubit.dart';
 import 'package:c_editor/data/repository/level_repository.dart';
 import 'package:c_editor/plugin_api/c_plugin_host.dart';
 import 'package:c_editor/plugins/active_editor_session.dart';
@@ -60,22 +62,33 @@ class PluginHostImpl implements CPluginHost {
     required this.registry,
     ActiveEditorSession? session,
   }) : _assets = assets,
+       mediaEpoch = registry.mediaEpochForPlugin(pluginId),
+       _configGeneration = PluginConfigStore.instance.generationFor(pluginId),
        _session = session ?? ActiveEditorSession.instance;
 
   @override
   final String pluginId;
 
   final CPluginAssets _assets;
+  final int _configGeneration;
   final ActiveEditorSession _session;
 
   /// Registry that receives screens / UI elements from this host.
   final PluginScreenRegistry registry;
 
+  /// Captures this loaded host's native media lifetime, including late tasks.
+  final String mediaEpoch;
+
   @override
   CPluginAssets get assets => _assets;
 
   @override
-  void registerScreen(String id, String title, CPluginScreenBuilder builder) {
+  void registerScreen(
+    String id,
+    String title,
+    CPluginScreenBuilder builder, [
+    int? iconCodePoint,
+  ]) {
     if (id.isEmpty) {
       throw ArgumentError('Screen id must not be empty');
     }
@@ -87,8 +100,34 @@ class PluginHostImpl implements CPluginHost {
         title: key,
         titleBuilder: (context) => localize(context, key, key),
         builder: builder,
+        iconCodePoint: iconCodePoint,
       ),
     );
+  }
+
+  @override
+  void registerAutosaveTarget(String id, String titleKey) {
+    if (id.isEmpty) throw ArgumentError('Autosave target id must not be empty');
+    final key = titleKey.isEmpty ? id : titleKey;
+    registry.registerAutosaveTarget(
+      PluginAutosaveTarget(
+        pluginId: pluginId,
+        id: id,
+        titleBuilder: (context) => localize(context, key, key),
+      ),
+    );
+  }
+
+  @override
+  bool isAutosaveEnabled(BuildContext context, String id) {
+    final key = '$pluginId::$id';
+    if (!registry.autosaveTargets.any((target) => target.key == key)) {
+      return false;
+    }
+    return context.read<SettingsCubit?>()?.state.pluginAutosaveTargets.contains(
+          key,
+        ) ??
+        false;
   }
 
   @override
@@ -113,8 +152,11 @@ class PluginHostImpl implements CPluginHost {
         pluginId: pluginId,
         id: id,
         title: title.isEmpty ? id : title,
-        titleBuilder: (context) =>
-            localize(context, title.isEmpty ? id : title, title.isEmpty ? id : title),
+        titleBuilder: (context) => localize(
+          context,
+          title.isEmpty ? id : title,
+          title.isEmpty ? id : title,
+        ),
         slot: slot,
         builder: builder,
         iconCodePoint: iconCodePoint,
@@ -198,6 +240,37 @@ class PluginHostImpl implements CPluginHost {
   }
 
   @override
+  void registerFileType(
+    String extension,
+    String titleKey,
+    Future<void> Function(BuildContext, String, String) onOpen, [
+    int? iconCodePoint,
+  ]) {
+    // Ignore callbacks retained by a runtime that has already been unloaded.
+    if (registry.mediaEpochForPlugin(pluginId) != mediaEpoch) return;
+    var normalized = extension.trim().toLowerCase();
+    if (!normalized.startsWith('.')) normalized = '.$normalized';
+    if (!RegExp(r'^\.[a-z0-9][a-z0-9_-]{0,31}$').hasMatch(normalized)) {
+      throw ArgumentError('Expected one custom file extension');
+    }
+    if (LevelRepositoryBase.levelExtensions.contains(normalized) ||
+        LevelRepositoryBase.imageExtensions.contains(normalized) ||
+        LevelRepositoryBase.pluginExtensions.contains(normalized)) {
+      throw ArgumentError('Native file formats cannot be overridden');
+    }
+    final key = titleKey.isEmpty ? normalized : titleKey;
+    registry.registerFileType(
+      PluginRegisteredFileType(
+        pluginId: pluginId,
+        extension: normalized,
+        titleBuilder: (context) => localize(context, key, key),
+        onOpen: onOpen,
+        iconCodePoint: iconCodePoint,
+      ),
+    );
+  }
+
+  @override
   Future<void> openLevelPreview(
     BuildContext context, [
     String? filePath,
@@ -275,14 +348,18 @@ class PluginHostImpl implements CPluginHost {
   }
 
   @override
-  Future<String> readConfigJson() => PluginConfigStore.instance.readJson(pluginId);
+  Future<String> readConfigJson() => PluginConfigStore.instance.readJson(
+    pluginId,
+    generation: _configGeneration,
+  );
 
   @override
-  Future<void> writeConfigJson(String json) =>
-      PluginConfigStore.instance.writeJson(pluginId, json);
+  Future<void> writeConfigJson(String json) => PluginConfigStore.instance
+      .writeJson(pluginId, json, generation: _configGeneration);
 
   @override
-  Future<void> clearConfig() => PluginConfigStore.instance.clear(pluginId);
+  Future<void> clearConfig() =>
+      PluginConfigStore.instance.clear(pluginId, generation: _configGeneration);
 
   @override
   String localize(

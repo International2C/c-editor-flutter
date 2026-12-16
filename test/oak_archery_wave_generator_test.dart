@@ -7,12 +7,20 @@ import 'package:c_editor/data/oak_archery_preview.dart';
 import 'package:c_editor/data/oak_train_utils.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/registry/issue_registry.dart';
+import 'package:c_editor/data/repository/grid_item_repository.dart';
+import 'package:c_editor/data/repository/plant_repository.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
+import 'package:c_editor/data/repository/stage_repository.dart';
+import 'package:c_editor/data/repository/zomboss_battle_repository.dart';
+import 'package:c_editor/data/repository/zomboss_mech_repository.dart';
+import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
+import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/editor/modules/oak_train_screen.dart';
 import 'package:c_editor/screens/editor/modules/wave_generator_wave_screen.dart';
 import 'package:c_editor/screens/editor/tabs/wave_generator_tab.dart';
 import 'package:c_editor/screens/level_overview/level_overview_dialog.dart';
+import 'package:c_editor/screens/level_overview/wave_generator_overview_card.dart';
 import 'package:c_editor/widgets/wave_generator_position_fields.dart';
 import 'package:c_editor/widgets/wave_generator_zombie_tile.dart';
 import 'package:c_editor/widgets/zombie_row_lane_drag_drop_editor.dart';
@@ -89,7 +97,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
-    await ReferenceRepository.init();
+    await Future.wait([
+      ReferenceRepository.init(),
+      PlantRepository().init(),
+      ZombieRepository().init(),
+      GridItemRepository.init(),
+      StageRepository.init(),
+      ZombossMechRepository.ensureLoaded(),
+      ZombossBattleRepository.init(),
+      ResourceNames.ensureLoaded(),
+    ]);
   });
 
   test(
@@ -593,28 +610,56 @@ void main() {
     },
   );
 
-  testWidgets('level overview displays the same module values and wave delay', (
-    tester,
-  ) async {
-    final level = _level();
-    final l10n = lookupAppLocalizations(const Locale('zh'));
-    await tester.pumpWidget(
-      _app(
-        LevelOverviewDialog(
-          levelFile: level,
-          parsed: LevelParser.parseLevel(level),
-          fileName: 'test.json',
-          onClose: () {},
+  testWidgets(
+    'level overview keeps generator globals without per-wave detail',
+    (tester) async {
+      final level = _level();
+      final original = jsonEncode(level.toJson());
+      final l10n = lookupAppLocalizations(const Locale('zh'));
+      await tester.pumpWidget(
+        _app(
+          LevelOverviewDialog(
+            levelFile: level,
+            parsed: LevelParser.parseLevel(level),
+            fileName: 'test.json',
+            onClose: () {},
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('${l10n.oakTrainTotalLife}: 4321'), findsOneWidget);
-    expect(find.text(l10n.waveGeneratorDelaySummary('2')), findsOneWidget);
-    expect(
-      find.textContaining(l10n.waveGeneratorColumnOption(1, '0')),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('${l10n.oakTrainTotalLife}: 4321'), findsOneWidget);
+      final generator = find.byType(WaveGeneratorOverviewCard);
+      expect(generator, findsOneWidget);
+      expect(
+        find.descendant(
+          of: generator,
+          matching: find.text(l10n.waveGeneratorWaveCountSummary(1)),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: generator,
+          matching: find.textContaining(l10n.waveGeneratorRiseFromGround),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: generator,
+          matching: find.text(l10n.waveGeneratorDelaySummary('2')),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: generator,
+          matching: find.textContaining(l10n.waveGeneratorColumnOption(1, '0')),
+        ),
+        findsNothing,
+      );
+      expect(jsonEncode(level.toJson()), original);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

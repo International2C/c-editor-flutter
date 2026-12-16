@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the C-Editor web app together with the RSB export Web Worker.
+# Builds the C-Editor web app together with its export Web Workers.
 #
 # The worker (web/rsb_worker.dart) runs the CPU-heavy sen pack/unpack pipeline
 # off the UI thread so exporting on the web does not freeze the tab. Flutter has
@@ -24,6 +24,9 @@ fi
 
 echo "Compiling RSB export worker (web/rsb_worker.dart -> web/rsb_worker.dart.js)..."
 dart compile js web/rsb_worker.dart -o web/rsb_worker.dart.js -O2
+
+echo "Compiling APK testing worker (web/apk_worker.dart -> web/apk_worker.dart.js)..."
+dart compile js web/apk_worker.dart -o web/apk_worker.dart.js -O2
 
 echo "Building Flutter web app (JS target)..."
 flutter build web --no-wasm-dry-run "$@"

@@ -6,6 +6,7 @@ import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
 
 /// Manhole pipeline module. Ported from ManholePipelinePropertiesEP.kt
 class ManholePipelineModuleScreen extends StatefulWidget {
@@ -297,21 +298,24 @@ class _ManholePipelineModuleScreenState
               ],
             ),
             const SizedBox(height: 16),
-            SegmentedButton<bool>(
-              segments: [
-                ButtonSegment(
-                  value: false,
-                  label: Text(l10n.setStart),
-                  icon: const Icon(Icons.login),
-                ),
-                ButtonSegment(
-                  value: true,
-                  label: Text(l10n.setEnd),
-                  icon: const Icon(Icons.logout),
-                ),
-              ],
-              selected: {_editingEnd},
-              onSelectionChanged: (s) => setState(() => _editingEnd = s.first),
+            ResponsiveSegmentedButton<bool>(
+              child: SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    label: Text(l10n.setStart),
+                    icon: const Icon(Icons.login),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(l10n.setEnd),
+                    icon: const Icon(Icons.logout),
+                  ),
+                ],
+                selected: {_editingEnd},
+                onSelectionChanged: (s) =>
+                    setState(() => _editingEnd = s.first),
+              ),
             ),
             const SizedBox(height: 12),
             _buildGrid(theme),

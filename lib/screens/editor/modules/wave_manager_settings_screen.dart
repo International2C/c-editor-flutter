@@ -1,3 +1,4 @@
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/level_escalation_point_analysis.dart';
 import 'package:c_editor/data/level_escalation_runtime.dart';
@@ -89,33 +90,31 @@ class _WaveManagerSettingsScreenState extends State<WaveManagerSettingsScreen> {
 
   void _updateFlagInterval(String v) {
     final n = int.tryParse(v);
-    if (n != null && n > 0) {
+    if (n != null && n.isFinite) {
       _wm.flagWaveInterval = n;
       _save();
       setState(() {});
     }
   }
 
-  void _updateTimeSettings() {
-    final first =
-        int.tryParse(_firstWaveController.text) ??
-        (widget.hasConveyor ? _defaultFirstWaveConveyor : _defaultFirstWave);
-    final huge = int.tryParse(_hugeWaveController.text) ?? _defaultHugeDelay;
-    if (widget.hasConveyor) {
+  void _updateTimeSettings({required bool hugeWave}) {
+    final value = int.tryParse(
+      hugeWave ? _hugeWaveController.text : _firstWaveController.text,
+    );
+    if (value == null) return;
+    if (hugeWave) {
+      _wm.zombieCountDownHugeWaveDelay = value == _defaultHugeDelay
+          ? null
+          : value;
+    } else if (widget.hasConveyor) {
       _wm.zombieCountDownFirstWaveSecs = null;
       _wm.zombieCountDownFirstWaveConveyorSecs =
-          first == _defaultFirstWaveConveyor ? null : first;
-      _wm.zombieCountDownHugeWaveDelay = huge == _defaultHugeDelay
-          ? null
-          : huge;
+          value == _defaultFirstWaveConveyor ? null : value;
     } else {
-      _wm.zombieCountDownFirstWaveSecs = first == _defaultFirstWave
+      _wm.zombieCountDownFirstWaveSecs = value == _defaultFirstWave
           ? null
-          : first;
+          : value;
       _wm.zombieCountDownFirstWaveConveyorSecs = null;
-      _wm.zombieCountDownHugeWaveDelay = huge == _defaultHugeDelay
-          ? null
-          : huge;
     }
     _save();
   }
@@ -194,241 +193,273 @@ class _WaveManagerSettingsScreenState extends State<WaveManagerSettingsScreen> {
     return Theme(
       data: screenTheme,
       child: Scaffold(
-      appBar: AppBar(
-        title: Text(l10n?.waveManagerSettings ?? 'Wave manager settings'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: widget.onBack,
-        ),
-        backgroundColor: themeColor,
-        foregroundColor: onAccent,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            onPressed: () => showEditorHelpDialog(
-              context,
-              isEvent: false,
-              title: l10n?.waveManagerHelpTitle ?? 'Wave manager',
-              themeColor: themeColor,
-              sections: [
-                HelpSectionData(
-                  title: l10n?.waveManagerHelpOverviewTitle ?? 'Overview',
-                  body:
-                      l10n?.waveManagerHelpOverviewBody ??
-                      'Global parameters for wave events and health thresholds.',
-                ),
-                HelpSectionData(
-                  title: l10n?.waveManagerHelpFlagTitle ?? 'Flag interval',
-                  body:
-                      l10n?.waveManagerHelpFlagBody ??
-                      'Every N waves is a flag wave; the final wave is always flag.',
-                ),
-                HelpSectionData(
-                  title: l10n?.waveManagerHelpTimeTitle ?? 'Time control',
-                  body: [
-                    l10n?.waveManagerHelpTimeBody ??
-                        'First wave delay changes when a conveyor is present.',
-                    l10n?.waveManagerFirstWaveDelayConveyorOnlyHelp ??
-                        'Editing the current first-wave delay only affects conveyor levels. Regular levels use the default value.',
-                  ].join('\n\n'),
-                ),
-                HelpSectionData(
-                  title: l10n?.waveManagerHelpMusicTitle ?? 'Music type',
-                  body:
-                      l10n?.waveManagerHelpMusicBody ??
-                      'Modern world only; provides fixed background jam type.',
-                ),
-              ],
-            ),
+        appBar: AppBar(
+          title: Text(l10n?.waveManagerSettings ?? 'Wave manager settings'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: widget.onBack,
           ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n?.waveManagerBasicParams ?? 'Basic params',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: themeColor,
-              ),
-            ),
-            if (waveCount > 0) ...[
-              WaveFlagStrip(
-                color: themeColor,
-                waveCount: waveCount,
-                isFlagWave: (w) =>
-                    w % interval == 0 || (!usesEscalation && w == waveCount),
-              ),
-              const SizedBox(height: 24),
-            ] else
-              const SizedBox(height: 12),
-            EditorResponsiveInputField(
-              label: l10n?.flagInterval ?? 'Flag interval (FlagWaveInterval)',
-              builder: (context, decoration) => TextField(
-                controller: _flagIntervalController,
-                keyboardType: TextInputType.number,
-                decoration: decoration,
-                onChanged: _updateFlagInterval,
-              ),
-            ),
-            if (escalationInterval != null) ...[
-              const SizedBox(height: 8),
-              EditorWarningBanner(
-                margin: EdgeInsets.zero,
-                message:
-                    l10n?.waveManagerFlagIntervalOverridden(escalationInterval) ??
-                    'Escalation Spawning uses Waves per flag at runtime. '
-                    'The effective flag interval is $escalationInterval waves.',
-              ),
-            ],
-            const SizedBox(height: 16),
-            EditorResponsiveFieldRow(
-              children: [
-                EditorResponsiveInputField(
-                  label:
-                      l10n?.waveManagerMaxHealthThreshold ??
-                      'Max health threshold',
-                  builder: (context, decoration) => TextField(
-                    controller: _maxHealthController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: decoration,
-                    onChanged: (v) {
-                      final n = double.tryParse(v);
-                      if (n != null && n >= 0 && n <= 1) {
-                        _wm.maxNextWaveHealthPercentage = n;
-                        _save();
-                      }
-                    },
+          backgroundColor: themeColor,
+          foregroundColor: onAccent,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.help_outline),
+              onPressed: () => showEditorHelpDialog(
+                context,
+                isEvent: false,
+                title: l10n?.waveManagerHelpTitle ?? 'Wave manager',
+                themeColor: themeColor,
+                sections: [
+                  HelpSectionData(
+                    title: l10n?.waveManagerHelpOverviewTitle ?? 'Overview',
+                    body:
+                        l10n?.waveManagerHelpOverviewBody ??
+                        'Global parameters for wave events and health thresholds.',
                   ),
+                  HelpSectionData(
+                    title: l10n?.waveManagerHelpFlagTitle ?? 'Flag interval',
+                    body:
+                        l10n?.waveManagerHelpFlagBody ??
+                        'Every N waves is a flag wave; the final wave is always flag.',
+                  ),
+                  HelpSectionData(
+                    title: l10n?.waveManagerHelpTimeTitle ?? 'Time control',
+                    body: [
+                      l10n?.waveManagerHelpTimeBody ??
+                          'First wave delay changes when a conveyor is present.',
+                      l10n?.waveManagerFirstWaveDelayConveyorOnlyHelp ??
+                          'Editing the current first-wave delay only affects conveyor levels. Regular levels use the default value.',
+                    ].join('\n\n'),
+                  ),
+                  HelpSectionData(
+                    title: l10n?.waveManagerHelpMusicTitle ?? 'Music type',
+                    body:
+                        l10n?.waveManagerHelpMusicBody ??
+                        'Modern world only; provides fixed background jam type.',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n?.waveManagerBasicParams ?? 'Basic params',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: themeColor,
                 ),
-                EditorResponsiveInputField(
-                  label:
-                      l10n?.waveManagerMinHealthThreshold ??
-                      'Min health threshold',
-                  builder: (context, decoration) => TextField(
-                    controller: _minHealthController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: decoration,
-                    onChanged: (v) {
-                      final n = double.tryParse(v);
-                      if (n != null && n >= 0 && n <= 1) {
-                        _wm.minNextWaveHealthPercentage = n;
-                        _save();
-                      }
-                    },
+              ),
+              if (waveCount > 0) ...[
+                WaveFlagStrip(
+                  color: themeColor,
+                  waveCount: waveCount,
+                  isFlagWave: (w) =>
+                      w % interval == 0 || (!usesEscalation && w == waveCount),
+                ),
+                const SizedBox(height: 24),
+              ] else
+                const SizedBox(height: 12),
+              EditorResponsiveInputField(
+                label: l10n?.flagInterval ?? 'Flag interval (FlagWaveInterval)',
+                builder: (context, decoration) => TextFormField(
+                  key: const ValueKey('waveManagerFlagInterval'),
+                  controller: _flagIntervalController,
+                  keyboardType: TextInputType.number,
+                  decoration: decoration.copyWith(errorMaxLines: 3),
+                  autovalidateMode: AutovalidateMode.always,
+                  validator: (text) => validateEditorNumber(
+                    context,
+                    text,
+                    integer: true,
+                    min: 1,
                   ),
+                  onChanged: _updateFlagInterval,
+                ),
+              ),
+              if (escalationInterval != null) ...[
+                const SizedBox(height: 8),
+                EditorWarningBanner(
+                  margin: EdgeInsets.zero,
+                  message:
+                      l10n?.waveManagerFlagIntervalOverridden(
+                        escalationInterval,
+                      ) ??
+                      'Escalation Spawning uses Waves per flag at runtime. '
+                          'The effective flag interval is $escalationInterval waves.',
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n?.waveManagerThresholdHint ??
-                  'Threshold must be between 0 and 1.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Divider(color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 8),
-            Text(
-              l10n?.waveManagerTimeControl ?? 'Time control',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: themeColor,
-              ),
-            ),
-            const SizedBox(height: 12),
-            EditorResponsiveFieldRow(
-              children: [
-                EditorResponsiveInputField(
-                  label: widget.hasConveyor
-                      ? (l10n?.waveManagerFirstWaveDelayConveyor ??
-                            'First wave delay (conveyor)')
-                      : (l10n?.waveManagerFirstWaveDelayNormal ??
-                            'First wave delay (normal)'),
-                  builder: (context, decoration) => TextField(
-                    controller: _firstWaveController,
-                    keyboardType: TextInputType.number,
-                    decoration: decoration,
-                    onChanged: (_) => _updateTimeSettings(),
-                  ),
-                ),
-                EditorResponsiveInputField(
-                  label: l10n?.waveManagerFlagWaveDelay ?? 'Flag wave delay',
-                  builder: (context, decoration) => TextField(
-                    controller: _hugeWaveController,
-                    keyboardType: TextInputType.number,
-                    decoration: decoration,
-                    onChanged: (_) => _updateTimeSettings(),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              widget.hasConveyor
-                  ? (l10n?.waveManagerConveyorDetected ??
-                        'Conveyor module detected; conveyor delay applied.')
-                  : (l10n?.waveManagerConveyorNotDetected ??
-                        'No conveyor module; normal delay applied.'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l10n?.waveManagerFirstWaveDelayConveyorOnlyHint ??
-                  'Editing the current first-wave delay only affects conveyor levels; regular levels use the default value',
-              softWrap: true,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Divider(color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 8),
-            Text(
-              l10n?.waveManagerSpecial ?? 'Special',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: themeColor,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n?.waveManagerSuppressFlagZombieTitle ??
-                                'Suppress flag zombie',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            l10n?.waveManagerSuppressFlagZombieField ??
-                                'SuppressFlagZombie',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ],
+              const SizedBox(height: 16),
+              EditorResponsiveFieldRow(
+                children: [
+                  EditorResponsiveInputField(
+                    label:
+                        l10n?.waveManagerMaxHealthThreshold ??
+                        'Max health threshold',
+                    builder: (context, decoration) => TextFormField(
+                      autovalidateMode: AutovalidateMode.always,
+                      validator: (text) =>
+                          validateEditorNumber(context, text, min: 0, max: 1),
+
+                      controller: _maxHealthController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      decoration: decoration,
+                      onChanged: (v) {
+                        final n = double.tryParse(v);
+                        if (n != null && n.isFinite) {
+                          _wm.maxNextWaveHealthPercentage = n;
+                          _save();
+                        }
+                      },
                     ),
-                    Switch(
+                  ),
+                  EditorResponsiveInputField(
+                    label:
+                        l10n?.waveManagerMinHealthThreshold ??
+                        'Min health threshold',
+                    builder: (context, decoration) => TextFormField(
+                      autovalidateMode: AutovalidateMode.always,
+                      validator: (text) =>
+                          validateEditorNumber(context, text, min: 0, max: 1),
+
+                      controller: _minHealthController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: decoration,
+                      onChanged: (v) {
+                        final n = double.tryParse(v);
+                        if (n != null && n.isFinite) {
+                          _wm.minNextWaveHealthPercentage = n;
+                          _save();
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n?.waveManagerThresholdHint ??
+                    'Threshold must be between 0 and 1.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Divider(color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(height: 8),
+              Text(
+                l10n?.waveManagerTimeControl ?? 'Time control',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: themeColor,
+                ),
+              ),
+              const SizedBox(height: 12),
+              EditorResponsiveFieldRow(
+                children: [
+                  EditorResponsiveInputField(
+                    label: widget.hasConveyor
+                        ? (l10n?.waveManagerFirstWaveDelayConveyor ??
+                              'First wave delay (conveyor)')
+                        : (l10n?.waveManagerFirstWaveDelayNormal ??
+                              'First wave delay (normal)'),
+                    builder: (context, decoration) => TextFormField(
+                      key: const ValueKey('waveManagerFirstWaveDelay'),
+                      controller: _firstWaveController,
+                      keyboardType: TextInputType.number,
+                      decoration: decoration.copyWith(errorMaxLines: 3),
+                      autovalidateMode: AutovalidateMode.always,
+                      validator: (text) => validateEditorNumber(
+                        context,
+                        text,
+                        integer: true,
+                        min: 0,
+                      ),
+                      onChanged: (_) => _updateTimeSettings(hugeWave: false),
+                    ),
+                  ),
+                  EditorResponsiveInputField(
+                    label: l10n?.waveManagerFlagWaveDelay ?? 'Flag wave delay',
+                    builder: (context, decoration) => TextFormField(
+                      key: const ValueKey('waveManagerHugeWaveDelay'),
+                      controller: _hugeWaveController,
+                      keyboardType: TextInputType.number,
+                      decoration: decoration.copyWith(errorMaxLines: 3),
+                      autovalidateMode: AutovalidateMode.always,
+                      validator: (text) => validateEditorNumber(
+                        context,
+                        text,
+                        integer: true,
+                        min: 0,
+                      ),
+                      onChanged: (_) => _updateTimeSettings(hugeWave: true),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.hasConveyor
+                    ? (l10n?.waveManagerConveyorDetected ??
+                          'Conveyor module detected; conveyor delay applied.')
+                    : (l10n?.waveManagerConveyorNotDetected ??
+                          'No conveyor module; normal delay applied.'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n?.waveManagerFirstWaveDelayConveyorOnlyHint ??
+                    'Editing the current first-wave delay only affects conveyor levels; regular levels use the default value',
+                softWrap: true,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Divider(color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(height: 8),
+              Text(
+                l10n?.waveManagerSpecial ?? 'Special',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: themeColor,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: EditorResponsiveActionRow(
+                    scaleBreakpointWithText: true,
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n?.waveManagerSuppressFlagZombieTitle ??
+                              'Suppress flag zombie',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          l10n?.waveManagerSuppressFlagZombieField ??
+                              'SuppressFlagZombie',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                    action: Switch(
                       value: _wm.suppressFlagZombie == true,
                       onChanged: (v) {
                         _wm.suppressFlagZombie = v ? true : null;
@@ -436,40 +467,39 @@ class _WaveManagerSettingsScreenState extends State<WaveManagerSettingsScreen> {
                         setState(() {});
                       },
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n?.waveManagerSuppressFlagZombieHint ??
-                  'When enabled, flag waves won’t spawn a flag zombie.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              const SizedBox(height: 8),
+              Text(
+                l10n?.waveManagerSuppressFlagZombieHint ??
+                    'When enabled, flag waves won’t spawn a flag zombie.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            LevelJamPickerField(
-              labelText: l10n?.waveManagerLevelJam ?? 'Level Jam',
-              value: _wm.levelJam,
-              onChanged: (v) {
-                setState(() {
-                  _wm.levelJam = v;
-                  _save();
-                });
-              },
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l10n?.waveManagerLevelJamHint ??
-                  'Only applies to Modern world; provides fixed background music.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              const SizedBox(height: 16),
+              LevelJamPickerField(
+                labelText: l10n?.waveManagerLevelJam ?? 'Level Jam',
+                value: _wm.levelJam,
+                onChanged: (v) {
+                  setState(() {
+                    _wm.levelJam = v;
+                    _save();
+                  });
+                },
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                l10n?.waveManagerLevelJamHint ??
+                    'Only applies to Modern world; provides fixed background music.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

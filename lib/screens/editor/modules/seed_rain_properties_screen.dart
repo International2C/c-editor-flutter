@@ -346,6 +346,7 @@ class _SeedRainPropertiesScreenState extends State<SeedRainPropertiesScreen> {
             },
             style: FilledButton.styleFrom(
               backgroundColor: theme.colorScheme.error,
+              foregroundColor: theme.colorScheme.onError,
             ),
             child: Text(l10n?.delete ?? 'Delete'),
           ),

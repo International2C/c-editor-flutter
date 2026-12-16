@@ -71,6 +71,70 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (season, title, invocation) in [
+    (33, '回忆之旅第33赛季第一周 - 第1关：阳光劫匪', 'MEMORY_FALLBACK_UPDATE_WARNING'),
+    (33, '回忆之旅第33赛季第八周 - 第4关：汽车华容道', 'S34_060_KLOTSKI_HINT'),
+    (34, '回忆之旅第34赛季第三周 - 第7关：地心引力', 'S35_N23_GRAVITY_INTRO'),
+  ]) {
+    testWidgets(
+      'Season $season card opens the $invocation weekly hint and preserves its ID',
+      (tester) async {
+        final catalog = await NarrativeCatalog.load(const Locale('zh'));
+        Object? selected;
+        await tester.pumpWidget(
+          _pickerApp(
+            catalog,
+            bucket: 'season$season-weekly-hint',
+            onSelected: (value) => selected = value,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('回忆之旅'));
+        await tester.pumpAndSettle();
+        final seasonCard = find.byKey(
+          ValueKey('narrative-section-memorySeason$season'),
+        );
+        await tester.scrollUntilVisible(
+          seasonCard,
+          150,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('narrative-section-grid')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await Scrollable.ensureVisible(
+          tester.element(seasonCard),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
+        final seasonImage = tester.widget<AssetImageWidget>(
+          find.descendant(
+            of: seasonCard,
+            matching: find.byType(AssetImageWidget),
+          ),
+        );
+        expect(
+          seasonImage.assetPath,
+          'assets/images/round_icons/Mode_MemoryLaneS$season.webp',
+        );
+        expect(seasonImage.fit, BoxFit.contain);
+        await tester.tap(seasonCard);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(ValueKey('narrative-section-list-memorySeason$season')),
+          findsOneWidget,
+        );
+        final entryTitle = find.text(title);
+        expect(entryTitle, findsOneWidget);
+        await tester.tap(entryTitle);
+        expect(selected, invocation);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'Memory Lane import and mode tutorials are first in their lists',
     (tester) async {
@@ -95,7 +159,7 @@ void main() {
         findsNothing,
       );
 
-      for (final season in [27, 28, 29, 30, 31, 32]) {
+      for (final season in [27, 28, 29, 30, 31, 32, 33]) {
         final seasonCard = find.byKey(
           ValueKey('narrative-section-memorySeason$season'),
         );
@@ -271,7 +335,11 @@ void main() {
   );
 }
 
-Widget _pickerApp(NarrativeCatalog catalog, {required String bucket}) {
+Widget _pickerApp(
+  NarrativeCatalog catalog, {
+  required String bucket,
+  ValueChanged<Object?>? onSelected,
+}) {
   return MaterialApp(
     locale: const Locale('zh'),
     supportedLocales: AppLocalizations.supportedLocales,
@@ -280,7 +348,7 @@ Widget _pickerApp(NarrativeCatalog catalog, {required String bucket}) {
       catalog: catalog,
       currentValue: null,
       stateBucketId: bucket,
-      onSelected: (_) {},
+      onSelected: onSelected ?? (_) {},
     ),
   );
 }

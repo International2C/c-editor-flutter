@@ -149,10 +149,9 @@ class StageBannerResolver {
     }
     stem = _variantBaseStems[stem] ?? stem;
     final aliases = aliasesForStem(stem);
-    for (final alias in aliases) {
-      final icon = StageRepository.allItems
-          .firstWhereOrNull((s) => s.alias == alias)
-          ?.iconName;
+    for (final stage in StageRepository.allItems) {
+      if (!aliases.contains(stage.alias)) continue;
+      final icon = stage.iconName;
       if (icon != null && icon.isNotEmpty) {
         if (icon == 'unknown.webp' || icon.endsWith('/unknown.webp')) {
           return 'assets/images/others/unknown.webp';

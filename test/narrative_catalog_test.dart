@@ -12,6 +12,54 @@ void main() {
   setUp(NarrativeCatalog.clearCacheForTesting);
 
   test(
+    'narrative labels distinguish first play from replay in every locale',
+    () async {
+      for (final (language, expected) in const [
+        ('zh', ['关卡首次开始前对话', '关卡首次胜利后对话', '关卡再次开始前对话', '关卡再次胜利后对话']),
+        (
+          'en',
+          [
+            'Dialogue before playing the level for the first time',
+            'Dialogue after the first victory',
+            'Dialogue before replaying the level',
+            'Dialogue after winning the level again',
+          ],
+        ),
+        (
+          'ru',
+          [
+            'Диалог перед первым запуском уровня',
+            'Диалог после первой победы',
+            'Диалог перед повторным запуском уровня',
+            'Диалог после повторной победы',
+          ],
+        ),
+      ]) {
+        final catalog = await NarrativeCatalog.load(Locale(language));
+        expect(
+          [
+            catalog.strings.firstIntro,
+            catalog.strings.firstOutro,
+            catalog.strings.replayIntro,
+            catalog.strings.replayOutro,
+          ],
+          expected,
+          reason: language,
+        );
+        expect(
+          catalog.strings.keys,
+          containsAll([
+            'firstIntro',
+            'firstOutro',
+            'replayIntro',
+            'replayOutro',
+          ]),
+        );
+      }
+    },
+  );
+
+  test(
     'dialogue search matches phrases across strikethrough formatting',
     () async {
       final catalog = await NarrativeCatalog.load(const Locale('en'));
@@ -120,10 +168,10 @@ void main() {
       final ru = await NarrativeCatalog.load(const Locale('ru'));
 
       for (final catalog in [zh, en, ru]) {
-        expect(catalog.dialogues, hasLength(669));
+        expect(catalog.dialogues, hasLength(680));
         expect(
           catalog.dialogues.where((entry) => entry.selectable),
-          hasLength(668),
+          hasLength(679),
         );
         expect(
           catalog.dialogues.any(
@@ -139,11 +187,11 @@ void main() {
         );
         expect(
           catalog.forCategory(NarrativeCategory.memoryLane),
-          hasLength(96),
+          hasLength(99),
         );
         expect(
           catalog.forCategory(NarrativeCategory.otherModes),
-          hasLength(141),
+          hasLength(149),
         );
         expect(
           catalog.forCategory(NarrativeCategory.systemTutorials),
@@ -187,6 +235,228 @@ void main() {
         isTrue,
         reason: 'Memory Lane Season 32 is part of the complete safe catalogue.',
       );
+    },
+  );
+
+  test('season challenge titles identify Hard Mode in every locale', () async {
+    for (final (language, marker, floatingCityTitle) in [
+      ('zh', '困难模式', '回忆之旅第32赛季困难模式 - 第13关：浮空城市'),
+      (
+        'en',
+        'Hard Mode',
+        'Memory Lane Season 32 Hard Mode - Level 13: Floating City',
+      ),
+      (
+        'ru',
+        'сложный режим',
+        'Дорога Воспоминаний, сезон 32, сложный режим — уровень 13: Парящий город',
+      ),
+    ]) {
+      final catalog = await NarrativeCatalog.load(Locale(language));
+      final challenges = catalog.dialogues.where(
+        (entry) => RegExp(r'^PVZ1_S\d+_\d+_H_INTRO$').hasMatch(entry.groupId),
+      );
+      expect(challenges, hasLength(93));
+      expect(challenges.every((entry) => entry.title.contains(marker)), isTrue);
+      expect(
+        catalog.findByValue('PVZ1_S32_13_H_INTRO')!.title,
+        floatingCityTitle,
+      );
+      expect(
+        catalog.findByValue('PVZ1MODE_1_INTRO')!.title,
+        isNot(contains(marker)),
+      );
+    }
+  });
+
+  test(
+    'Season 33 fallback warning preserves its invocation and Penny stage cues',
+    () async {
+      const invocation = 'MEMORY_FALLBACK_UPDATE_WARNING';
+      for (final language in ['zh', 'en', 'ru']) {
+        final catalog = await NarrativeCatalog.load(Locale(language));
+        final entry = catalog.findByValue(invocation)!;
+        expect(entry.value, invocation);
+        expect(entry.id, invocation);
+        expect(entry.groupId, invocation);
+        expect(entry.number, '3.8.1');
+        expect(entry.title, isNotEmpty);
+        expect(entry.selectable, isTrue);
+        expect(entry.category, NarrativeCategory.memoryLane);
+        expect(
+          catalog.sectionForEntry(entry).id,
+          NarrativeSectionId.memorySeason33,
+        );
+        expect(
+          entry.iconAsset,
+          'assets/images/round_icons/Mode_MemoryLaneS33.webp',
+        );
+        expect(entry.characters, ['winnie']);
+        expect(entry.lines.map((line) => line.kind), [
+          NarrativeLineKind.stage,
+          NarrativeLineKind.speech,
+          NarrativeLineKind.speech,
+          NarrativeLineKind.stage,
+        ]);
+        expect(entry.lines.map((line) => line.key), [
+          'NARRATIVE_MEMORY_FALLBACK_UPDATE_WARNING_1',
+          'NARRATIVE_MEMORY_FALLBACK_UPDATE_WARNING_1',
+          'NARRATIVE_MEMORY_FALLBACK_UPDATE_WARNING_2',
+          'NARRATIVE_MEMORY_FALLBACK_UPDATE_WARNING_2',
+        ]);
+        expect(entry.lines.map((line) => line.npc), [
+          null,
+          'winnie',
+          'winnie',
+          null,
+        ]);
+        expect(entry.lines.every((line) => line.text.isNotEmpty), isTrue);
+        if (language == 'zh') {
+          expect(entry.title, '回忆之旅第33赛季第一周 - 第1关：阳光劫匪');
+          expect(entry.lines.map((line) => line.text), [
+            '（潘妮登场。）',
+            '你进入了备用关卡。关卡热更新可能未成功，或当前游戏版本较低。',
+            '请完成游戏更新或升级游戏后重试。',
+            '（潘妮离场。）',
+          ]);
+        }
+      }
+    },
+  );
+
+  test(
+    'Season 33 Klotski hint keeps its invocation and Dave stage cues',
+    () async {
+      for (final (language, title, speech) in [
+        ('zh', '回忆之旅第33赛季第八周 - 第4关：汽车华容道', '拖动场上的车辆可以推动轮胎。'),
+        (
+          'en',
+          'Memory Lane Season 33 Week 8 - Level 4: Huarong Road',
+          'Drag the vehicles on the lawn to push the tires.',
+        ),
+        (
+          'ru',
+          'Дорога Воспоминаний, сезон 33, неделя 8 — уровень 4: Автомобильный клоцки',
+          'Перетаскивайте машины на поле, чтобы толкать шины.',
+        ),
+      ]) {
+        final catalog = await NarrativeCatalog.load(Locale(language));
+        final entry = catalog.findByValue('S34_060_KLOTSKI_HINT')!;
+        expect(entry.value, 'S34_060_KLOTSKI_HINT');
+        expect(entry.title, title);
+        expect(entry.selectable, isTrue);
+        expect(entry.category, NarrativeCategory.memoryLane);
+        expect(
+          catalog.sectionForEntry(entry).id,
+          NarrativeSectionId.memorySeason33,
+        );
+        expect(entry.characters, ['crazydave']);
+        expect(entry.lines.map((line) => line.kind), [
+          NarrativeLineKind.stage,
+          NarrativeLineKind.speech,
+          NarrativeLineKind.stage,
+        ]);
+        expect(entry.lines.map((line) => line.key), [
+          'NARRATIVE_S34_060_KLOTSKI_HINT_1',
+          'NARRATIVE_S34_060_KLOTSKI_HINT_1',
+          'NARRATIVE_S34_060_KLOTSKI_HINT_2',
+        ]);
+        expect(entry.lines[1].npc, 'crazydave');
+        expect(entry.lines[1].text, speech);
+        expect(entry.lines.first.text, isNotEmpty);
+        expect(entry.lines.last.text, isNotEmpty);
+        expect(
+          searchNarratives(
+            catalog,
+            NarrativeCategory.memoryLane,
+            speech,
+          ).byContent.map((entry) => entry.value),
+          contains('S34_060_KLOTSKI_HINT'),
+        );
+      }
+    },
+  );
+
+  test(
+    'Season 34 gravity hint preserves its invocation and localized terms',
+    () async {
+      for (final (language, title, speaker, terms) in [
+        ('zh', '回忆之旅第34赛季第三周 - 第7关：地心引力', '潘妮', ['超重力', '反重力', '宇宙飞碟瓜', '重力树']),
+        (
+          'en',
+          'Memory Lane Season 34 Week 3 - Level 7: Gravity',
+          'Penny',
+          ['Hypergravity', 'Anti-Gravity', 'Cosmic Saucer', 'Gravitree'],
+        ),
+        (
+          'ru',
+          'Дорога Воспоминаний, сезон 34, неделя 3 — уровень 7: Гравитация',
+          'Пенни',
+          [
+            r'гипергравитац',
+            r'антигравитац',
+            r'космическ[а-яё]+ тарелк',
+            r'гравидрев',
+          ],
+        ),
+      ]) {
+        final catalog = await NarrativeCatalog.load(Locale(language));
+        final entry = catalog.findByValue('S35_N23_GRAVITY_INTRO')!;
+        expect(entry.value, 'S35_N23_GRAVITY_INTRO');
+        expect(entry.title, title);
+        expect(entry.selectable, isTrue);
+        expect(entry.category, NarrativeCategory.memoryLane);
+        expect(
+          catalog.sectionForEntry(entry).id,
+          NarrativeSectionId.memorySeason34,
+        );
+        expect(
+          catalog.displayIcon(entry),
+          'assets/images/round_icons/Mode_MemoryLaneS34.webp',
+        );
+        expect(entry.characters, ['winnie']);
+        expect(entry.lines.map((line) => line.kind), [
+          NarrativeLineKind.stage,
+          NarrativeLineKind.speech,
+          NarrativeLineKind.stage,
+        ]);
+        expect(entry.lines.map((line) => line.key), [
+          'NARRATIVE_S35_N23_GRAVITY_INTRO_1',
+          'NARRATIVE_S35_N23_GRAVITY_INTRO_1',
+          'NARRATIVE_S35_N23_GRAVITY_INTRO_1',
+        ]);
+        expect(entry.lines.first.text, contains(speaker));
+        expect(
+          entry.lines.last.text,
+          const {
+            'zh': '（潘妮离场。）',
+            'en': '(Penny leaves.)',
+            'ru': '(Пенни уходит.)',
+          }[language],
+        );
+        final speech = entry.lines[1];
+        expect(speech.npc, 'winnie');
+        expect(speech.speaker, speaker);
+        expect(speech.emotion, isNull);
+        for (final term in terms) {
+          expect(
+            speech.text,
+            matches(RegExp(term, caseSensitive: false)),
+            reason: language,
+          );
+        }
+        if (language == 'zh') {
+          expect(speech.text, '超重力用宇宙飞碟瓜，反重力用重力树。');
+        }
+        expect(
+          searchNarratives(
+            catalog,
+            NarrativeCategory.memoryLane,
+            speech.text,
+          ).byContent.map((entry) => entry.value),
+          contains('S35_N23_GRAVITY_INTRO'),
+        );
+      }
     },
   );
 
@@ -557,7 +827,7 @@ void main() {
     for (final entry in catalog.dialogues) {
       if (!File(entry.iconAsset).existsSync()) missing.add(entry.iconAsset);
       for (final npc in entry.characters) {
-        final path = 'assets/images/npcs/npc_$npc.webp';
+        final path = NarrativeLineView.npcAvatarAssetPath(npc);
         if (!File(path).existsSync()) missing.add(path);
       }
     }
@@ -603,12 +873,35 @@ void main() {
     },
   );
 
-  test('Penny variants are right-aligned and Dave variants stay left', () {
+  test('Penny and garden Dave align right; ordinary Dave stays left', () {
     expect(NarrativeLineView.isRightAlignedNpc('winnie'), isTrue);
     expect(NarrativeLineView.isRightAlignedNpc('winnieicon'), isTrue);
     expect(NarrativeLineView.isRightAlignedNpc('specialwinnie'), isTrue);
+    expect(
+      NarrativeLineView.isRightAlignedNpc('zengardencrazydaveright'),
+      isTrue,
+    );
     expect(NarrativeLineView.isRightAlignedNpc('crazydave'), isFalse);
     expect(NarrativeLineView.isRightAlignedNpc('crazydaveicon'), isFalse);
     expect(NarrativeLineView.isRightAlignedNpc('zombossicon'), isFalse);
+  });
+
+  test('garden Dave reuses the base portrait without changing other NPCs', () {
+    expect(
+      NarrativeLineView.npcAvatarAssetPath('zengardencrazydaveright'),
+      'assets/images/npcs/npc_crazydave.webp',
+    );
+    for (final npc in ['crazydave', 'crazydaveicon', 'winnie', 'zombossicon']) {
+      expect(
+        NarrativeLineView.npcAvatarAssetPath(npc),
+        'assets/images/npcs/npc_$npc.webp',
+      );
+    }
+    for (final npc in [null, '']) {
+      expect(
+        NarrativeLineView.npcAvatarAssetPath(npc),
+        'assets/images/others/unknown.webp',
+      );
+    }
   });
 }

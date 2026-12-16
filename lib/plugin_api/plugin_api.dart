@@ -7,3 +7,10 @@ library;
 
 export 'c_plugin_host.dart';
 export 'c_plugin_widgets.dart';
+export 'native_viewports.dart';
+export 'native_media.dart';
+export 'native_links.dart';
+export 'native_async.dart';
+export 'native_files.dart';
+export 'native_editor_data.dart';
+export 'native_favorites.dart';

@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:c_editor/data/launch_external_url.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/plugins/c_plugin_validator.dart';
+import 'package:c_editor/plugins/plugin_description_text.dart';
 import 'package:c_editor/plugins/plugin_file_read_stub.dart'
     if (dart.library.io) 'package:c_editor/plugins/plugin_file_read_io.dart'
     as file_read;
 import 'package:c_editor/plugins/plugin_manager.dart';
 import 'package:c_editor/plugins/plugin_screen_registry.dart';
+import 'package:c_editor/plugins/plugin_screen_route.dart';
 import 'package:c_editor/plugins/plugin_settings_screen.dart';
+import 'package:c_editor/plugins/plugin_uninstall_dialog.dart';
 import 'package:c_editor/plugins/plugin_storage.dart';
 import 'package:c_editor/utils/selection_search.dart';
 import 'package:c_editor/widgets/app_message.dart';
@@ -168,6 +171,7 @@ class _PluginsScreenState extends State<PluginsScreen> {
         context,
         l10n.pluginInstallSuccess(
           record.localizedName(Localizations.localeOf(context).languageCode),
+          record.manifest.version,
         ),
         icon: Icons.check_circle,
       );
@@ -213,26 +217,9 @@ class _PluginsScreenState extends State<PluginsScreen> {
   /// Returns `true` if the plugin was uninstalled.
   Future<bool> _uninstall(InstalledPluginRecord plugin) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.pluginUninstallTitle),
-        content: Text(
-          l10n.pluginUninstallConfirm(
-            plugin.localizedName(Localizations.localeOf(context).languageCode),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.pluginUninstall),
-          ),
-        ],
-      ),
+    final confirmed = await confirmPluginUninstall(
+      context,
+      plugin.localizedName(Localizations.localeOf(context).languageCode),
     );
     if (confirmed != true) return false;
     setState(() => _busy = true);
@@ -242,14 +229,21 @@ class _PluginsScreenState extends State<PluginsScreen> {
         _selectedPluginId = null;
       }
       return true;
+    } catch (error) {
+      _showError(l10n.pluginUninstallFailed(error.toString()));
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   void _openScreen(PluginRegisteredScreen screen) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => screen.builder(context)),
+    openPluginScreen(
+      context,
+      title: screen.resolvedTitle(context),
+      builder: screen.builder,
+      pluginId: screen.pluginId,
+      entryId: screen.screenId,
     );
   }
 
@@ -465,6 +459,7 @@ class _PluginsScreenState extends State<PluginsScreen> {
                                       )
                                     : _PluginDetailPane(
                                         plugin: selected,
+                                        registry: _manager.screenRegistry,
                                         busy: _busy,
                                         screens: _manager.screenRegistry.screens
                                             .where(
@@ -631,7 +626,7 @@ class _PluginListTile extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    PluginDescriptionText(
                       description.isEmpty
                           ? l10n.pluginNoDescription
                           : description,
@@ -700,6 +695,7 @@ class _PluginDetailPage extends StatelessWidget {
           appBar: AppBar(title: Text(name)),
           body: _PluginDetailPane(
             plugin: plugin,
+            registry: manager.screenRegistry,
             busy: busy,
             screens: screens,
             onToggle: onToggle,
@@ -715,6 +711,7 @@ class _PluginDetailPage extends StatelessWidget {
 class _PluginDetailPane extends StatelessWidget {
   const _PluginDetailPane({
     required this.plugin,
+    required this.registry,
     required this.busy,
     required this.screens,
     required this.onToggle,
@@ -723,6 +720,7 @@ class _PluginDetailPane extends StatelessWidget {
   });
 
   final InstalledPluginRecord plugin;
+  final PluginScreenRegistry registry;
   final bool busy;
   final List<PluginRegisteredScreen> screens;
   final ValueChanged<bool> onToggle;
@@ -831,11 +829,13 @@ class _PluginDetailPane extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.pluginEnabled),
-          value: plugin.enabled,
-          onChanged: busy ? null : onToggle,
+        ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.pluginEnabled),
+            value: plugin.enabled,
+            onChanged: busy ? null : onToggle,
+          ),
         ),
         if (m.configurable) ...[
           Align(
@@ -870,7 +870,7 @@ class _PluginDetailPane extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 8),
-        Text(
+        PluginDescriptionText(
           description.isEmpty ? l10n.pluginNoDescription : description,
           style: theme.textTheme.bodyLarge,
         ),
@@ -935,7 +935,7 @@ class _PluginDetailPane extends StatelessWidget {
                   Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
-                      leading: const Icon(Icons.extension),
+                      leading: Icon(registry.iconForScreen(screen)),
                       title: Text(screen.resolvedTitle(context)),
                       trailing: TextButton(
                         onPressed: () => onOpenScreen(screen),

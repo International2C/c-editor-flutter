@@ -173,10 +173,18 @@ void main() {
         addTearDown(tester.view.reset);
         final catalog = await NarrativeCatalog.load(Locale(locale));
         final entry = catalog.dialogues.first;
+        final replayEntry = catalog.dialogues.firstWhere(
+          (dialogue) => dialogue.value is String,
+        );
+        final Object? replayOutro = locale == 'ru'
+            ? 'UNKNOWN_REPLAY_DIALOGUE'
+            : null;
         final level = _level(
           LevelDefinitionData(
             firstIntroNarrative: entry.value,
             firstOutroNarrative: 'UNKNOWN_USER_DIALOGUE',
+            replayIntroNarrative: replayEntry.value,
+            replayOutroNarrative: replayOutro,
             disablePeavine: disablePeavine,
           ),
         );
@@ -203,6 +211,32 @@ void main() {
           find.text('${catalog.strings.firstOutro}: UNKNOWN_USER_DIALOGUE'),
           findsOneWidget,
         );
+        expect(
+          find.text('${catalog.strings.replayIntro}: ${replayEntry.title}'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            '${catalog.strings.replayOutro}: '
+            '${replayOutro ?? catalog.strings.noDialogue}',
+          ),
+          findsOneWidget,
+        );
+        final narrativePositions = [
+          for (final key in const [
+            'overview-first-intro-narrative',
+            'overview-first-outro-narrative',
+            'overview-replay-intro-narrative',
+            'overview-replay-outro-narrative',
+          ])
+            tester.getTopLeft(find.byKey(ValueKey(key))).dy,
+        ];
+        for (var index = 1; index < narrativePositions.length; index++) {
+          expect(
+            narrativePositions[index],
+            greaterThan(narrativePositions[index - 1]),
+          );
+        }
         final chip = tester.widget<ResourceChip>(
           find.byKey(const ValueKey('overview-pea-symbiosis')),
         );

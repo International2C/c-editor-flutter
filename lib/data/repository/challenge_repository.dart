@@ -57,6 +57,12 @@ class ChallengeRepository {
       initialDataFactory: () => StarChallengePlantSurviveData(),
     ),
     ChallengeTypeInfo(
+      objClass: 'StarChallengeProtectPlantProps',
+      defaultAlias: 'ProtectInitialPlants',
+      icon: Icons.shield_outlined,
+      initialDataFactory: () => {'Plants': <Map<String, dynamic>>[]},
+    ),
+    ChallengeTypeInfo(
       objClass: 'StarChallengeZombieDistanceProps',
       defaultAlias: 'ZombieDistance',
       icon: Icons.do_not_step,
@@ -115,6 +121,12 @@ class ChallengeRepository {
       defaultAlias: 'UnfreezePlants',
       icon: Icons.ac_unit,
       initialDataFactory: () => StarChallengeUnfreezePlantsData(),
+    ),
+    ChallengeTypeInfo(
+      objClass: 'StarChallengePlantFreezeProps',
+      defaultAlias: 'NoPlantsFreeze',
+      icon: Icons.severe_cold,
+      initialDataFactory: () => <String, dynamic>{'Count': 2},
     ),
     ChallengeTypeInfo(
       objClass: 'StarChallengeBlowZombieProps',

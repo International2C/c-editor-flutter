@@ -14,6 +14,8 @@ class LevelDefinitionData extends PvzModel {
     this.ambientAudioSuffix = '',
     this.firstIntroNarrative,
     this.firstOutroNarrative,
+    this.replayIntroNarrative,
+    this.replayOutroNarrative,
     this.disablePeavine,
     this.isArtifactDisabled,
     this.boardType,
@@ -36,6 +38,8 @@ class LevelDefinitionData extends PvzModel {
   /// levels use numeric identifiers. Keep the JSON value unchanged.
   Object? firstIntroNarrative;
   Object? firstOutroNarrative;
+  Object? replayIntroNarrative;
+  Object? replayOutroNarrative;
   bool? disablePeavine;
   bool? isArtifactDisabled;
 
@@ -69,6 +73,8 @@ class LevelDefinitionData extends PvzModel {
       ..remove('AmbientAudioSuffix')
       ..remove('FirstIntroNarrative')
       ..remove('FirstOutroNarrative')
+      ..remove('ReplayIntroNarrative')
+      ..remove('ReplayOutroNarrative')
       ..remove('DisablePeavine')
       ..remove('IsArtifactDisabled')
       ..remove('BoardType')
@@ -89,6 +95,8 @@ class LevelDefinitionData extends PvzModel {
       ambientAudioSuffix: json['AmbientAudioSuffix'] as String? ?? '',
       firstIntroNarrative: _parseNarrativeValue(json['FirstIntroNarrative']),
       firstOutroNarrative: _parseNarrativeValue(json['FirstOutroNarrative']),
+      replayIntroNarrative: _parseNarrativeValue(json['ReplayIntroNarrative']),
+      replayOutroNarrative: _parseNarrativeValue(json['ReplayOutroNarrative']),
       disablePeavine: json['DisablePeavine'] as bool?,
       isArtifactDisabled: json['IsArtifactDisabled'] as bool?,
       boardType: (rawBoardType == null || rawBoardType.isEmpty)
@@ -116,6 +124,10 @@ class LevelDefinitionData extends PvzModel {
       'FirstIntroNarrative': firstIntroNarrative,
     if (_isValidNarrativeValue(firstOutroNarrative))
       'FirstOutroNarrative': firstOutroNarrative,
+    if (_isValidNarrativeValue(replayIntroNarrative))
+      'ReplayIntroNarrative': replayIntroNarrative,
+    if (_isValidNarrativeValue(replayOutroNarrative))
+      'ReplayOutroNarrative': replayOutroNarrative,
     if (disablePeavine != null) 'DisablePeavine': disablePeavine,
     if (isArtifactDisabled != null) 'IsArtifactDisabled': isArtifactDisabled,
     if (boardType != null && boardType!.isNotEmpty) 'BoardType': boardType,

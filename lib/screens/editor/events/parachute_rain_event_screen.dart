@@ -297,7 +297,10 @@ class _ParachuteRainEventScreenState extends State<ParachuteRainEventScreen> {
                       final confirmed = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
-                          title: Text(l10n?.warning ?? 'Warning'),
+                          title: Text(
+                            l10n?.airdropZombieReplaceTitle ??
+                                'Replace unlisted zombie',
+                          ),
                           content: Text(
                             l10n?.airdropZombieReplaceWarning ??
                                 'The zombie currently used by this event is not in the editor’s list of available options. Switching will permanently overwrite its original codename. Continue?',
@@ -651,13 +654,7 @@ class _ParachuteRainEventScreenState extends State<ParachuteRainEventScreen> {
             TextFormField(
               key: const ValueKey('waveStartMessageField'),
               initialValue: _data.waveStartMessage,
-              decoration: InputDecoration(
-                helperText:
-                    l10n?.optionalWarningText ??
-                    'Optional red warning text shown at the center of the screen when the event begins; Chinese is not supported',
-                helperMaxLines: 3,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(border: OutlineInputBorder()),
               onChanged: (v) {
                 _data = ParachuteRainEventData(
                   columnStart: _data.columnStart,
@@ -672,6 +669,10 @@ class _ParachuteRainEventScreenState extends State<ParachuteRainEventScreen> {
                 );
                 _sync();
               },
+            ),
+            EditorFieldHint(
+              l10n?.optionalWarningText ??
+                  'Optional red warning text shown at the center of the screen when the event begins; Chinese is not supported',
             ),
           ],
         ),

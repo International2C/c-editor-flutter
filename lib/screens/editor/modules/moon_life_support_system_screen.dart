@@ -9,6 +9,7 @@ import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 
 class MoonLifeSupportSystemScreen extends StatefulWidget {
   const MoonLifeSupportSystemScreen({
@@ -188,18 +189,20 @@ class _MoonLifeSupportSystemScreenState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Card(
-              child: SwitchListTile(
-                secondary: Icon(Icons.battery_charging_full, color: color),
-                title: Text(l10n?.customLocalParams ?? 'Custom local params'),
-                subtitle: Text(
-                  isCustom
-                      ? (l10n?.currentModeLocal ??
-                            'Current: local (@CurrentLevel)')
-                      : (l10n?.currentModeSystem ??
-                            'Current: system default (@LevelModules)'),
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  secondary: Icon(Icons.battery_charging_full, color: color),
+                  title: Text(l10n?.customLocalParams ?? 'Custom local params'),
+                  subtitle: Text(
+                    isCustom
+                        ? (l10n?.currentModeLocal ??
+                              'Current: local (@CurrentLevel)')
+                        : (l10n?.currentModeSystem ??
+                              'Current: system default (@LevelModules)'),
+                  ),
+                  value: isCustom,
+                  onChanged: _toggleCustom,
                 ),
-                value: isCustom,
-                onChanged: _toggleCustom,
               ),
             ),
             if (isCustom) ...[
@@ -235,7 +238,7 @@ class _MoonLifeSupportSystemScreenState
                         decimal: false,
                         onChanged: (value) {
                           final parsed = int.tryParse(value);
-                          if (parsed != null && parsed >= 0) {
+                          if (parsed != null && parsed.isFinite) {
                             _data.initialCapacity = parsed;
                             _sync();
                           }
@@ -249,7 +252,7 @@ class _MoonLifeSupportSystemScreenState
                             'Required hibernation ratio (BufferOverloadRatio)',
                         onChanged: (value) {
                           final parsed = double.tryParse(value);
-                          if (parsed != null && parsed >= 0) {
+                          if (parsed != null && parsed.isFinite) {
                             _data.bufferOverloadRatio = parsed;
                             _sync();
                           }
@@ -263,7 +266,7 @@ class _MoonLifeSupportSystemScreenState
                             'Hibernation countdown (PenaltyCountdown, seconds)',
                         onChanged: (value) {
                           final parsed = double.tryParse(value);
-                          if (parsed != null && parsed >= 0) {
+                          if (parsed != null && parsed.isFinite) {
                             _data.penaltyCountdown = parsed;
                             _sync();
                           }
@@ -335,10 +338,13 @@ class _MoonLifeSupportSystemScreenState
   }) {
     return EditorResponsiveInputField(
       label: label,
-      builder: (context, decoration) => TextField(
+      builder: (context, decoration) => TextFormField(
         controller: controller,
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-        decoration: decoration,
+        decoration: decoration.copyWith(errorMaxLines: 3),
+        autovalidateMode: AutovalidateMode.always,
+        validator: (text) =>
+            validateEditorNumber(context, text, integer: !decimal, min: 0),
         onChanged: onChanged,
       ),
     );

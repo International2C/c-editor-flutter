@@ -2,18 +2,14 @@ import 'package:c_editor/data/pvz_models/PvzModel.dart';
 
 /// Keeps inherited configuration and unknown game fields intact when editing.
 class GladiatorRowModulePropertiesData extends PvzModel {
+  static const defaultBaseConfig =
+      'RTID(DefaultGladiatorRowConfig@PropertySheets)';
+
   GladiatorRowModulePropertiesData()
     : this.fromJson({
         'ResourceGroupNames': ['GladiatorRow', 'ZombieRomanBasicResGroup'],
-        'BaseConfig': 'RTID(DefaultGladiatorRowConfig@PropertySheets)',
+        'BaseConfig': defaultBaseConfig,
         'GameplayVersion': 1,
-        'ZombieWinPunishmentZombieLevel': 1,
-        'ZombieWinPunishmentZombiePool': [
-          {'ZombieTypeName': 'roman_flag', 'Weight': 10},
-          {'ZombieTypeName': 'roman_armor1', 'Weight': 8},
-          {'ZombieTypeName': 'roman_armor2', 'Weight': 4},
-          {'ZombieTypeName': 'roman_armor3', 'Weight': 2},
-        ],
         'Encounters': [],
       });
 
@@ -45,7 +41,7 @@ class GladiatorRowModulePropertiesData extends PvzModel {
   // Defaults from DefaultGladiatorRowConfig. Do not flatten these into exports:
   // the game continues to inherit them through BaseConfig unless edited.
   static const optionDefaults = <String, num>{
-    'ArenaDuration': 20.0,
+    'ArenaDuration': 35.0,
     'PlantWinPlantfoodCount': 10,
     'ZombieWinPunishmentCageCount': 20,
     'ZombieWinPunishmentDuration': 10.0,

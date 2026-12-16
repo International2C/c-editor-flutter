@@ -195,6 +195,9 @@ List<InterfaceMenuActionPreference> defaultInterfaceMenuActions(
 String interfaceMenuPreferenceKey(InterfaceMenuSurface surface) =>
     'interface_menu_${surface.name}_v1';
 
+/// Plugin action ids are retained even while their plugin is disabled.
+bool isPluginInterfaceMenuActionId(String id) => id.startsWith('plugin::');
+
 /// Reads a saved list while retaining newly added actions and dropping stale
 /// or duplicate entries.
 List<InterfaceMenuActionPreference> decodeInterfaceMenuActions(
@@ -211,7 +214,12 @@ List<InterfaceMenuActionPreference> decodeInterfaceMenuActions(
     final separator = value.lastIndexOf('|');
     if (separator <= 0 || separator == value.length - 1) continue;
     final id = value.substring(0, separator);
-    if (!defaultById.containsKey(id) || !seen.add(id)) continue;
+    final pluginAction =
+        surface == InterfaceMenuSurface.workspace &&
+        isPluginInterfaceMenuActionId(id);
+    if ((!defaultById.containsKey(id) && !pluginAction) || !seen.add(id)) {
+      continue;
+    }
     final placementName = value.substring(separator + 1);
     final decodedPlacement = placementName == 'settings'
         ? const [InterfaceMenuPlacement.overflow]
@@ -219,7 +227,7 @@ List<InterfaceMenuActionPreference> decodeInterfaceMenuActions(
             (candidate) => candidate.name == placementName,
           );
     final placement = decodedPlacement.isEmpty
-        ? defaultById[id]!.placement
+        ? (defaultById[id]?.placement ?? InterfaceMenuPlacement.overflow)
         : decodedPlacement.first;
     result.add(
       InterfaceMenuActionPreference(
@@ -227,7 +235,7 @@ List<InterfaceMenuActionPreference> decodeInterfaceMenuActions(
         placement:
             placement == InterfaceMenuPlacement.settingsPage &&
                 !supportsInterfaceSettingsPagePlacement(id)
-            ? defaultById[id]!.placement
+            ? (defaultById[id]?.placement ?? InterfaceMenuPlacement.overflow)
             : placement,
       ),
     );

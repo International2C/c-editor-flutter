@@ -695,6 +695,9 @@ class _SignedIntegerFieldState extends State<_SignedIntegerField> {
     final warning = widget.warningBuilder?.call(_currentValue);
     return EditorResponsiveInputField(
       label: widget.label,
+      helper: warning == null
+          ? null
+          : EditorFieldHint(warning, color: theme.colorScheme.tertiary),
       decoration: InputDecoration(
         border: const OutlineInputBorder(),
         isDense: true,
@@ -715,9 +718,6 @@ class _SignedIntegerFieldState extends State<_SignedIntegerField> {
         validator: (raw) => widget.validator(int.tryParse(raw ?? '')),
         decoration: decoration.copyWith(
           errorMaxLines: 8,
-          helperText: warning,
-          helperMaxLines: 5,
-          helperStyle: TextStyle(color: theme.colorScheme.tertiary),
           focusedBorder: OutlineInputBorder(
             borderSide: BorderSide(color: widget.themeColor, width: 2),
           ),

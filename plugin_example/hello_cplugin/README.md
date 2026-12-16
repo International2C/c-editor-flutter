@@ -97,6 +97,8 @@ dart run tools/pack_cplugin.dart build/hello_cplugin build/hello.cplugin
   `optionalParameters`) is applied like Flutter gen-l10n.
   Put display metadata in ARB as `pluginName` / `pluginDescription`
   (not in `manifest.json`). Use other files under `assets/` for non-l10n data.
+  In `pluginDescription`, `[blue]notice[/blue]` displays a notice in blue in the
+  plugin list, detail page, and installation preview. Other text stays literal.
 
 Bundled plugins (e.g. Level Overview) ship with the editor and can only be
 disabled, not uninstalled. Imported `.cplugin` packages are stored under the

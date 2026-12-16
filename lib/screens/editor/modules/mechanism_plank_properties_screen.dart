@@ -7,8 +7,7 @@ import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
 import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
-import 'package:c_editor/theme/app_theme.dart'
-    show pvzLightOrangeDark, pvzLightOrangeLight;
+import 'package:c_editor/theme/app_theme.dart' show pvzLightOrangeDark;
 
 /// Mechanism Plank / Connected Minecart properties editor.
 ///
@@ -444,7 +443,7 @@ class _MechanismPlankInfoBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final color = isDark ? pvzLightOrangeDark : pvzLightOrangeLight;
+    final iconColor = isDark ? pvzLightOrangeDark : Colors.orange.shade900;
 
     return Card(
       child: Padding(
@@ -452,13 +451,13 @@ class _MechanismPlankInfoBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info_outline, color: color, size: 24),
+            Icon(Icons.info_outline, color: iconColor, size: 24),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 message,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: color,
+                  color: theme.colorScheme.onSurfaceVariant,
                   height: 1.3,
                 ),
               ),
@@ -485,7 +484,11 @@ class _MechanismPlankWarningBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.warning_amber, color: theme.colorScheme.error, size: 24),
+            Icon(
+              Icons.warning_amber,
+              color: theme.colorScheme.onErrorContainer,
+              size: 24,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

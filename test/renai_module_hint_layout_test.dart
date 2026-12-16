@@ -1,6 +1,7 @@
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/editor/modules/renai_module_screen.dart';
+import 'package:c_editor/widgets/editor_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,23 +52,30 @@ void main() {
       ValueKey('renaiNightStartWaveField'),
       ValueKey('renaiStatueWaveField'),
     ]) {
-      final field = tester.widget<TextField>(find.byKey(key));
-      expect(field.decoration?.helperMaxLines, 5);
-    }
-
-    final hints = find.text('0 = Wave 1, 1 = Wave 2, ...');
-    expect(hints, findsNWidgets(2));
-    for (final hint in hints.evaluate()) {
-      final paragraph = hint.renderObject as RenderParagraph;
+      final field = find.byKey(key);
+      final hint = find.descendant(
+        of: find.ancestor(
+          of: field,
+          matching: find.byType(EditorResponsiveInputField),
+        ),
+        matching: find.text('0 = Wave 1, 1 = Wave 2, ...'),
+      );
+      expect(hint, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(hint);
       expect(paragraph.didExceedMaxLines, isFalse);
+      expect(tester.getTopLeft(hint).dx, tester.getTopLeft(field).dx);
+      expect(
+        tester.getTopLeft(hint).dy,
+        greaterThan(tester.getBottomLeft(field).dy),
+      );
     }
 
-    final nameBottom = tester.getBottomLeft(
-      find.byKey(const ValueKey('renaiStatueItemName')),
-    ).dy;
-    final fieldTop = tester.getTopLeft(
-      find.byKey(const ValueKey('renaiStatueWaveField')),
-    ).dy;
+    final nameBottom = tester
+        .getBottomLeft(find.byKey(const ValueKey('renaiStatueItemName')))
+        .dy;
+    final fieldTop = tester
+        .getTopLeft(find.byKey(const ValueKey('renaiStatueWaveField')))
+        .dy;
     expect(fieldTop - nameBottom, greaterThanOrEqualTo(12));
     expect(tester.takeException(), isNull);
   });

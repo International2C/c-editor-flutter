@@ -4,10 +4,12 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/data/rtid_parser.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
 import 'package:c_editor/data/repository/challenge_repository.dart';
+import 'package:c_editor/data/registry/issue_registry.dart';
 import 'package:c_editor/screens/select/challenge_selection_screen.dart';
 import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/level_issue_banner.dart';
 import 'package:c_editor/screens/editor/modules/challenge_editors.dart'
     show showChallengeEditorDialog;
 
@@ -186,7 +188,22 @@ class _StarChallengeModuleScreenState extends State<StarChallengeModuleScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title),
-        content: Text(message),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (objClass == 'StarChallengeSaveMowersProps')
+                for (final issue in _saveMowersConflicts())
+                  LevelIssueBanner(
+                    key: ValueKey('${issue.id}Dialog'),
+                    issue: issue,
+                    margin: const EdgeInsets.only(bottom: 12),
+                  ),
+              Text(message),
+            ],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -196,6 +213,11 @@ class _StarChallengeModuleScreenState extends State<StarChallengeModuleScreen> {
       ),
     );
   }
+
+  List<LevelIssue> _saveMowersConflicts() => LevelIssueRegistry.forLevel(
+    context,
+    widget.levelFile,
+  ).where((issue) => issue.id == 'saveMowersCourtyardConflict').toList();
 
   Iterable<String> _referencedChallengeRtids() sync* {
     for (final group in _data.challenges) {
@@ -342,6 +364,11 @@ class _StarChallengeModuleScreenState extends State<StarChallengeModuleScreen> {
             accentColor: themeColor,
           ),
           const SizedBox(height: 16),
+          for (final issue in _saveMowersConflicts())
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: LevelIssueBanner(key: ValueKey(issue.id), issue: issue),
+            ),
           if (challenges.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),

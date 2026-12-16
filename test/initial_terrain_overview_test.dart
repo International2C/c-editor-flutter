@@ -158,7 +158,7 @@ void main() {
       await tester.pumpWidget(
         _overview([
           _module('TideProperties', {'StartingWaveLocation': waterColumns}),
-          _module('SpeedUpTileModuleProperties', {'Roads': []}),
+          ..._roads(),
         ]),
       );
       await tester.pumpAndSettle();
@@ -477,7 +477,7 @@ void main() {
             {'StartX': 3, 'StartY': 1, 'EndX': 5, 'EndY': 2},
           ],
         }),
-        _module('SpeedUpTileModuleProperties', {'Roads': []}),
+        _roads().first,
       ]),
     );
     await tester.pumpAndSettle();
@@ -528,7 +528,7 @@ void main() {
               ],
             },
           ),
-          _module('SpeedUpTileModuleProperties', {'Roads': []}),
+          _roads().first,
         ]),
       );
       await tester.pumpAndSettle();

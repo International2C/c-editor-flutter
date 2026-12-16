@@ -6,6 +6,7 @@ import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/widgets/camel_minigame_conflicts.dart';
 import 'package:c_editor/widgets/camel_spawn_distance_preview.dart';
 import 'package:c_editor/widgets/editor_components.dart';
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
 
 class CamelMinigameScreen extends StatefulWidget {
@@ -46,8 +47,12 @@ class _CamelMinigameScreenState extends State<CamelMinigameScreen> {
           objData: CamelMinigamePropertiesData().toJson(),
         );
     if (existing == null) widget.levelFile.objects.add(_moduleObj);
+    // Native import defaults differ from the editor's explicit creation preset.
+    // Keep an omitted tutorial field absent until the user toggles it.
+    final defaults = CamelMinigamePropertiesData.fromJson({}).toJson()
+      ..remove('ShowTutorial');
     _data = {
-      ...CamelMinigamePropertiesData().toJson(),
+      ...defaults,
       if (_moduleObj.objData is Map)
         ...Map<String, dynamic>.from(_moduleObj.objData as Map),
     };
@@ -201,11 +206,13 @@ class _CamelMinigameScreenState extends State<CamelMinigameScreen> {
             ]),
             const SizedBox(height: 12),
             Card(
-              child: SwitchListTile(
-                key: const ValueKey('camelShowTutorial'),
-                title: Text(l10n.camelShowTutorial),
-                value: _data['ShowTutorial'] == true,
-                onChanged: (value) => _set('ShowTutorial', value),
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  key: const ValueKey('camelShowTutorial'),
+                  title: Text(l10n.camelShowTutorial),
+                  value: _data['ShowTutorial'] == true,
+                  onChanged: (value) => _set('ShowTutorial', value),
+                ),
               ),
             ),
           ],
@@ -235,6 +242,8 @@ class _CamelMinigameScreenState extends State<CamelMinigameScreen> {
 
   Widget _cardTypes(AppLocalizations l10n) {
     final used = (_data['CardTypesUsed'] as num).toInt();
+    // The game unlocks symbols in this order; asset numbers use another order.
+    const symbols = [2, 3, 1, 4, 5, 7, 6];
     return Container(
       key: const ValueKey('camelCardTypesControl'),
       padding: const EdgeInsets.all(12),
@@ -259,12 +268,12 @@ class _CamelMinigameScreenState extends State<CamelMinigameScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (var i = 1; i <= 7; i++)
+              for (final (index, asset) in symbols.indexed)
                 Opacity(
-                  opacity: i <= used ? 1 : 0.25,
+                  opacity: index < used ? 1 : 0.25,
                   child: Image.asset(
-                    'assets/images/others/camelminigame_$i.webp',
-                    key: ValueKey('camelCardTypeIcon$i'),
+                    'assets/images/others/camelminigame_$asset.webp',
+                    key: ValueKey('camelCardTypeIcon$asset'),
                     width: 24,
                     height: 24,
                     fit: BoxFit.contain,
@@ -293,11 +302,21 @@ class _CamelMinigameScreenState extends State<CamelMinigameScreen> {
           decimal: decimal,
           signed: signed,
         ),
-        decoration: decoration,
+        decoration: decoration.copyWith(
+          errorText: validateEditorNumber(
+            context,
+            _controllers[field]?.text,
+            integer: !decimal,
+            min: signed ? null : 0,
+          ),
+          errorMaxLines: 3,
+        ),
         onChanged: (text) {
-          final value = decimal ? double.tryParse(text) : int.tryParse(text);
-          if (value != null && value.isFinite && (signed || value >= 0)) {
+          final value = parseEditorNumber(text);
+          if (value != null) {
             _set(field, value);
+          } else {
+            setState(() {});
           }
         },
       ),

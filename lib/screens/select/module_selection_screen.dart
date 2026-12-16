@@ -282,6 +282,11 @@ class _ModuleSelectionScreenState extends State<ModuleSelectionScreen> {
                             'OakTrainProperties',
                           )
                     ? 'OakTrainProperties'
+                    : meta.objClass == 'PirateCannonTutorialProperties' &&
+                          !widget.existingObjClasses.contains(
+                            'CannonMinigameProperties',
+                          )
+                    ? 'CannonMinigameProperties'
                     : null;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),

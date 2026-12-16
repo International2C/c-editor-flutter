@@ -4,8 +4,11 @@ import 'package:c_editor/data/models/custom_stage_preset.dart';
 import 'package:c_editor/data/models/stage_catalog.dart';
 import 'package:c_editor/data/repository/custom_stage_preset_repository.dart';
 import 'package:c_editor/data/repository/stage_catalog_repository.dart';
+import 'package:c_editor/data/repository/zombie_properties_repository.dart';
+import 'package:c_editor/data/repository/zombie_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
+import 'package:c_editor/screens/select/zombie_selection_screen.dart';
 import 'package:c_editor/utils/selection_search.dart';
 import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
@@ -13,7 +16,7 @@ import 'package:c_editor/widgets/custom_stage_editor_widgets.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/selection_grid_layout.dart';
 
-enum StageResourceGroupImportMode { global, fromStage }
+enum StageResourceGroupImportMode { global, fromStage, fromZombie }
 
 class _StageResourceGroupSelectionViewState {
   _StageResourceGroupSelectionViewState({
@@ -260,21 +263,23 @@ class _StageResourceGroupImportScreenState
     return type;
   }
 
-  Future<void> _confirmImportFromStage(_StageImportOption option) async {
+  Future<bool> _confirmResourceGroups({
+    required String sourceName,
+    required String title,
+    required String message,
+    required List<String> toAdd,
+    required String allPresentMessage,
+    String? skippedMessage,
+    bool includeLawnAppearance = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
-    final stageName = ResourceNames.lookup(context, option.nameKey);
-    final toAdd = _groupsToAddForStage(option);
-    final skipped = _skippedGroupCountForStage(option);
 
     if (toAdd.isEmpty) {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(stageName),
-          content: Text(
-            l10n?.importResourceGroupsFromStageAllPresent ??
-                'All resource groups from this stage are already in this level.',
-          ),
+          title: Text(sourceName),
+          content: Text(allPresentMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
@@ -283,7 +288,7 @@ class _StageResourceGroupImportScreenState
           ],
         ),
       );
-      return;
+      return false;
     }
 
     final confirmed = await showDialog<bool>(
@@ -293,25 +298,17 @@ class _StageResourceGroupImportScreenState
         var applyLawnAppearance = _applySourceLawnAppearance;
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
-            title: Text(
-              l10n?.importResourceGroupsFromStageTitle ??
-                  'Add resource groups from stage?',
-            ),
+            title: Text(title),
             content: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    l10n?.importResourceGroupsFromStageMessage(stageName) ??
-                        'The following resource groups from $stageName will be added:',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  if (skipped > 0) ...[
+                  Text(message, style: theme.textTheme.bodyMedium),
+                  if (skippedMessage != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      l10n?.importResourceGroupsFromStageSkipped(skipped) ??
-                          '$skipped resource group(s) already in this level will be skipped.',
+                      skippedMessage,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -351,22 +348,24 @@ class _StageResourceGroupImportScreenState
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(
-                      l10n?.importResourceGroupsApplySourceLawnAppearance ??
-                          'Also use this stage\'s lawn appearance',
-                      style: theme.textTheme.bodyMedium,
+                  if (includeLawnAppearance) ...[
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        l10n?.importResourceGroupsApplySourceLawnAppearance ??
+                            'Also use this stage\'s lawn appearance',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      value: applyLawnAppearance,
+                      onChanged: (value) {
+                        setDialogState(
+                          () => applyLawnAppearance = value ?? false,
+                        );
+                      },
                     ),
-                    value: applyLawnAppearance,
-                    onChanged: (value) {
-                      setDialogState(
-                        () => applyLawnAppearance = value ?? false,
-                      );
-                    },
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -377,7 +376,9 @@ class _StageResourceGroupImportScreenState
               ),
               FilledButton(
                 onPressed: () {
-                  _applySourceLawnAppearance = applyLawnAppearance;
+                  if (includeLawnAppearance) {
+                    _applySourceLawnAppearance = applyLawnAppearance;
+                  }
                   Navigator.pop(ctx, true);
                 },
                 child: Text(l10n?.confirm ?? 'Confirm'),
@@ -388,7 +389,33 @@ class _StageResourceGroupImportScreenState
       },
     );
 
-    if (confirmed != true || !mounted) return;
+    return confirmed == true && mounted;
+  }
+
+  Future<void> _confirmImportFromStage(_StageImportOption option) async {
+    final l10n = AppLocalizations.of(context);
+    final stageName = ResourceNames.lookup(context, option.nameKey);
+    final toAdd = _groupsToAddForStage(option);
+    final skipped = _skippedGroupCountForStage(option);
+    final confirmed = await _confirmResourceGroups(
+      sourceName: stageName,
+      title:
+          l10n?.importResourceGroupsFromStageTitle ??
+          'Add resource groups from stage?',
+      message:
+          l10n?.importResourceGroupsFromStageMessage(stageName) ??
+          'The following resource groups from $stageName will be added:',
+      toAdd: toAdd,
+      allPresentMessage:
+          l10n?.importResourceGroupsFromStageAllPresent ??
+          'All resource groups from this stage are already in this level.',
+      skippedMessage: skipped > 0
+          ? l10n?.importResourceGroupsFromStageSkipped(skipped) ??
+                '$skipped resource group(s) already in this level will be skipped.'
+          : null,
+      includeLawnAppearance: true,
+    );
+    if (!confirmed || !mounted) return;
     widget.onImport(
       groups: toAdd,
       sourceStageAlias: option.alias,
@@ -397,8 +424,56 @@ class _StageResourceGroupImportScreenState
     );
   }
 
+  Future<void> _confirmImportFromZombie(String id) async {
+    await ZombiePropertiesRepository.init();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final zombieName = ResourceNames.lookupOrFallback(
+      context,
+      ZombieRepository().getName(id),
+      id,
+    );
+    final allGroups = ZombiePropertiesRepository.resourceGroupsForZombie(
+      id,
+    ).toSet();
+    final toAdd =
+        allGroups
+            .where((group) => !widget.existingGroups.contains(group))
+            .toList()
+          ..sort();
+    final skipped = allGroups.length - toAdd.length;
+    final confirmed = await _confirmResourceGroups(
+      sourceName: zombieName,
+      title:
+          l10n?.importResourceGroupsFromZombieTitle ??
+          'Add resource groups from zombie?',
+      message:
+          l10n?.importResourceGroupsFromZombieMessage(zombieName) ??
+          'The following resource groups from $zombieName will be added:',
+      toAdd: toAdd,
+      allPresentMessage: allGroups.isEmpty
+          ? l10n?.importResourceGroupsFromZombieNone ??
+                'This zombie has no resource groups to import.'
+          : l10n?.importResourceGroupsFromZombieAllPresent ??
+                'All resource groups from this zombie are already in this level.',
+      skippedMessage: skipped > 0
+          ? l10n?.importResourceGroupsFromZombieSkipped(skipped) ??
+                '$skipped resource group(s) already in this level will be skipped.'
+          : null,
+    );
+    if (!confirmed || !mounted) return;
+    widget.onImport(groups: toAdd, applySourceLawnAppearance: false);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.mode == StageResourceGroupImportMode.fromZombie) {
+      return ZombieSelectionScreen(
+        stateBucketId: '$_viewStateKey:zombies',
+        onZombieSelected: _confirmImportFromZombie,
+        onBack: widget.onBack,
+      );
+    }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isFromStage = widget.mode == StageResourceGroupImportMode.fromStage;

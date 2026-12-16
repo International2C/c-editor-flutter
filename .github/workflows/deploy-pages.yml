@@ -63,10 +63,12 @@ jobs:
           echo "value=${BASE_HREF}" >> "$GITHUB_OUTPUT"
           echo "Using base href: ${BASE_HREF}"
 
-      - name: Compile RSB export Web Worker
+      - name: Compile export Web Workers
         # flutter build web does not compile this separate entrypoint; it runs
         # the CPU-heavy sen pack/unpack off the UI thread. Must run after pub get.
-        run: dart compile js web/rsb_worker.dart -o web/rsb_worker.dart.js -O2
+        run: |
+          dart compile js web/rsb_worker.dart -o web/rsb_worker.dart.js -O2
+          dart compile js web/apk_worker.dart -o web/apk_worker.dart.js -O2
 
       - name: Build Flutter web
         # JS (dart2js) target on purpose — no --wasm. GitHub Pages cannot set

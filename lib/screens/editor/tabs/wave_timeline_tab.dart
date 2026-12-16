@@ -209,6 +209,12 @@ class _WaveEventInsertHover {
 }
 
 class _WaveTimelineTabState extends State<WaveTimelineTab> {
+  final _timelineScrollController = ScrollController();
+  final _timelineViewportKey = GlobalKey();
+  final _waveDropKeys = <int, GlobalKey>{};
+  final _insertHitKeys = <_WaveEventInsertHover, GlobalKey>{};
+  Timer? _dragScrollTimer;
+  Offset? _dragPointer;
   VoidCallback? _notifierListener;
   _WaveEventDragData? _draggingEvent;
   int? _dragHoverWaveIndex;
@@ -245,8 +251,120 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
 
   @override
   void dispose() {
+    _dragScrollTimer?.cancel();
+    _timelineScrollController.dispose();
     widget.openWaveSheetNotifier?.removeListener(_notifierListener!);
     super.dispose();
+  }
+
+  RenderBox? get _timelineViewport {
+    final box = _timelineViewportKey.currentContext?.findRenderObject();
+    return box is RenderBox && box.hasSize ? box : null;
+  }
+
+  bool _containsDragPointer(GlobalKey key, RenderBox viewport, Offset point) {
+    final box = key.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final origin = box.localToGlobal(Offset.zero, ancestor: viewport);
+    return (origin & box.size).contains(point);
+  }
+
+  _WaveEventInsertHover? _dropAtPointer() {
+    final viewport = _timelineViewport;
+    final pointer = _dragPointer;
+    if (viewport == null || pointer == null) return null;
+    final point = viewport.globalToLocal(pointer);
+    if (!(Offset.zero & viewport.size).contains(point)) return null;
+    for (final entry in _waveDropKeys.entries) {
+      if (!_containsDragPointer(entry.value, viewport, point)) continue;
+      // The append target is painted above the last chip's leading target.
+      // Match that hit order when their touch areas overlap on short chips.
+      final append = _WaveEventInsertHover(
+        waveIndex: entry.key,
+        insertBeforeIndex: null,
+      );
+      final appendKey = _insertHitKeys[append];
+      if (appendKey != null &&
+          _containsDragPointer(appendKey, viewport, point)) {
+        return append;
+      }
+      for (final slot in _insertHitKeys.entries) {
+        if (slot.key.waveIndex == entry.key &&
+            _containsDragPointer(slot.value, viewport, point)) {
+          return slot.key;
+        }
+      }
+      return _draggingEvent?.sourceWaveIndex == entry.key
+          ? null
+          : _WaveEventInsertHover(
+              waveIndex: entry.key,
+              insertBeforeIndex: null,
+            );
+    }
+    return null;
+  }
+
+  void _finishEventDrag() {
+    if (!mounted || _draggingEvent == null) return;
+    final data = _draggingEvent!;
+    final target = _dropAtPointer();
+    _dragScrollTimer?.cancel();
+    _dragScrollTimer = null;
+    _dragPointer = null;
+    setState(() {
+      _draggingEvent = null;
+      _dragHoverWaveIndex = null;
+      _dragHoverInsert = null;
+    });
+    if (target != null) {
+      _placeWaveEvent(
+        sourceWaveIndex: data.sourceWaveIndex,
+        sourceIndex: data.sourceIndex,
+        targetWaveIndex: target.waveIndex,
+        insertBeforeIndex: target.insertBeforeIndex,
+      );
+    }
+  }
+
+  void _updateDragScroll(Offset pointer) {
+    _dragPointer = pointer;
+    _dragScrollTimer ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
+      final viewport = _timelineViewport;
+      if (!mounted ||
+          _draggingEvent == null ||
+          viewport == null ||
+          _dragPointer == null ||
+          !_timelineScrollController.hasClients) {
+        return;
+      }
+      final point = viewport.globalToLocal(_dragPointer!);
+      if (point.dx < 0 || point.dx > viewport.size.width) return;
+      final edge = (viewport.size.height / 4).clamp(1.0, 64.0);
+      final velocity = point.dy < edge
+          ? -((edge - point.dy) / edge).clamp(0.0, 1.0)
+          : point.dy > viewport.size.height - edge
+          ? ((point.dy - viewport.size.height + edge) / edge).clamp(0.0, 1.0)
+          : 0.0;
+      if (velocity == 0) return;
+      final position = _timelineScrollController.position;
+      final target = (position.pixels + velocity * 12).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if (target == position.pixels) return;
+      _timelineScrollController.jumpTo(target);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _draggingEvent == null) return;
+        final drop = _dropAtPointer();
+        if (_dragHoverWaveIndex != drop?.waveIndex ||
+            _dragHoverInsert != drop) {
+          setState(() {
+            _dragHoverWaveIndex = drop?.waveIndex;
+            _dragHoverInsert = drop;
+          });
+        }
+      });
+    });
   }
 
   /// Point budget of [waveIndex]: every dynamic zombie group active in that
@@ -440,7 +558,7 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? pvzFishDark : pvzFishLight;
     final itemBg = isDark ? const Color(0xFFB3E5FC) : const Color(0xFFE1F5FE);
-    final onCard = isDark ? Colors.white : Colors.black87;
+    const onCard = Colors.black87;
     final onItem = Colors.black87;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -475,9 +593,7 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
                     ? editorWarningIcon
                     : Icons.check_circle;
                 final iconColor = info.isUnused
-                    ? editorWarningBannerForeground(
-                        Theme.of(context).brightness,
-                      )
+                    ? editorWarningBannerForeground(Brightness.light)
                     : const Color(0xFF2E7D32);
                 return Material(
                   color: itemBg,
@@ -573,9 +689,7 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
                       ? editorWarningIcon
                       : Icons.check_circle;
                   final iconColor = info.isUnused
-                      ? editorWarningBannerForeground(
-                          Theme.of(context).brightness,
-                        )
+                      ? editorWarningBannerForeground(Brightness.light)
                       : const Color(0xFF2E7D32); // Dark green for ok
                   return Material(
                     color: itemBg,
@@ -911,116 +1025,107 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (rtidList.isEmpty)
-          dragging && _dragHoverWaveIndex == waveIndex && _draggingEvent != null
-              ? Padding(
+          Text(
+            _waveEmptyRowHintForPlatform(context, l10n),
+            key: ValueKey('waveTimelineEmptyHint-$waveIndex'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          )
+        else
+          for (var i = 0; i < rtidList.length; i++)
+            Stack(
+              key: ValueKey('waveTimelineEventPosition-$waveIndex-$i'),
+              children: [
+                Padding(
                   padding: const EdgeInsets.only(bottom: 4),
-                  child: _buildWaveEventPreviewChip(
-                    rtid: _draggingEvent!.rtid,
+                  child: _buildDraggableEventChip(
+                    context: context,
+                    waveIndex: waveIndex,
+                    sourceIndex: i,
+                    rtid: rtidList[i],
                     objectMap: objectMap,
                   ),
-                )
-              : Text(
-                  _waveEmptyRowHintForPlatform(context, l10n),
-                  key: ValueKey('waveTimelineEmptyHint-$waveIndex'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                ),
+                if (dragging)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: zombieDropSlotWidth,
+                    child: _buildWaveEventInsertSlot(
+                      waveIndex: waveIndex,
+                      insertBeforeIndex: i,
+                      waveLength: rtidList.length,
+                    ),
                   ),
-                )
-        else ...[
-          // Insert slots use zero layout height (overflow hit targets) so
-          // dragging does not inflate spacing between chips.
-          if (dragging)
-            _buildWaveEventInsertSlot(
-              waveIndex: waveIndex,
-              insertBeforeIndex: 0,
-              waveLength: rtidList.length,
-              objectMap: objectMap,
+                if (dragging && i == rtidList.length - 1)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: zombieDropSlotWidth,
+                    child: _buildWaveEventInsertSlot(
+                      waveIndex: waveIndex,
+                      insertBeforeIndex: null,
+                      waveLength: rtidList.length,
+                    ),
+                  ),
+              ],
             ),
-          for (var i = 0; i < rtidList.length; i++) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: _buildDraggableEventChip(
-                context: context,
-                waveIndex: waveIndex,
-                sourceIndex: i,
-                rtid: rtidList[i],
-                objectMap: objectMap,
-              ),
-            ),
-            if (dragging)
-              _buildWaveEventInsertSlot(
-                waveIndex: waveIndex,
-                insertBeforeIndex: i + 1 < rtidList.length ? i + 1 : null,
-                waveLength: rtidList.length,
-                objectMap: objectMap,
-              ),
-          ],
-        ],
       ],
     );
-    final eventDropTarget = DragTarget<_WaveEventDragData>(
-      key: ValueKey('waveTimelineDropTarget-$waveIndex'),
-      onWillAcceptWithDetails: (details) {
-        // Same-wave reorders go through insert slots so the drop lands at an
-        // exact index; the wave body remains a cross-wave / append fallback.
-        return details.data.sourceWaveIndex != waveIndex;
-      },
-      onMove: (_) {
-        if (_dragHoverWaveIndex != waveIndex) {
-          setState(() => _dragHoverWaveIndex = waveIndex);
-        }
-      },
-      onLeave: (_) {
-        // Do not clear [_dragHoverInsert] here: moving into a nested insert
-        // slot also leaves this parent target, and wiping insert state would
-        // lose the exact drop index.
-        if (_dragHoverWaveIndex == waveIndex) {
-          setState(() => _dragHoverWaveIndex = null);
-        }
-      },
-      onAcceptWithDetails: (details) {
-        // Prefer the hovered insert slot when the pointer ends over the wave
-        // body so cross-wave drops can land at an exact position.
-        final insert = _dragHoverInsert?.waveIndex == waveIndex
-            ? _dragHoverInsert?.insertBeforeIndex
-            : null;
-        setState(() {
-          _dragHoverWaveIndex = null;
-          _dragHoverInsert = null;
-          _draggingEvent = null;
-        });
-        _placeWaveEvent(
-          sourceWaveIndex: details.data.sourceWaveIndex,
-          sourceIndex: details.data.sourceIndex,
-          targetWaveIndex: waveIndex,
-          insertBeforeIndex: insert,
-        );
-      },
-      builder: (context, candidateData, rejectedData) {
-        final highlighted = isDropTarget || candidateData.isNotEmpty;
-        return Material(
-          color: highlighted
-              ? theme.colorScheme.primary.withValues(alpha: 0.12)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          child: InkWell(
-            onTap: _draggingEvent == null ? onRowTap : null,
+    final eventDropTarget = KeyedSubtree(
+      key: _waveDropKeys.putIfAbsent(waveIndex, GlobalKey.new),
+      child: DragTarget<_WaveEventDragData>(
+        key: ValueKey('waveTimelineDropTarget-$waveIndex'),
+        onWillAcceptWithDetails: (details) {
+          // Same-wave reorders go through insert slots so the drop lands at an
+          // exact index; the wave body remains a cross-wave / append fallback.
+          return details.data.sourceWaveIndex != waveIndex;
+        },
+        onMove: (_) {
+          if (_dragHoverWaveIndex != waveIndex) {
+            setState(() => _dragHoverWaveIndex = waveIndex);
+          }
+        },
+        onLeave: (_) {
+          // Do not clear [_dragHoverInsert] here: moving into a nested insert
+          // slot also leaves this parent target, and wiping insert state would
+          // lose the exact drop index.
+          if (_dragHoverWaveIndex == waveIndex) {
+            setState(() => _dragHoverWaveIndex = null);
+          }
+        },
+        onAcceptWithDetails: (details) {
+          _finishEventDrag();
+        },
+        builder: (context, candidateData, rejectedData) {
+          final highlighted = isDropTarget || candidateData.isNotEmpty;
+          return Material(
+            color: highlighted
+                ? theme.colorScheme.primary.withValues(alpha: 0.12)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              curve: Curves.easeOut,
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: highlighted
-                    ? Border.all(color: theme.colorScheme.primary, width: 1.5)
-                    : null,
+            child: InkWell(
+              onTap: _draggingEvent == null ? onRowTap : null,
+              borderRadius: BorderRadius.circular(8),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: highlighted
+                      ? Border.all(color: theme.colorScheme.primary, width: 1.5)
+                      : null,
+                ),
+                child: eventsColumn,
               ),
-              child: eventsColumn,
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
 
     Widget moduleActions(double maxWidth, WrapAlignment alignment) {
@@ -1165,30 +1270,6 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
     );
   }
 
-  Widget _buildWaveEventPreviewChip({
-    required String rtid,
-    required Map<String, PvzObject> objectMap,
-  }) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: theme.colorScheme.primary, width: 2),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: Opacity(
-          opacity: 0.55,
-          child: EventChipWidget(
-            rtid: rtid,
-            objectMap: objectMap,
-            onTap: () {},
-          ),
-        ),
-      ),
-    );
-  }
-
   bool _isNoOpWaveInsert({
     required int sourceWaveIndex,
     required int sourceIndex,
@@ -1216,7 +1297,6 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
     required int waveIndex,
     required int? insertBeforeIndex,
     required int waveLength,
-    required Map<String, PvzObject> objectMap,
   }) {
     final theme = Theme.of(context);
     final hover = _WaveEventInsertHover(
@@ -1226,83 +1306,67 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
     final slotKey = insertBeforeIndex == null
         ? 'waveTimelineInsertSlot-$waveIndex-end'
         : 'waveTimelineInsertSlot-$waveIndex-$insertBeforeIndex';
-    return DragTarget<_WaveEventDragData>(
-      key: ValueKey(slotKey),
-      onWillAcceptWithDetails: (details) {
-        return !_isNoOpWaveInsert(
-          sourceWaveIndex: details.data.sourceWaveIndex,
-          sourceIndex: details.data.sourceIndex,
-          targetWaveIndex: waveIndex,
-          insertBeforeIndex: insertBeforeIndex,
-          waveLength: waveLength,
-        );
-      },
-      onMove: (_) {
-        if (_dragHoverWaveIndex != waveIndex || _dragHoverInsert != hover) {
-          setState(() {
-            _dragHoverWaveIndex = waveIndex;
-            _dragHoverInsert = hover;
-          });
-        }
-      },
-      onLeave: (_) {
-        if (_dragHoverInsert == hover) {
-          setState(() {
-            if (_dragHoverWaveIndex == waveIndex) {
-              _dragHoverWaveIndex = null;
-            }
-            _dragHoverInsert = null;
-          });
-        }
-      },
-      onAcceptWithDetails: (details) {
-        setState(() {
-          _dragHoverWaveIndex = null;
-          _dragHoverInsert = null;
-          _draggingEvent = null;
-        });
-        _placeWaveEvent(
-          sourceWaveIndex: details.data.sourceWaveIndex,
-          sourceIndex: details.data.sourceIndex,
-          targetWaveIndex: waveIndex,
-          insertBeforeIndex: insertBeforeIndex,
-        );
-      },
-      builder: (context, candidateData, rejectedData) {
-        final active = candidateData.isNotEmpty || _dragHoverInsert == hover;
-        final showPreview = active && _draggingEvent != null;
-        if (showPreview) {
-          // Jittered-style ghost at the hovered insert position.
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: _buildWaveEventPreviewChip(
-              rtid: _draggingEvent!.rtid,
-              objectMap: objectMap,
-            ),
+    return KeyedSubtree(
+      key: _insertHitKeys.putIfAbsent(hover, GlobalKey.new),
+      child: DragTarget<_WaveEventDragData>(
+        key: ValueKey(slotKey),
+        onWillAcceptWithDetails: (details) {
+          return !_isNoOpWaveInsert(
+            sourceWaveIndex: details.data.sourceWaveIndex,
+            sourceIndex: details.data.sourceIndex,
+            targetWaveIndex: waveIndex,
+            insertBeforeIndex: insertBeforeIndex,
+            waveLength: waveLength,
           );
-        }
-        // Real layout height so slots are hit-testable (zero-height
-        // OverflowBox targets were not receiving same-wave drops).
-        return SizedBox(
-          width: double.infinity,
-          height: zombieDropSlotWidth,
-          child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              curve: Curves.easeOut,
-              width: double.infinity,
-              height: active ? 4 : 2,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: active
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.outline.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(2),
+        },
+        onMove: (_) {
+          if (_dragHoverWaveIndex != waveIndex || _dragHoverInsert != hover) {
+            setState(() {
+              _dragHoverWaveIndex = waveIndex;
+              _dragHoverInsert = hover;
+            });
+          }
+        },
+        onLeave: (_) {
+          if (_dragHoverInsert == hover) {
+            setState(() {
+              if (_dragHoverWaveIndex == waveIndex) {
+                _dragHoverWaveIndex = null;
+              }
+              _dragHoverInsert = null;
+            });
+          }
+        },
+        onAcceptWithDetails: (details) {
+          _finishEventDrag();
+        },
+        builder: (context, candidateData, rejectedData) {
+          final active = candidateData.isNotEmpty || _dragHoverInsert == hover;
+          // These targets overlay the chip edges instead of changing row height.
+          return SizedBox(
+            width: double.infinity,
+            height: zombieDropSlotWidth,
+            child: Align(
+              alignment: insertBeforeIndex == null
+                  ? Alignment.bottomCenter
+                  : Alignment.topCenter,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeOut,
+                width: double.infinity,
+                height: active ? 4 : 2,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: active
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -1328,50 +1392,41 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
       ),
     );
 
-    return LongPressDraggable<_WaveEventDragData>(
-      data: data,
-      delay: zombieDragLongPressDelay,
-      maxSimultaneousDrags: 1,
-      rootOverlay: true,
-      hapticFeedbackOnStart: true,
-      onDragStarted: () {
-        setState(() {
-          _draggingEvent = data;
-          _dragHoverWaveIndex = null;
-          _dragHoverInsert = null;
-        });
-      },
-      onDragEnd: (_) {
-        if (!mounted) return;
-        setState(() {
-          _draggingEvent = null;
-          _dragHoverWaveIndex = null;
-          _dragHoverInsert = null;
-        });
-      },
-      onDraggableCanceled: (_, _) {
-        if (!mounted) return;
-        setState(() {
-          _draggingEvent = null;
-          _dragHoverWaveIndex = null;
-          _dragHoverInsert = null;
-        });
-      },
-      feedback: Material(
-        color: Colors.transparent,
-        elevation: 6,
-        borderRadius: BorderRadius.circular(6),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 240),
-          child: EventChipWidget(
-            rtid: rtid,
-            objectMap: objectMap,
-            onTap: () {},
+    return Listener(
+      onPointerDown: (event) => _dragPointer = event.position,
+      child: LongPressDraggable<_WaveEventDragData>(
+        data: data,
+        delay: zombieDragLongPressDelay,
+        maxSimultaneousDrags: 1,
+        rootOverlay: true,
+        hapticFeedbackOnStart: true,
+        onDragStarted: () {
+          setState(() {
+            _draggingEvent = data;
+            _dragHoverWaveIndex = null;
+            _dragHoverInsert = null;
+          });
+        },
+        onDragEnd: (_) {
+          _finishEventDrag();
+        },
+        onDragUpdate: (details) => _updateDragScroll(details.globalPosition),
+        feedback: Material(
+          color: Colors.transparent,
+          elevation: 6,
+          borderRadius: BorderRadius.circular(6),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: EventChipWidget(
+              rtid: rtid,
+              objectMap: objectMap,
+              onTap: () {},
+            ),
           ),
         ),
+        childWhenDragging: Opacity(opacity: 0.45, child: chip),
+        child: chip,
       ),
-      childWhenDragging: Opacity(opacity: 0.45, child: chip),
-      child: chip,
     );
   }
 
@@ -1790,10 +1845,7 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
                             Theme.of(ctx).brightness == Brightness.dark
                             ? pvzFishDark
                             : pvzFishLight,
-                        foregroundColor:
-                            Theme.of(ctx).brightness == Brightness.dark
-                            ? Colors.white
-                            : Colors.black87,
+                        foregroundColor: Colors.black87,
                       ),
                       icon: const Icon(Icons.edit),
                       label: Text(
@@ -2641,6 +2693,7 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        key: const ValueKey('waveEventActionHeading'),
                         children: [
                           if (meta != null) ...[
                             Icon(meta.icon, color: meta.color),
@@ -2977,10 +3030,7 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
               return painter.height;
             }
 
-            String eventSubtitle(
-              EventMetadata? meta, {
-              required bool missing,
-            }) {
+            String eventSubtitle(EventMetadata? meta, {required bool missing}) {
               if (meta != null) {
                 return EventSelectionScreen.resolveEventTitle(ctx, meta, l10n);
               }
@@ -3160,6 +3210,7 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
               contentWidth,
             ).height;
             final actions = Column(
+              key: const ValueKey('waveManageActions'),
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -3246,7 +3297,11 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   child: LayoutBuilder(
                     builder: (ctx2, contentConstraints) {
-                      final heading = Text(title, style: titleStyle);
+                      final heading = SizedBox(
+                        key: const ValueKey('waveManageHeading'),
+                        width: double.infinity,
+                        child: Text(title, style: titleStyle),
+                      );
                       final empty = Center(
                         child: Text(
                           l10n?.emptyWave ?? 'Empty wave',
@@ -3402,144 +3457,156 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
     final customFishes = _collectCustomFishes();
     final isDeepSeaLawn = LevelParser.isDeepSeaLawnFromFile(widget.levelFile);
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 16),
-      children: [
-        _buildHintCard(context),
-        if (deadLinks.isNotEmpty) _buildDeadLinksCard(context, deadLinks),
-        _buildCustomZombieCard(context, customZombies),
-        if (isDeepSeaLawn) _buildCustomFishCard(context, customFishes),
-        _buildJitterOffsetsCard(context),
-        _buildWaveContainerAliasCard(context),
-        _buildWaveManagerSettingsCard(
-          context,
-          interval,
-          wm.minNextWaveHealthPercentage,
-          wm.maxNextWaveHealthPercentage,
-        ),
-        InitialKongfuGridItemsCard(
-          levelFile: widget.levelFile,
-          onOpenModule: widget.onOpenModule,
-        ),
-        const SizedBox(height: 16),
-        if (waves.isEmpty)
-          _buildEmptyWaveCard(context)
-        else ...[
-          _buildWaveHeaderRow(context, waves.length),
-          ...List.generate(waves.length, (index) {
-            final waveIndex = index + 1;
-            final waveEvents = waves[index];
-            final isFlagWave = escalation.isEffective
-                ? waveIndex % interval == 0
-                : waveIndex % interval == 0 || waveIndex == waves.length;
-            final points = escalation.isEffective
-                ? (waveIndex <= escalationData!.totalWaves
-                      ? LevelEscalationPointAnalysis.pointsAtWave(
-                          escalationData,
-                          waveIndex,
-                        )
-                      : 0)
-                : (module != null
-                      ? _pointsAtWave(module, waveIndex, isFlagWave)
-                      : 0);
-            final l10n = AppLocalizations.of(context);
-            final actionButtons = <({String label, VoidCallback onTap})>[];
-            if (points != 0) {
-              actionButtons.add((
-                label: l10n?.wavePointsShort(points) ?? '$points pts.',
-                onTap: () => _showExpectationDialog(context, waveIndex, points),
-              ));
-            }
-            if (_waveHasRenaiActivity(waveIndex)) {
-              actionButtons.add((
-                label: l10n?.renaiModuleExpectationLabel ?? 'Renai',
-                onTap: () => _showRenaiInfoDialog(context, waveIndex),
-              ));
-            }
-            if (_waveHasLunarMineVeinActivity(waveIndex)) {
-              actionButtons.add((
-                label:
-                    l10n?.lunarMineVeinModuleExpectationLabel ?? 'Lunar Veins',
-                onTap: () => _showLunarMineVeinInfoDialog(context, waveIndex),
-              ));
-            }
-            final gladiator = readGladiatorRowModuleData(widget.levelFile);
-            if (gladiator != null &&
-                gladiatorEncountersForWave(gladiator, waveIndex).isNotEmpty) {
-              actionButtons.add((
-                label:
-                    l10n?.moduleTitle_GladiatorRowModuleProperties ??
-                    'Gladiatorial Row',
-                onTap: () => showGladiatorRowWavePreviewDialog(
-                  context,
-                  levelFile: widget.levelFile,
-                  waveIndex: waveIndex,
-                  data: gladiator,
-                  onOpenModuleSettings: widget.onOpenModule == null
-                      ? null
-                      : () => openModuleWithHint(
-                          widget.onOpenModule,
-                          widget.levelFile,
-                          'GladiatorRowModuleProperties',
-                          hint: ModuleOpenHint(gladiatorWave: waveIndex - 1),
-                        ),
-                ),
-              ));
-            }
-            if (_waveHasRadiationMeteorActivity(waveIndex)) {
-              actionButtons.add((
-                label:
-                    l10n?.radiationMeteorModuleExpectationLabel ??
-                    'Radioactive Meteorite',
-                onTap: () => _showRadiationMeteorInfoDialog(context, waveIndex),
-              ));
-            }
-            if (seeingStars != null && seeingStars.cycleIndex == index) {
-              actionButtons.add((
-                label: l10n?.seeingStarsCycleWaveBadge ?? 'Wave loop',
-                onTap: () => showSeeingStarsWavePreviewDialog(
-                  context,
-                  waveIndex: waveIndex,
-                  onOpenModuleSettings: widget.onOpenModule == null
-                      ? null
-                      : () => openModuleWithHint(
-                          widget.onOpenModule,
-                          widget.levelFile,
-                          'PVZ1SeeingStarsModuleProperties',
-                        ),
-                ),
-              ));
-            }
-            if (_waveHasDropShipActivity(waveIndex)) {
-              actionButtons.add((
-                label: l10n?.airDropShipModuleExpectationLabel ?? 'Imp drops',
-                onTap: () => _showDropShipInfoDialog(context, waveIndex),
-              ));
-            }
-            if (_waveHasHeianWindActivity(waveIndex)) {
-              actionButtons.add((
-                label: l10n?.heianWindModuleExpectationLabel ?? 'Heian wind',
-                onTap: () => _showHeianWindInfoDialog(context, waveIndex),
-              ));
-            }
-            final rowWidget = _buildWaveRowItem(
-              context,
-              waveIndex: waveIndex,
-              isFlagWave: isFlagWave,
-              rtidList: waveEvents,
-              objectMap: objectMap,
-              actionButtons: actionButtons,
-              onRowTap: () => _openWaveManageSheet(context, waveIndex),
-            );
-            return rowWidget;
-          }),
-        ],
-        if (waves.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 32, 32, 16),
-            child: Center(child: _buildAddWaveButton(context)),
+    return SizedBox.expand(
+      key: _timelineViewportKey,
+      child: ListView(
+        key: const PageStorageKey('waveTimelineScrollView'),
+        controller: _timelineScrollController,
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          _buildHintCard(context),
+          if (deadLinks.isNotEmpty) _buildDeadLinksCard(context, deadLinks),
+          _buildCustomZombieCard(context, customZombies),
+          if (isDeepSeaLawn) _buildCustomFishCard(context, customFishes),
+          _buildJitterOffsetsCard(context),
+          _buildWaveContainerAliasCard(context),
+          _buildWaveManagerSettingsCard(
+            context,
+            interval,
+            wm.minNextWaveHealthPercentage,
+            wm.maxNextWaveHealthPercentage,
           ),
-      ],
+          InitialKongfuGridItemsCard(
+            levelFile: widget.levelFile,
+            onOpenModule: widget.onOpenModule,
+          ),
+          const SizedBox(height: 16),
+          if (waves.isEmpty)
+            _buildEmptyWaveCard(context)
+          else ...[
+            _buildWaveHeaderRow(context, waves.length),
+            ...List.generate(waves.length, (index) {
+              final waveIndex = index + 1;
+              final waveEvents = waves[index];
+              final isFlagWave = escalation.isEffective
+                  ? waveIndex % interval == 0
+                  : waveIndex % interval == 0 || waveIndex == waves.length;
+              final points = escalation.isEffective
+                  ? (waveIndex <= escalationData!.totalWaves
+                        ? LevelEscalationPointAnalysis.pointsAtWave(
+                            escalationData,
+                            waveIndex,
+                          )
+                        : 0)
+                  : (module != null
+                        ? _pointsAtWave(module, waveIndex, isFlagWave)
+                        : 0);
+              final l10n = AppLocalizations.of(context);
+              final actionButtons = <({String label, VoidCallback onTap})>[];
+              if (points != 0) {
+                actionButtons.add((
+                  label: l10n?.wavePointsShort(points) ?? '$points pts.',
+                  onTap: () =>
+                      _showExpectationDialog(context, waveIndex, points),
+                ));
+              }
+              if (_waveHasRenaiActivity(waveIndex)) {
+                actionButtons.add((
+                  label: l10n?.renaiModuleExpectationLabel ?? 'Renai',
+                  onTap: () => _showRenaiInfoDialog(context, waveIndex),
+                ));
+              }
+              if (_waveHasLunarMineVeinActivity(waveIndex)) {
+                actionButtons.add((
+                  label:
+                      l10n?.lunarMineVeinModuleExpectationLabel ??
+                      'Lunar Veins',
+                  onTap: () => _showLunarMineVeinInfoDialog(context, waveIndex),
+                ));
+              }
+              final gladiator = readGladiatorRowModuleData(widget.levelFile);
+              if (gladiator != null &&
+                  gladiatorEncountersForWave(gladiator, waveIndex).isNotEmpty) {
+                actionButtons.add((
+                  label:
+                      l10n?.moduleTitle_GladiatorRowModuleProperties ??
+                      'Gladiatorial Row',
+                  onTap: () => showGladiatorRowWavePreviewDialog(
+                    context,
+                    levelFile: widget.levelFile,
+                    waveIndex: waveIndex,
+                    data: gladiator,
+                    onOpenModuleSettings: widget.onOpenModule == null
+                        ? null
+                        : () => openModuleWithHint(
+                            widget.onOpenModule,
+                            widget.levelFile,
+                            'GladiatorRowModuleProperties',
+                            hint: ModuleOpenHint(gladiatorWave: waveIndex - 1),
+                          ),
+                  ),
+                ));
+              }
+              if (_waveHasRadiationMeteorActivity(waveIndex)) {
+                actionButtons.add((
+                  label:
+                      l10n?.radiationMeteorModuleExpectationLabel ??
+                      'Radioactive Meteorite',
+                  onTap: () =>
+                      _showRadiationMeteorInfoDialog(context, waveIndex),
+                ));
+              }
+              if (seeingStars != null && seeingStars.cycleIndex == index) {
+                actionButtons.add((
+                  label: l10n?.seeingStarsCycleWaveBadge ?? 'Wave loop',
+                  onTap: () => showSeeingStarsWavePreviewDialog(
+                    context,
+                    waveIndex: waveIndex,
+                    onOpenModuleSettings: widget.onOpenModule == null
+                        ? null
+                        : () => openModuleWithHint(
+                            widget.onOpenModule,
+                            widget.levelFile,
+                            'PVZ1SeeingStarsModuleProperties',
+                          ),
+                  ),
+                ));
+              }
+              if (_waveHasDropShipActivity(waveIndex)) {
+                actionButtons.add((
+                  label: l10n?.airDropShipModuleExpectationLabel ?? 'Imp drops',
+                  onTap: () => _showDropShipInfoDialog(context, waveIndex),
+                ));
+              }
+              if (_waveHasHeianWindActivity(waveIndex)) {
+                actionButtons.add((
+                  label: l10n?.heianWindModuleExpectationLabel ?? 'Heian wind',
+                  onTap: () => _showHeianWindInfoDialog(context, waveIndex),
+                ));
+              }
+              final rowWidget = _buildWaveRowItem(
+                context,
+                waveIndex: waveIndex,
+                isFlagWave: isFlagWave,
+                rtidList: waveEvents,
+                objectMap: objectMap,
+                actionButtons: actionButtons,
+                onRowTap: () => _openWaveManageSheet(context, waveIndex),
+              );
+              return _KeepWaveAliveDuringDrag(
+                key: ValueKey('waveTimelineRow-$waveIndex'),
+                keepAlive: _draggingEvent?.sourceWaveIndex == waveIndex,
+                child: rowWidget,
+              );
+            }),
+          ],
+          if (waves.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 32, 32, 16),
+              child: Center(child: _buildAddWaveButton(context)),
+            ),
+        ],
+      ),
     );
   }
 
@@ -3921,6 +3988,38 @@ class _WaveTimelineTabState extends State<WaveTimelineTab> {
         );
       },
     );
+  }
+}
+
+class _KeepWaveAliveDuringDrag extends StatefulWidget {
+  const _KeepWaveAliveDuringDrag({
+    super.key,
+    required this.keepAlive,
+    required this.child,
+  });
+  final bool keepAlive;
+  final Widget child;
+
+  @override
+  State<_KeepWaveAliveDuringDrag> createState() =>
+      _KeepWaveAliveDuringDragState();
+}
+
+class _KeepWaveAliveDuringDragState extends State<_KeepWaveAliveDuringDrag>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => widget.keepAlive;
+
+  @override
+  void didUpdateWidget(covariant _KeepWaveAliveDuringDrag oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.keepAlive != widget.keepAlive) updateKeepAlive();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 

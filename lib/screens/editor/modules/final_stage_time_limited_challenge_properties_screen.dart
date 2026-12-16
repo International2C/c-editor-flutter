@@ -1,3 +1,4 @@
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/pvz_models.dart';
@@ -207,53 +208,56 @@ class _FinalStageTimeLimitedChallengePropertiesScreenState
               elevation: 2,
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(Icons.timer, color: themeColor),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n?.customLocalParams ??
-                                'Custom local parameters',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: themeColor,
+                child: EditorResponsiveActionRow(
+                  scaleBreakpointWithText: true,
+                  content: Row(
+                    children: [
+                      Icon(Icons.timer, color: themeColor),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n?.customLocalParams ??
+                                  'Custom local parameters',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: themeColor,
+                              ),
                             ),
-                          ),
-                          Text(
-                            isCustom
-                                ? (l10n?.currentModeLocal ??
-                                      'Current: local (@CurrentLevel)')
-                                : (l10n?.currentModeSystem ??
-                                      'Current: system default (@LevelModules)'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                            Text(
+                              isCustom
+                                  ? (l10n?.currentModeLocal ??
+                                        'Current: local (@CurrentLevel)')
+                                  : (l10n?.currentModeSystem ??
+                                        'Current: system default (@LevelModules)'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Theme(
-                      data: theme.copyWith(
-                        switchTheme: SwitchThemeData(
-                          thumbColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
-                                ? themeColor
-                                : null,
-                          ),
-                          trackColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
-                                ? themeColor.withValues(alpha: 0.5)
-                                : null,
-                          ),
+                          ],
                         ),
                       ),
-                      child: Switch(value: isCustom, onChanged: _onToggleMode),
+                    ],
+                  ),
+                  action: Theme(
+                    data: theme.copyWith(
+                      switchTheme: SwitchThemeData(
+                        thumbColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.selected)
+                              ? themeColor
+                              : null,
+                        ),
+                        trackColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.selected)
+                              ? themeColor.withValues(alpha: 0.5)
+                              : null,
+                        ),
+                      ),
                     ),
-                  ],
+                    child: Switch(value: isCustom, onChanged: _onToggleMode),
+                  ),
                 ),
               ),
             ),
@@ -280,7 +284,11 @@ class _FinalStageTimeLimitedChallengePropertiesScreenState
                               label:
                                   l10n?.finalStageTimeLimitedChallengeTimeLimit ??
                                   'Zomboss time limit (ZombossTimeLimit, seconds)',
-                              builder: (context, decoration) => TextField(
+                              builder: (context, decoration) => TextFormField(
+                                autovalidateMode: AutovalidateMode.always,
+                                validator: (text) =>
+                                    validateEditorNumber(context, text, min: 0),
+
                                 controller: _timeLimitCtrl,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
@@ -289,7 +297,7 @@ class _FinalStageTimeLimitedChallengePropertiesScreenState
                                 decoration: decoration,
                                 onChanged: (value) {
                                   final parsed = double.tryParse(value);
-                                  if (parsed != null && parsed >= 0) {
+                                  if (parsed != null && parsed.isFinite) {
                                     _data.zombossTimeLimit = parsed;
                                     _sync();
                                   }

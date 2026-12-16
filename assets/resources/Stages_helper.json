@@ -313,8 +313,8 @@
   },
   "DelayLoad_Background_Team_Boss": {
     "IMAGE_BACKGROUNDS_TEAM_BOSS": {
-      "image": "Stage_TeamBoss.webp",
-      "nameKey": "stage_TeamBossStage"
+      "image": "Stage_Roman.webp",
+      "nameKey": "stage_UnchartedRomaStage"
     }
   },
   "DelayLoad_Background_Theatre_Dark": {

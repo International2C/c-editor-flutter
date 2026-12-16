@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:fs_shim/fs_opfs_web.dart';
+import 'package:web/web.dart' as web;
 
 import 'package:c_editor/data/repository/web/opfs_bytes_io.dart';
 
@@ -107,6 +108,23 @@ class WebLevelOpfsStore {
     await OpfsBytesIo.write(_full(key), bytes);
   }
 
+  Future<web.File?> readBlob(String key) async {
+    await ensureReady();
+    return OpfsBytesIo.readBlob(_full(key));
+  }
+
+  Future<void> writeBlob(String key, web.Blob blob) async {
+    await ensureReady();
+    await OpfsBytesIo.writeBlob(_full(key), blob);
+  }
+
+  Future<bool> copyFileBlob(String oldKey, String newKey) async {
+    final blob = await readBlob(oldKey);
+    if (blob == null) return false;
+    await writeBlob(newKey, blob);
+    return true;
+  }
+
   Future<void> delete(String key) async {
     await ensureReady();
     final file = _fs.file(_full(key));
@@ -136,10 +154,13 @@ class WebLevelOpfsStore {
   /// Renames a file. Creates the destination's parent chain first.
   Future<void> renameFile(String oldKey, String newKey) async {
     await ensureReady();
-    final src = _fs.file(_full(oldKey));
-    if (!await src.exists()) return;
-    await _ensureParent(newKey);
-    await src.rename(_full(newKey));
+    if (_full(oldKey) == _full(newKey)) return;
+    // fs_shim rename materializes the complete file as Uint8List. Use a
+    // file-backed Blob so an APK can also be moved/renamed with bounded RAM.
+    if (!await copyFileBlob(oldKey, newKey)) {
+      throw StateError('Stored file is unavailable');
+    }
+    await delete(oldKey);
   }
 
   /// Renames a directory (moving its whole subtree).
@@ -147,15 +168,29 @@ class WebLevelOpfsStore {
     await ensureReady();
     final src = _fs.directory(_full(oldKey));
     if (!await src.exists()) return;
-    await _ensureParent(newKey);
-    await src.rename(_full(newKey));
-  }
-
-  Future<void> _ensureParent(String key) async {
-    final clean = _normalizeKey(key);
-    final idx = clean.lastIndexOf('/');
-    if (idx <= 0) return;
-    await _fs.directory(_full(clean.substring(0, idx))).create(recursive: true);
+    final oldRoot = _full(oldKey);
+    final newRoot = _full(newKey);
+    if (oldRoot == newRoot) return;
+    if (newRoot.startsWith('$oldRoot/')) {
+      throw ArgumentError('Cannot move a folder inside itself');
+    }
+    // Snapshot only the metadata before creating the destination tree.
+    final entries = await src
+        .list(recursive: true, followLinks: false)
+        .toList();
+    await _fs.directory(newRoot).create(recursive: true);
+    for (final entry in entries) {
+      final suffix = entry.path.substring(oldRoot.length + 1);
+      final destination = '$newRoot/$suffix';
+      if (entry is Directory) {
+        await _fs.directory(destination).create(recursive: true);
+      } else if (entry is File) {
+        final blob = await OpfsBytesIo.readBlob(entry.path);
+        if (blob == null) throw StateError('Stored file is unavailable');
+        await OpfsBytesIo.writeBlob(destination, blob);
+      }
+    }
+    await src.delete(recursive: true);
   }
 
   /// Wipes the whole library.

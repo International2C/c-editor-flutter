@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/repository/grid_item_repository.dart';
+import 'package:c_editor/data/pvz_models/PvzLevelFile.dart';
 import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 
@@ -119,15 +120,20 @@ class PresetAwareGridItemIcon extends StatelessWidget {
     this.size = 40,
     this.fit = BoxFit.cover,
     this.borderRadius = 8,
+    this.levelFile,
   });
 
   final String typeName;
   final double size;
   final BoxFit fit;
   final double borderRadius;
+  final PvzLevelFile? levelFile;
 
   @override
   Widget build(BuildContext context) {
+    final isLegacyModern =
+        levelFile != null &&
+        GridItemRepository.isLegacyModernGravestone(typeName, levelFile!);
     final isPreset =
         GridItemRepository.getByTypeName(typeName)?.source ==
         GridItemSource.custom;
@@ -142,13 +148,16 @@ class PresetAwareGridItemIcon extends StatelessWidget {
             size: size,
             fit: fit,
             borderRadius: borderRadius,
+            levelFile: levelFile,
           ),
-          if (isPreset)
+          if (isPreset || isLegacyModern)
             Positioned(
               top: 0,
               left: 0,
               child: CustomResourceBadge(
-                color: presetCustomResourceBadgeColor(context),
+                color: isLegacyModern
+                    ? userCustomResourceBadgeColor(context)
+                    : presetCustomResourceBadgeColor(context),
               ),
             ),
         ],

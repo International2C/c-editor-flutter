@@ -13,7 +13,12 @@ import 'level_repository_web.dart'
 
 export '../pvz_models.dart' show PvzLevelFile;
 export 'level_repository_base.dart'
-    show FileItem, LevelRepositoryBase, WebFolderImport, LibraryItem;
+    show
+        FileItem,
+        LevelRepositoryBase,
+        WebFolderImport,
+        LibraryItem,
+        ApkFolderZipUnsupportedException;
 export 'web/web_import_source.dart' show WebImportSource;
 
 class LevelRepository {
@@ -28,8 +33,11 @@ class LevelRepository {
 
   static Future<String?> getSavedFolderPath() => _impl.getSavedFolderPath();
 
-  static Future<void> setSavedFolderPath(String path) =>
-      _impl.setSavedFolderPath(path);
+  static Future<void> setSavedFolderPath(String path) async {
+    await _impl.setSavedFolderPath(path);
+    // A rebuilt workspace must seed its header from the newly selected library.
+    await preloadLibrarySettings(await SharedPreferences.getInstance());
+  }
 
   static Future<List<LibraryItem>> getLibraries() => _impl.getLibraries();
 
@@ -72,6 +80,9 @@ class LevelRepository {
 
   static bool isSupportedPluginFileName(String name) =>
       _impl.isSupportedPluginFileName(name);
+
+  static bool isSupportedApkFileName(String name) =>
+      _impl.isSupportedApkFileName(name);
 
   static bool isSupportedLibraryFileName(String name) =>
       _impl.isSupportedLibraryFileName(name);
@@ -176,17 +187,16 @@ class LevelRepository {
   static Future<void> downloadLevel(String fileName) =>
       _impl.downloadLevel(fileName);
 
-  static Future<void> downloadAllLevelsAsZip({WebTransferProgress? onProgress}) =>
-      _impl.downloadAllLevelsAsZip(onProgress: onProgress);
+  static Future<void> downloadAllLevelsAsZip({
+    WebTransferProgress? onProgress,
+  }) => _impl.downloadAllLevelsAsZip(onProgress: onProgress);
 
   static Future<void> downloadFolderAsZip(
     String folderVirtualPath, {
     WebTransferProgress? onProgress,
-  }) =>
-      _impl.downloadFolderAsZip(folderVirtualPath, onProgress: onProgress);
+  }) => _impl.downloadFolderAsZip(folderVirtualPath, onProgress: onProgress);
 
-  static Future<void> ensureWebStorageReady() =>
-      _impl.ensureWebStorageReady();
+  static Future<void> ensureWebStorageReady() => _impl.ensureWebStorageReady();
 
   static void releaseWebImport(WebImportSource source) =>
       _impl.releaseWebImport(source);
@@ -219,11 +229,7 @@ class LevelRepository {
     String currentDirPath,
     String newFileName,
     String assetContent,
-  ) => _impl.createLevelFromTemplate(
-    currentDirPath,
-    newFileName,
-    assetContent,
-  );
+  ) => _impl.createLevelFromTemplate(currentDirPath, newFileName, assetContent);
 
   static Future<String> getFirstAvailableIndexedName(
     String dirPath,

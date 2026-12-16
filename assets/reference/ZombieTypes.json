@@ -15839,7 +15839,8 @@
         "ResourceGroups": [
           "ZombieFairyTaleGargantuarGroup",
           "ZombieFairyTaleImpGroup",
-          "ZombieGargantuarEffects"
+          "ZombieGargantuarEffects",
+          "ZombieSkyCityGargantuarGroup"
         ],
         "AudioGroups": [
           "ZombieGlobalGargantuarAudio"
@@ -15913,7 +15914,8 @@
         "ResourceGroups": [
           "ZombieFairyTaleGargantuarGroup",
           "ZombieFairyTaleImpGroup",
-          "ZombieGargantuarEffects"
+          "ZombieGargantuarEffects",
+          "ZombieSkyCityGargantuarGroup"
         ],
         "AudioGroups": [
           "ZombieGlobalGargantuarAudio"
@@ -25017,6 +25019,54 @@
         "BoardAlmanac": false,
         "Placeable": true,
         "HomeWorld": "moon"
+      }
+    },
+    {
+      "objclass": "ZombieType",
+      "aliases": [
+        "zombie_Camps"
+      ],
+      "objdata": {
+        "TypeName": "zombie_Camps",
+        "ZombieClass": "CampsZombie",
+        "Properties": "RTID(CampsZombieDefault@PropertySheets)",
+        "ResourceGroups": [
+          "zombieCampsGroup"
+        ],
+        "AudioGroups": [
+          "ZombieKrampusAudio",
+          "AudioKongfu"
+        ],
+        "AnimRigClass": "ZombieAnimRig_Camps",
+        "PopAnim": "POPANIM_ZOMBIE_ZOMBIE_CAMPS",
+        "BoardAlmanac": true,
+        "Placeable": true,
+        "HomeWorld": "christmas",
+        "RecommendPlants": [
+          "firepeashooter"
+        ]
+      }
+    },
+    {
+      "objclass": "ZombieType",
+      "aliases": [
+        "zombie_snow_maker"
+      ],
+      "objdata": {
+        "TypeName": "zombie_snow_maker",
+        "ZombieClass": "ZombieSnowMaker",
+        "Properties": "RTID(ZombieSnowMaker@PropertySheets)",
+        "ResourceGroups": [
+          "ZombieSnowMakerGroup"
+        ],
+        "AudioGroups": [
+          "ZombieSnowMakerAudio"
+        ],
+        "AnimRigClass": "ZombieAnimRig_SnowMaker",
+        "PopAnim": "POPANIM_ZOMBIE_ZOMBIE_SNOWMAKER",
+        "BoardAlmanac": true,
+        "Placeable": true,
+        "HomeWorld": "christmas"
       }
     }
   ]

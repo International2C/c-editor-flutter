@@ -52,13 +52,30 @@ class ZombieDiscovery {
   static Set<String> discoverZombies(
     PvzLevelFile levelFile,
     ParsedLevelData parsed,
-  ) {
+  ) => _discoverZombies(levelFile, parsed, referencesOnly: false);
+
+  /// Spawned or spawnable zombies, retaining the namespace on explicit RTIDs.
+  static Set<String> discoverZombieReferences(
+    PvzLevelFile levelFile,
+    ParsedLevelData parsed,
+  ) => _discoverZombies(levelFile, parsed, referencesOnly: true);
+
+  static Set<String> _discoverZombies(
+    PvzLevelFile levelFile,
+    ParsedLevelData parsed, {
+    required bool referencesOnly,
+  }) {
     final zombies = <String>{};
     final customZombieAliases = {
       for (final obj in levelFile.objects)
         if (obj.objClass == 'ZombieType') ...?obj.aliases,
     };
-    void addZombie(String id) => _addZombie(id, zombies, customZombieAliases);
+    void addZombie(String id) => _addZombie(
+      id,
+      zombies,
+      customZombieAliases,
+      preserveNamespace: referencesOnly,
+    );
 
     for (final obj in levelFile.objects) {
       if (obj.objClass == 'InitialZombieProperties') {
@@ -84,7 +101,7 @@ class ZombieDiscovery {
           final alias = LevelParser.extractAlias(rtid);
           final obj = parsed.objectMap[alias];
           if (obj != null) {
-            _extractFromWaveAction(obj, zombies, customZombieAliases);
+            _extractFromWaveAction(obj, addZombie, customZombieAliases);
           }
         }
       }
@@ -180,11 +197,13 @@ class ZombieDiscovery {
       }
     }
 
-    for (final obj in levelFile.objects) {
-      if (obj.objClass == 'ZombieType') {
-        final aliases = obj.aliases;
-        if (aliases != null && aliases.isNotEmpty) {
-          addZombie(aliases.first);
+    if (!referencesOnly) {
+      for (final obj in levelFile.objects) {
+        if (obj.objClass == 'ZombieType') {
+          final aliases = obj.aliases;
+          if (aliases != null && aliases.isNotEmpty) {
+            addZombie(aliases.first);
+          }
         }
       }
     }
@@ -227,11 +246,11 @@ class ZombieDiscovery {
 
   static void _extractFromWaveAction(
     PvzObject obj,
-    Set<String> out,
+    void Function(String) addZombie,
     Set<String> customZombieAliases,
   ) {
     if (obj.objClass == 'SpawnPumpkinScarecrowWaveActionProps') {
-      out.add('zombie_pumpkin_scarecrow_bird');
+      addZombie('zombie_pumpkin_scarecrow_bird');
       return;
     }
     const skippedClasses = {
@@ -241,6 +260,8 @@ class ZombieDiscovery {
       'PumpkinHouseActionProps',
       'SpawnPumpkinScarecrowWaveActionProps',
       'SpawnEagleFlagsWaveActionProps',
+      'NewYearFireCrackerWaveActionProps',
+      'SummerFireworksWaveActionProps',
       'ThunderWaveActionProps',
       'ZombieAtlantisShellActionProps',
       'SpawnRocketLandingWaveActionProps',
@@ -252,7 +273,7 @@ class ZombieDiscovery {
     }
 
     if (obj.objClass == 'RaidingPartyZombieSpawnerProps') {
-      _addZombie('swashbuckler', out, customZombieAliases);
+      addZombie('swashbuckler');
     }
 
     final data = obj.objData;
@@ -264,17 +285,17 @@ class ZombieDiscovery {
       );
       final name = bungee['zombieName'];
       if (name is String && name.isNotEmpty) {
-        _addZombie(name, out, customZombieAliases);
+        addZombie(name);
       }
       return;
     }
 
-    _scanForZombies(data, out, customZombieAliases);
+    _scanForZombies(data, addZombie, customZombieAliases);
   }
 
   static void _scanForZombies(
     dynamic d,
-    Set<String> out,
+    void Function(String) addZombie,
     Set<String> customZombieAliases, {
     bool isZombieEntry = false,
   }) {
@@ -292,7 +313,7 @@ class ZombieDiscovery {
       for (final key in zombieTypeKeys) {
         final value = d[key];
         if (value is String && value.isNotEmpty) {
-          _addZombie(value, out, customZombieAliases);
+          addZombie(value);
         }
       }
       // Generic Type/TypeName fields also describe tide directions, creature
@@ -302,7 +323,7 @@ class ZombieDiscovery {
         final value = d[key];
         if (value is String &&
             (isZombieEntry || _isZombieReference(value, customZombieAliases))) {
-          _addZombie(value, out, customZombieAliases);
+          addZombie(value);
         }
       }
       const zombieCollections = {
@@ -315,7 +336,7 @@ class ZombieDiscovery {
       for (final entry in d.entries) {
         _scanForZombies(
           entry.value,
-          out,
+          addZombie,
           customZombieAliases,
           isZombieEntry: zombieCollections.contains(entry.key),
         );
@@ -324,13 +345,13 @@ class ZombieDiscovery {
       for (final e in d) {
         _scanForZombies(
           e,
-          out,
+          addZombie,
           customZombieAliases,
           isZombieEntry: isZombieEntry,
         );
       }
     } else if (isZombieEntry && d is String) {
-      _addZombie(d, out, customZombieAliases);
+      addZombie(d);
     }
   }
 
@@ -342,16 +363,18 @@ class ZombieDiscovery {
   ) {
     final reference = _resourceReference.firstMatch(value.trim());
     if (reference == null) return false;
-    return reference.group(2) == 'ZombieTypes' ||
-        (reference.group(2) == 'CurrentLevel' &&
+    final source = reference.group(2);
+    return source == 'ZombieTypes' ||
+        ((source == 'CurrentLevel' || source == '.') &&
             customZombieAliases.contains(reference.group(1)));
   }
 
   static void _addZombie(
     String id,
     Set<String> out,
-    Set<String> customZombieAliases,
-  ) {
+    Set<String> customZombieAliases, {
+    required bool preserveNamespace,
+  }) {
     final value = id.trim();
     final reference = _resourceReference.firstMatch(value);
     if (reference != null) {
@@ -359,7 +382,7 @@ class ZombieDiscovery {
       // grid item or plant need not be in the editor's catalogs to be excluded.
       final source = reference.group(2);
       if (source != 'ZombieTypes' &&
-          !(source == 'CurrentLevel' &&
+          !((source == 'CurrentLevel' || source == '.') &&
               customZombieAliases.contains(reference.group(1)))) {
         return;
       }
@@ -375,7 +398,7 @@ class ZombieDiscovery {
         GridItemRepository.getByTypeName(clean) != null ||
         ReferenceRepository.instance.isKnownGridItem(clean);
     if (clean.isNotEmpty && !ignoredIds.contains(clean) && !isGridItem) {
-      out.add(clean);
+      out.add(preserveNamespace && reference != null ? value : clean);
     }
   }
 

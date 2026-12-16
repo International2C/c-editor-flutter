@@ -1,3 +1,4 @@
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/grid_override_module_utils.dart';
 import 'package:c_editor/data/level_parser.dart';
@@ -115,7 +116,10 @@ class _EnergyGridModuleScreenState extends State<EnergyGridModuleScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text(l10n?.warning ?? 'Warning'),
+          title: Text(
+            l10n?.gridOverrideWaveSpawnUnsupportedTitle ??
+                'Cannot spawn items by wave',
+          ),
           content: Text(
             l10n?.gridOverrideModuleWaveSpawnTimelineNote ??
                 'Wave Manager cannot spawn grid items by wave using this module.',
@@ -328,12 +332,20 @@ class _EnergyGridModuleScreenState extends State<EnergyGridModuleScreen> {
                               border: const OutlineInputBorder(),
                             ),
                             builder: (context, decoration) => TextFormField(
+                              autovalidateMode: AutovalidateMode.always,
+                              validator: (text) => validateEditorNumber(
+                                context,
+                                text,
+                                integer: true,
+                                min: 1,
+                              ),
+
                               initialValue: '${selected.wave}',
                               decoration: decoration,
                               keyboardType: TextInputType.number,
                               onChanged: (v) {
                                 final n = int.tryParse(v);
-                                if (n != null && n >= 1) {
+                                if (n != null && n.isFinite) {
                                   _updateSelectedOverride(
                                     EnergyGridOverrideWaveData(
                                       wave: n,

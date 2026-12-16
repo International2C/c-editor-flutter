@@ -658,7 +658,7 @@ class _LevelEscalationModuleScreenState
           tooltip: l10n?.back ?? 'Back',
           onPressed: widget.onBack,
         ),
-        backgroundColor: sectionTitleColor,
+        backgroundColor: purpleHeaderColor(theme.brightness),
         foregroundColor: Colors.white,
         title: buildEditorObjectAppBarTitle(
           context: context,

@@ -12,8 +12,9 @@ Widget _app(
   PvzLevelFile level, {
   required VoidCallback onChanged,
   required void Function(void Function(String)) onSelect,
+  Locale locale = const Locale('en'),
 }) => MaterialApp(
-  locale: const Locale('en'),
+  locale: locale,
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: BungeeWaveEventScreen(
@@ -49,6 +50,53 @@ void main() {
       'zombieName': 'tutorial',
       'Level': 1,
     });
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Chinese target positions use natural one-based row and column', (
+    tester,
+  ) async {
+    final level = PvzLevelFile(
+      objects: [
+        PvzObject(
+          aliases: ['Wave1BungeeDropEvent0'],
+          objClass: 'BungeeWaveActionProps',
+          objData: {
+            'target': {'mX': 6, 'mY': 2},
+            'zombieName': 'mummy',
+            'Level': 4,
+          },
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        level,
+        locale: const Locale('zh'),
+        onChanged: () {},
+        onSelect: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(BungeeWaveEventScreen)),
+    )!;
+    expect(l10n.bungeeWaveCol, '列');
+    expect(l10n.bungeeWaveRow, '行');
+    expect(find.text('第3行，第7列'), findsOneWidget);
+    expect(find.text('(X: 6, Y: 2)'), findsOneWidget);
+
+    final cells = find.descendant(
+      of: find.byType(AspectRatio),
+      matching: find.byType(GestureDetector),
+    );
+    await tester.ensureVisible(cells.at(3 * 9 + 2));
+    await tester.tap(cells.at(3 * 9 + 2));
+    await tester.pumpAndSettle();
+
+    expect(find.text('第4行，第3列'), findsOneWidget);
+    expect((level.objects.single.objData as Map)['target'], {'mX': 2, 'mY': 3});
     expect(tester.takeException(), isNull);
   });
 

@@ -1,13 +1,16 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/level_parser.dart';
+import 'package:c_editor/data/gladiator_row_utils.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/registry/issue_registry.dart';
 import 'package:c_editor/data/repository/zombie_properties_repository.dart';
+import 'package:c_editor/data/rtid_parser.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/select/zombie_selection_screen.dart';
 import 'package:c_editor/widgets/editor_components.dart';
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
 import 'package:c_editor/widgets/gladiator_row_preview.dart';
 import 'package:c_editor/widgets/grid_override_wave_groups_bar.dart';
@@ -36,6 +39,12 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
   late String _alias;
   late PvzObject _object;
   late GladiatorRowModulePropertiesData _data;
+  late GladiatorRowModulePropertiesData _config;
+  PvzObject? _configObject;
+  bool _configChanged = false;
+  bool get _isCustomConfig =>
+      RtidParser.parse(_data.values['BaseConfig'] as String? ?? '')?.source ==
+      'CurrentLevel';
   int _selected = 0;
   final _controllers = <(Object, String), TextEditingController>{};
   GladiatorEncounterData? get _encounter =>
@@ -57,9 +66,19 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
     if (!widget.levelFile.objects.contains(_object)) {
       widget.levelFile.objects.add(_object);
     }
+    final original = Map<String, dynamic>.from(_object.objData as Map);
+    _configObject = autocorrectGladiatorBaseConfig(widget.levelFile, _object);
     _data = GladiatorRowModulePropertiesData.fromJson(
       Map<String, dynamic>.from(_object.objData as Map),
     );
+    _config = GladiatorRowModulePropertiesData.fromJson(
+      gladiatorBaseConfigData(widget.levelFile, _object),
+    );
+    if (original.keys.any((key) => !_data.values.containsKey(key))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onChanged();
+      });
+    }
     final requested = _data.encounters.indexWhere(
       (e) => e.wave == widget.initialWave,
     );
@@ -76,8 +95,49 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
 
   void _sync() {
     _object.objData = _data.toJson();
+    if (_configChanged) {
+      _configObject ??= ensureEditableGladiatorBaseConfig(
+        widget.levelFile,
+        _object,
+      );
+      // Creation updates the module's RTID; retain it for later encounter edits.
+      _data.values['BaseConfig'] = (_object.objData as Map)['BaseConfig'];
+      _configObject!.objData = {
+        ..._config.values,
+        'ZombieWinPunishmentZombiePool': _config.punishmentPool
+            .map((entry) => entry.toJson())
+            .toList(),
+      };
+      _configChanged = false;
+    }
     widget.onChanged();
     setState(() {});
+  }
+
+  void _toggleCustomConfig(bool enabled) {
+    if (enabled) {
+      final saved = _configObject;
+      if (saved != null && widget.levelFile.objects.contains(saved)) {
+        _data.values['BaseConfig'] = RtidParser.build(
+          saved.aliases!.first,
+          'CurrentLevel',
+        );
+      } else {
+        _object.objData = _data.toJson();
+        _configObject = ensureEditableGladiatorBaseConfig(
+          widget.levelFile,
+          _object,
+        );
+        _data.values['BaseConfig'] = (_object.objData as Map)['BaseConfig'];
+        _config = GladiatorRowModulePropertiesData.fromJson(
+          Map<String, dynamic>.from(_configObject!.objData as Map),
+        );
+      }
+    } else {
+      _data.values['BaseConfig'] =
+          GladiatorRowModulePropertiesData.defaultBaseConfig;
+    }
+    _sync();
   }
 
   Future<void> _pickZombie(
@@ -161,14 +221,21 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
         builder: (context, decoration) => TextField(
           key: ValueKey('gladiator-$scope-$field'),
           controller: controller,
-          decoration: decoration,
+          decoration: decoration.copyWith(
+            errorText: validateEditorNumber(
+              context,
+              controller.text,
+              integer: integer,
+              min: minimum,
+              max: maximum,
+            ),
+            errorMaxLines: 3,
+          ),
           keyboardType: TextInputType.numberWithOptions(decimal: !integer),
           onChanged: (text) {
-            final n = integer ? int.tryParse(text) : num.tryParse(text);
-            if (n == null ||
-                !n.isFinite ||
-                n < minimum ||
-                (maximum != null && n > maximum)) {
+            final n = parseEditorNumber(text);
+            if (n == null) {
+              setState(() {});
               return;
             }
             change(n);
@@ -187,7 +254,7 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
   ) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: EditorResponsiveInputField(
-      key: ObjectKey(scope == 'global' ? _data : _encounter),
+      key: ObjectKey(scope == 'global' ? _config : _encounter),
       label: label,
       builder: (context, decoration) => DropdownButtonFormField<int>(
         key: ValueKey('gladiator-$scope-Level'),
@@ -335,6 +402,7 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final isCustomConfig = _isCustomConfig;
     final warningBrightness = theme.brightness;
     final warningForeground = editorWarningBannerForeground(warningBrightness);
     final encounter = _encounter;
@@ -466,23 +534,48 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
             ],
             _card([
               _heading(l10n.gladiatorSettings),
-              for (final option in options.entries)
-                _number(
-                  _data,
-                  option.key,
-                  'global',
-                  option.value,
-                  _data.option(option.key),
-                  (n) => _data.values[option.key] = n,
-                  integer: !option.key.endsWith('Duration'),
+              ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  key: const ValueKey('gladiator-custom-config'),
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    Icons.tune,
+                    color: theme.colorScheme.tertiary,
+                  ),
+                  title: Text(l10n.customLocalParams),
+                  subtitle: Text(
+                    isCustomConfig
+                        ? l10n.currentModeLocal
+                        : l10n.gladiatorDefaultConfig,
+                  ),
+                  value: isCustomConfig,
+                  onChanged: _toggleCustomConfig,
                 ),
-              _level(
-                'global',
-                l10n.gladiatorPunishmentLevel,
-                _data.option('ZombieWinPunishmentZombieLevel').toInt(),
-                (level) =>
-                    _data.values['ZombieWinPunishmentZombieLevel'] = level,
               ),
+              if (isCustomConfig) ...[
+                for (final option in options.entries)
+                  _number(
+                    _config,
+                    option.key,
+                    'global',
+                    option.value,
+                    _config.option(option.key),
+                    (n) {
+                      _config.values[option.key] = n;
+                      _configChanged = true;
+                    },
+                    integer: !option.key.endsWith('Duration'),
+                  ),
+                _level(
+                  'global',
+                  l10n.gladiatorPunishmentLevel,
+                  _config.option('ZombieWinPunishmentZombieLevel').toInt(),
+                  (level) {
+                    _config.values['ZombieWinPunishmentZombieLevel'] = level;
+                    _configChanged = true;
+                  },
+                ),
+              ],
             ]),
             _card([
               _heading(l10n.gladiatorEncounters),
@@ -502,8 +595,8 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
                   'Wave',
                   'encounter',
                   l10n.gladiatorWave,
-                  encounter.wave,
-                  (n) => encounter.wave = n.toInt(),
+                  encounter.values['Wave'] as num? ?? encounter.wave,
+                  (n) => encounter.values['Wave'] = n,
                   integer: true,
                 ),
                 if (firstWaveGroup >= 0 && firstWaveGroup < _selected) ...[
@@ -521,8 +614,8 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
                   'Row',
                   'encounter',
                   l10n.gladiatorRow,
-                  encounter.row,
-                  (n) => encounter.row = n.toInt(),
+                  encounter.values['Row'] as num? ?? encounter.row,
+                  (n) => encounter.values['Row'] = n,
                   integer: true,
                   maximum: rows - 1,
                 ),
@@ -581,25 +674,26 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
                 ),
               ]),
             ],
-            _card([
-              _heading(l10n.gladiatorPunishmentPool),
-              const SizedBox(height: 8),
-              Text(l10n.gladiatorPunishmentHint),
-              const SizedBox(height: 16),
-              for (var i = 0; i < _data.punishmentPool.length; i++)
-                _punishmentCard(_data.punishmentPool[i], i, l10n),
-              OutlinedButton.icon(
-                key: const ValueKey('gladiator-add-punishment'),
-                onPressed: () => _pickZombie(
-                  (type) => _data.punishmentPool.add(
-                    GladiatorPunishmentZombieData(zombieType: type),
-                  ),
-                  multiSelect: true,
+            if (isCustomConfig)
+              _card([
+                _heading(l10n.gladiatorPunishmentPool),
+                const SizedBox(height: 8),
+                Text(l10n.gladiatorPunishmentHint),
+                const SizedBox(height: 16),
+                for (var i = 0; i < _config.punishmentPool.length; i++)
+                  _punishmentCard(_config.punishmentPool[i], i, l10n),
+                OutlinedButton.icon(
+                  key: const ValueKey('gladiator-add-punishment'),
+                  onPressed: () => _pickZombie((type) {
+                    _config.punishmentPool.add(
+                      GladiatorPunishmentZombieData(zombieType: type),
+                    );
+                    _configChanged = true;
+                  }, multiSelect: true),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.gladiatorAddPunishment),
                 ),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.gladiatorAddPunishment),
-              ),
-            ]),
+              ]),
           ],
         ),
       ),
@@ -630,7 +724,7 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
       'GridX',
       'spawn-$index',
       l10n.gladiatorSpawnColumn,
-      spawn.gridX,
+      spawn.values['GridX'] as num? ?? spawn.gridX,
       (n) => spawn.values['GridX'] = n,
       integer: true,
       maximum: cols - 1,
@@ -640,7 +734,7 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
       'Count',
       'spawn-$index',
       l10n.gladiatorSpawnCount,
-      spawn.count,
+      spawn.values['Count'] as num? ?? spawn.count,
       (n) => spawn.values['Count'] = n,
       integer: true,
       minimum: 1,
@@ -666,17 +760,28 @@ class _GladiatorRowModuleScreenState extends State<GladiatorRowModuleScreen> {
     int index,
     AppLocalizations l10n,
   ) => _card([
-    _zombieHeader(entry.zombieType, () {
-      _data.punishmentPool.remove(entry);
-      _sync();
-    }, (type) => entry.zombieType = type),
+    _zombieHeader(
+      entry.zombieType,
+      () {
+        _config.punishmentPool.remove(entry);
+        _configChanged = true;
+        _sync();
+      },
+      (type) {
+        entry.zombieType = type;
+        _configChanged = true;
+      },
+    ),
     _number(
       entry,
       'Weight',
       'punishment-$index',
       l10n.gladiatorWeight,
       entry.weight,
-      (n) => entry.values['Weight'] = n,
+      (n) {
+        entry.values['Weight'] = n;
+        _configChanged = true;
+      },
     ),
   ]);
 }

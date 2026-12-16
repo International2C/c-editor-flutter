@@ -128,6 +128,8 @@ class PersistentScrollbarScrollBehavior extends MaterialScrollBehavior {
     final barContext = scrollbarContext ?? context;
     final gutter = _scrollbarGutter(barContext, scrollbar: scrollbar);
     final contentPadding = _contentPadding(context);
+    final route = ModalRoute.of(context);
+    final inBottomSheet = route is ModalBottomSheetRoute;
     Widget paddedViewport(EdgeInsets padding) => Listener(
       // Padding does not hit-test by itself. Include the reserved channel so
       // the scrollbar can receive touches in its larger interactive thumb
@@ -140,9 +142,17 @@ class PersistentScrollbarScrollBehavior extends MaterialScrollBehavior {
     );
     // Unknown padding belongs to the scrollable itself, for example an
     // editable field or a dialog's internal viewport. Keep its original inset.
+    // Bottom sheets often mix a scrolling list with fixed headings/actions.
+    // Keep that viewport centered even when the list has no own padding.
+    if (contentPadding == null && inBottomSheet) {
+      return paddedViewport(
+        EdgeInsets.symmetric(horizontal: math.max(gutter.left, gutter.right)),
+      );
+    }
     // Popup menus, dropdowns and dialogs own their padding and intrinsic
-    // dimensions. Keep their fixed gutter separate from page balancing.
-    if (contentPadding == null || ModalRoute.of(context) is PopupRoute) {
+    // dimensions. Bottom sheets can balance page-like padding, while the
+    // remaining popup routes retain their separate fixed thumb channel.
+    if (contentPadding == null || (route is PopupRoute && !inBottomSheet)) {
       return paddedViewport(gutter);
     }
 

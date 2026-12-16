@@ -12,7 +12,10 @@ class WebFolderPicker {
 
   static final WebFolderPicker instance = WebFolderPicker._();
 
-  static final _levelPattern = RegExp(r'\.(json|hujson|rton|zlib|bin|smf)$', caseSensitive: false);
+  static final _levelPattern = RegExp(
+    r'\.(json|hujson|rton|zlib|bin|smf|apk)$',
+    caseSensitive: false,
+  );
 
   WebPickCache? _cache;
 
@@ -86,6 +89,8 @@ class WebFolderPicker {
 
   Future<Uint8List?> readFolderImportEntry(String path) async =>
       await _cache?.read(path);
+
+  Blob? folderImportBlob(String path) => _cache?.blob(path);
 
   void releaseFolderImport() {
     _cache = null;

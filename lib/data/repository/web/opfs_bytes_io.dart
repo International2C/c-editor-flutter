@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:web/web.dart'
     show
         window,
+        File,
+        Blob,
         FileSystemDirectoryHandle,
         FileSystemFileHandle,
         FileSystemGetDirectoryOptions,
@@ -39,6 +41,18 @@ class OpfsBytesIo {
 
   /// Reads the file at [fullPath], or returns `null` if it does not exist.
   static Future<Uint8List?> read(String fullPath) async {
+    try {
+      final file = await readBlob(fullPath);
+      if (file == null) return null;
+      final buffer = await file.arrayBuffer().toDart;
+      return buffer.toDart.asUint8List();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The browser keeps this file disk-backed; no full APK buffer is allocated.
+  static Future<File?> readBlob(String fullPath) async {
     final segments = _segments(fullPath);
     if (segments.isEmpty) return null;
     try {
@@ -48,8 +62,7 @@ class OpfsBytesIo {
       }
       final fileHandle = await dir.getFileHandle(segments.last).toDart;
       final file = await fileHandle.getFile().toDart;
-      final buffer = await file.arrayBuffer().toDart;
-      return buffer.toDart.asUint8List();
+      return file;
     } catch (_) {
       // NotFoundError (missing file/dir) or any traversal failure -> treat as
       // absent, matching the previous `exists()` guard.
@@ -58,7 +71,13 @@ class OpfsBytesIo {
   }
 
   /// Writes [bytes] to [fullPath], creating parent directories as needed.
-  static Future<void> write(String fullPath, Uint8List bytes) async {
+  static Future<void> write(String fullPath, Uint8List bytes) =>
+      _write(fullPath, bytes.toJS);
+
+  static Future<void> writeBlob(String fullPath, Blob blob) =>
+      _write(fullPath, blob);
+
+  static Future<void> _write(String fullPath, JSAny data) async {
     final segments = _segments(fullPath);
     if (segments.isEmpty) {
       throw ArgumentError('Cannot write to empty OPFS path.');
@@ -73,19 +92,19 @@ class OpfsBytesIo {
           .toDart;
     }
     final FileSystemFileHandle fileHandle = await dir
-        .getFileHandle(
-          segments.last,
-          FileSystemGetFileOptions(create: true),
-        )
+        .getFileHandle(segments.last, FileSystemGetFileOptions(create: true))
         .toDart;
-    final FileSystemWritableFileStream writable =
-        await fileHandle.createWritable().toDart;
+    final FileSystemWritableFileStream writable = await fileHandle
+        .createWritable()
+        .toDart;
     try {
-      if (bytes.isNotEmpty) {
-        await writable.write(bytes.toJS).toDart;
-      }
-    } finally {
+      await writable.write(data).toDart;
       await writable.close().toDart;
+    } catch (_) {
+      try {
+        await writable.abort().toDart;
+      } catch (_) {}
+      rethrow;
     }
   }
 }

@@ -460,10 +460,16 @@ PreviewItem _zombieItem(String id, {String? label, int? gridX, int? gridY}) {
   );
 }
 
-PreviewItem _gridItem(String id, {String? label, int? gridX, int? gridY}) {
+PreviewItem _gridItem(
+  String id, {
+  String? label,
+  int? gridX,
+  int? gridY,
+  PvzLevelFile? levelFile,
+}) {
   return PreviewItem(
     id: id,
-    assetPath: GridItemRepository.getIconPath(id),
+    assetPath: GridItemRepository.getIconPath(id, levelFile: levelFile),
     label: label,
     gridX: gridX,
     gridY: gridY,
@@ -1278,7 +1284,7 @@ PreviewModuleInfoPayload _initialGridItems(
       PreviewIconSection(
         items: [
           for (final p in placements.take(96))
-            _gridItem(p.$1, gridX: p.$2, gridY: p.$3),
+            _gridItem(p.$1, gridX: p.$2, gridY: p.$3, levelFile: levelFile),
         ],
       ),
     ],

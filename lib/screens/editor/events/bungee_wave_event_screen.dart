@@ -213,7 +213,11 @@ class _BungeeWaveEventScreenState extends State<BungeeWaveEventScreen> {
                                 ),
                               ),
                               Text(
-                                '${l10n?.bungeeWaveCol ?? 'Col'} ${_data.target.mX + 1}, ${l10n?.bungeeWaveRow ?? 'Row'} ${_data.target.mY + 1}',
+                                l10n?.gridPositionLabel(
+                                      '${_data.target.mY + 1}',
+                                      '${_data.target.mX + 1}',
+                                    ) ??
+                                    'Row ${_data.target.mY + 1}, column ${_data.target.mX + 1}',
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: appBarColor,

@@ -21,6 +21,7 @@ Source: https://github.com/International2C/c-editor-flutter
 The following system packages are required for `flutter build linux` / `flutter run -d linux`:
 
 - `cmake`, `clang`, `ninja-build`, `lld`, `llvm-18`, `libgtk-3-dev`, `pkg-config`, `liblzma-dev`, `libstdc++-14-dev`
+- Plugin audio also requires `libgstreamer1.0-dev` and `libgstreamer-plugins-base1.0-dev` at build time. Install `gstreamer1.0-plugins-base` and `gstreamer1.0-plugins-good` on the target machine for WAV/Vorbis playback.
 
 A `libstdc++.so` symlink must exist at `/usr/lib/x86_64-linux-gnu/libstdc++.so` (pointing to `libstdc++.so.6`). If missing, create it: `sudo ln -sf /usr/lib/x86_64-linux-gnu/libstdc++.so.6 /usr/lib/x86_64-linux-gnu/libstdc++.so`.
 

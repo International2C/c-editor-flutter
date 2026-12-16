@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/screens/export/export_screen.dart';
 import 'package:c_editor/plugin_api/c_plugin_host.dart';
+import 'package:c_editor/bundled_plugins/level_test_cplugin/lib/src/level_test_localizations.dart';
 import 'package:c_editor/plugins/plugin_host_hooks.dart';
-import 'package:c_editor/bundled_plugins/level_test_cplugin/lib/src/dynamic_offer_flow.dart';
 
 /// Built-in level-testing-mod plugin id (must match `manifest.json`).
 const kLevelTestingModPluginId = 'team.international2c.level_testing_mod';
@@ -10,35 +11,48 @@ const kLevelTestingModPluginId = 'team.international2c.level_testing_mod';
 /// Deprecated alias for [kLevelTestingModPluginId].
 const kDynamicFetchPluginId = kLevelTestingModPluginId;
 
-/// Wires [PluginHostHooks.offerExternalDynamic] when this plugin is enabled.
-void registerLevelTestingMod(CPluginHost host) {
-  // The download hook lives inside the global level-testing package flow.
-  // Register that host screen as a level-independent destination so the
-  // Plugins page can expose a direct entry under Features & screens.
-  host.registerScreen(
-    'level_testing_mod',
-    'levelTestingMod',
-    (_) => const ExportScreen(),
-  );
+const kLevelTestingModScreenId = 'level_testing_mod';
+const kLevelTestingModOverflowId = 'level_testing_mod_overflow';
 
+/// Explains why Android APK testing cannot create or sign an iOS IPA.
+Future<void> showLevelTestPackageUnavailableDialog(BuildContext context) async {
+  final text = await LevelTestLocalizations.loadBundled(context);
+  if (!context.mounted) return;
+  final l10n = AppLocalizations.of(context)!;
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      scrollable: true,
+      content: Text(text.levelTestPackageUnavailable),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(l10n.helpDialogGotIt),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Retains the original plugin and menu identities for the APK testing flow.
+void registerLevelTestingMod(CPluginHost host) {
   final packageIcon = Icons.inventory_2.codePoint;
-  host.registerUiElement(
-    'level_testing_mod_overflow',
+  host.registerScreen(
+    kLevelTestingModScreenId,
     'levelTestingMod',
-    CPluginUiSlots.levelListOverflow,
-    (_) => const ExportScreen(),
+    (_) => ExportScreen(host: host),
     packageIcon,
   );
 
-  PluginHostHooks.offerExternalDynamic =
-      (context, {required libraryPath, skipInitialPrompt = false}) {
-        return runExternalDynamicOffer(
-          context,
-          host: host,
-          libraryPath: libraryPath,
-          skipInitialPrompt: skipInitialPrompt,
-        );
-      };
+  host.registerUiElement(
+    kLevelTestingModOverflowId,
+    'levelTestingMod',
+    CPluginUiSlots.levelListOverflow,
+    (_) => ExportScreen(host: host),
+    packageIcon,
+  );
+
+  PluginHostHooks.offerExternalDynamic = null;
 }
 
 /// Deprecated alias for [registerLevelTestingMod].

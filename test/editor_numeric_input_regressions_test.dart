@@ -317,10 +317,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final roman = find.text('Roman Glory lawn mower');
+      final roman = find.text('Roman Glory lawn mower (RomanMowers2)');
       await tester.scrollUntilVisible(roman, 400);
       final qinGhost = find.text(
-        'Underground Palace Spirit Suppression lawn mower',
+        'Underground Palace Spirit Suppression lawn mower (QinGhostMowers)',
       );
       await tester.ensureVisible(qinGhost);
       expect(

@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>APK worker local smoke check</title>
+<h1>APK worker local smoke check</h1>
+<p>Serve the repository on a disposable localhost origin after compiling
+<code>web/apk_worker.dart.js</code>. Uses synthetic APK input only. No downloads
+or network requests beyond loading the local worker. Keys stay in this origin's
+private browser storage and are never printed.</p>
+<pre id="results">Running…</pre>
+<script>
+(async () => {
+  const results = [];
+  const output = document.getElementById('results');
+  const trace = [];
+  const show = () => { output.textContent = [...results, ...trace].join('\n'); };
+  const assert = (value, label) => {
+    if (!value) throw new Error(label);
+    results.push('PASS ' + label);
+    show();
+  };
+  async function run(operation, extra = {}) {
+    const worker = new Worker('../web/apk_worker.dart.js?smoke=' + Date.now());
+    trace.push('START ' + operation); show();
+    const jobId = 'job_smoke_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    try {
+      return await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Worker timed out')), 240000);
+        worker.onerror = () => { clearTimeout(timer); reject(new Error('Worker failed to load')); };
+        worker.onmessage = event => {
+          const message = event.data;
+          trace.push(Math.round(performance.now()) + 'ms ' + operation + ': ' + message.kind + (message.phase ? ' ' + message.phase + ' ' + message.value : '')); show();
+          if (message.kind === 'ready') worker.postMessage({ operation, jobId, ...extra });
+          if (message.kind === 'done' || message.kind === 'error') {
+            clearTimeout(timer);
+            resolve({message, jobId});
+          }
+        };
+      });
+    } finally { worker.terminate(); }
+  }
+  try {
+    const first = (await run('backup')).message;
+    assert(first.kind === 'done' && /^[a-f0-9]{64}$/.test(first.fingerprint), 'persistent identity generated in worker');
+    assert(typeof first.signingBackup === 'string' && first.signingBackup.length < 65536, 'explicit backup is bounded');
+    const second = (await run('backup')).message;
+    assert(second.fingerprint === first.fingerprint, 'identity survives worker restart');
+    const invalid = (await run('restore', {signingBackup: '{}'})).message;
+    assert(invalid.errorCode === 'invalidSigningBackup' && !invalid.signingBackup, 'invalid restore exposes only an error code');
+    const unchanged = (await run('backup')).message;
+    assert(unchanged.fingerprint === first.fingerprint, 'invalid restore preserves identity');
+    const restored = (await run('restore', {signingBackup: first.signingBackup})).message;
+    assert(restored.kind === 'done' && restored.fingerprint === first.fingerprint && !restored.signingBackup, 'valid restore preserves certificate without returning private key');
+    const bytes = new Uint8Array([80, 75, 0, 0, 1, 2, 3]);
+    const source = new File([bytes], 'synthetic.apk');
+    const failed = await run('build', {source, levelPaths: ['egypt1.rton'],
+      levelBuffers: [new Uint8Array([1, 2])], dex: new Uint8Array([1]),
+      arm32: new Uint8Array([1]), arm64: new Uint8Array([1]), originalCertificate: new Uint8Array([1])});
+    assert(failed.message.kind === 'error' && failed.message.errorCode === 'invalidApk', 'malformed APK is rejected in worker');
+    assert(new Uint8Array(await source.arrayBuffer()).every((value, i) => value === bytes[i]), 'source APK stays unchanged');
+    const root = await navigator.storage.getDirectory();
+    const privateRoot = await root.getDirectoryHandle('c_editor_apk_testing');
+    const jobs = await privateRoot.getDirectoryHandle('jobs');
+    // The main engine performs this cleanup after terminating a failed worker.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      try { await jobs.removeEntry(failed.jobId, {recursive: true}); break; } catch (error) {
+        if (error.name === 'NotFoundError') break;
+        if (attempt === 7) throw error;
+        await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1)));
+      }
+    }
+    let found = false;
+    try { await jobs.getDirectoryHandle(failed.jobId); found = true; } catch (error) {
+      if (error.name !== 'NotFoundError') throw error;
+    }
+    assert(!found, 'failed job can be removed after worker termination');
+    window.__apkSmokeResults = {passed: results.length, failed: 0};
+    output.textContent += '\nALL PASSED';
+  } catch (error) {
+    window.__apkSmokeResults = {passed: results.length, failed: 1};
+    output.textContent += '\nFAIL ' + error.message;
+  }
+})();
+</script>

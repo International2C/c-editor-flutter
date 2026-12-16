@@ -772,15 +772,17 @@ class _PlantDetailDialogState extends State<_PlantDetailDialog> {
                   l10n?.conveyorPlantWearCostumeTooltip ??
                   'When enabled, the seed packet may show a plant costume. '
                       'Not available in Creative Courtyard levels.',
-              child: SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n?.conveyorPlantWearCostume ?? 'Wear costume (iAvatar)',
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    l10n?.conveyorPlantWearCostume ?? 'Wear costume (iAvatar)',
+                  ),
+                  value: _iAvatar,
+                  onChanged: widget.hasCustomLevelModule
+                      ? null
+                      : (v) => setState(() => _iAvatar = v),
                 ),
-                value: _iAvatar,
-                onChanged: widget.hasCustomLevelModule
-                    ? null
-                    : (v) => setState(() => _iAvatar = v),
               ),
             ),
           ),

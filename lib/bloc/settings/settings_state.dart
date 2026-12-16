@@ -7,6 +7,7 @@ final class SettingsState extends Equatable {
     required this.uiScale,
     this.interfaceMenuActions = const {},
     this.autosaveTargets = const {},
+    this.pluginAutosaveTargets = const {},
     this.promptForAliasOnCreate = false,
     this.checkForUpdates = true,
   });
@@ -19,11 +20,13 @@ final class SettingsState extends Equatable {
   interfaceMenuActions;
 
   final Set<AutosaveTarget> autosaveTargets;
+  final Set<String> pluginAutosaveTargets;
   final bool promptForAliasOnCreate;
   final bool checkForUpdates;
 
   bool get autosave => autosaveTargets.contains(AutosaveTarget.level);
-  bool get hasAutosave => autosaveTargets.isNotEmpty;
+  bool get hasAutosave =>
+      autosaveTargets.isNotEmpty || pluginAutosaveTargets.isNotEmpty;
 
   List<InterfaceMenuActionPreference> interfaceMenuActionsFor(
     InterfaceMenuSurface surface,
@@ -36,6 +39,7 @@ final class SettingsState extends Equatable {
     Map<InterfaceMenuSurface, List<InterfaceMenuActionPreference>>?
     interfaceMenuActions,
     Set<AutosaveTarget>? autosaveTargets,
+    Set<String>? pluginAutosaveTargets,
     bool? promptForAliasOnCreate,
     bool? checkForUpdates,
   }) {
@@ -45,6 +49,8 @@ final class SettingsState extends Equatable {
       uiScale: uiScale ?? this.uiScale,
       interfaceMenuActions: interfaceMenuActions ?? this.interfaceMenuActions,
       autosaveTargets: autosaveTargets ?? this.autosaveTargets,
+      pluginAutosaveTargets:
+          pluginAutosaveTargets ?? this.pluginAutosaveTargets,
       promptForAliasOnCreate:
           promptForAliasOnCreate ?? this.promptForAliasOnCreate,
       checkForUpdates: checkForUpdates ?? this.checkForUpdates,
@@ -58,6 +64,7 @@ final class SettingsState extends Equatable {
     uiScale,
     interfaceMenuActions,
     autosaveTargets,
+    pluginAutosaveTargets,
     promptForAliasOnCreate,
     checkForUpdates,
   ];

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:c_editor/bundled_plugins/preview_img_cplugin/lib/src/preview/stage_banner_resolver.dart';
 import 'package:c_editor/data/repository/custom_stage_preset_repository.dart';
 import 'package:c_editor/data/repository/stage_repository.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/zombie_armor_catalog.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/widgets/asset_image.dart';
 import 'package:c_editor/widgets/editor_components.dart';
@@ -282,7 +284,8 @@ Future<PreviewAssetImageChoice?> showPreviewAssetImagePicker({
   ParsedLevelData? parsed,
   PreviewDocument? document,
 }) async {
-  final stickers = await loadPreviewStickerCatalog();
+  final armorCatalog = await ZombieArmorOption.loadStickerCatalog(rootBundle);
+  final stickers = await loadPreviewStickerCatalog(armorCatalog: armorCatalog);
   final priorityAssets = levelFile == null || parsed == null
       ? const <String>{}
       : await loadPreviewCurrentLevelStickerAssetPaths(
@@ -290,6 +293,7 @@ Future<PreviewAssetImageChoice?> showPreviewAssetImagePicker({
           levelFile: levelFile,
           parsed: parsed,
           document: document,
+          gameArmorOptions: armorCatalog.gameOptions,
         );
 
   if (!context.mounted) return null;
@@ -448,6 +452,7 @@ class _PreviewStickerPickerDialogState
       'tool_packets': ('previewStickerTagToolPackets', 'Tool Packets'),
       'components': ('previewStickerTagComponents', 'Components'),
       'npcs': ('previewStickerTagNPC', 'NPC'),
+      'armors': ('previewStickerTagArmors', 'Zombie armors'),
       'round_icons': ('previewStickerTagMapAndMusic', 'Modes and music'),
       'ui': ('previewStickerTagUI', 'Tags and themes'),
       'worlds': ('previewStickerTagWorlds', 'Worlds'),

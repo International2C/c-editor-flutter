@@ -387,6 +387,7 @@ class _CustomPortalPropertiesScreenState
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           child: EditorResponsiveActionRow(
+                            scaleBreakpointWithText: true,
                             content: Column(
                               key: const ValueKey(
                                 'customPortalSpawnIntervalText',

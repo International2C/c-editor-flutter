@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:web/web.dart' as web;
 
 import '../level_library_startup_cache.dart';
 import '../pvz_models.dart';
@@ -106,10 +107,7 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
   Future<List<LibraryItem>> getLibraries() async {
     await _ensureReady();
     return [
-      LibraryItem(
-        path: _webPathPrefix,
-        displayName: _defaultLibraryLabel,
-      )
+      LibraryItem(path: _webPathPrefix, displayName: _defaultLibraryLabel),
     ];
   }
 
@@ -226,10 +224,20 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
           break;
         }
         final entry = entries[i];
-        final bytes = await _fsa.readImportEntry(source, entry.relativePath);
-        if (bytes != null) {
-          await _putFile(entry.storageKey, bytes);
-          imported++;
+        if (isSupportedApkFileName(entry.storageKey) ||
+            isSupportedApkFileName(entry.relativePath)) {
+          final blob = _fsa.importEntryBlob(source, entry.relativePath);
+          if (blob != null) {
+            await _opfs.writeBlob(_storageKey(entry.storageKey), blob);
+            _indexFile(_storageKey(entry.storageKey), blob.size);
+            imported++;
+          }
+        } else {
+          final bytes = await _fsa.readImportEntry(source, entry.relativePath);
+          if (bytes != null) {
+            await _putFile(entry.storageKey, bytes);
+            imported++;
+          }
         }
         onProgress?.call(i + 1, entries.length, null);
         if (i % batchSize == batchSize - 1) {
@@ -364,6 +372,7 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
 
       if (favoritePaths.contains(fullPath)) {
         final name = _leafNameFromWebPath(fullPath);
+        if (isSupportedApkFileName(name)) continue;
         items.add(
           FileItem(
             name: name,
@@ -450,7 +459,9 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
             isDirectory: false,
             lastModified: 0,
             size: _index[key] ?? 0,
-            isFavorite: favoritePaths.contains(fullPath),
+            isFavorite:
+                !isSupportedApkFileName(name) &&
+                favoritePaths.contains(fullPath),
           ),
         );
       }
@@ -622,9 +633,17 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
     final targetPath = _webJoin(targetDirPath, targetFileName);
     final targetKey = _relativeFromWebPath(targetPath);
     if (_index.containsKey(targetKey)) return false;
-    final bytes = await _opfs.read(srcName);
-    if (bytes == null) return false;
-    await _putFile(targetKey, bytes);
+    if (isSupportedApkFileName(srcName) ||
+        isSupportedApkFileName(targetFileName)) {
+      final blob = await _opfs.readBlob(srcName);
+      if (blob == null) return false;
+      await _opfs.writeBlob(targetKey, blob);
+      _indexFile(targetKey, blob.size);
+    } else {
+      final bytes = await _opfs.read(srcName);
+      if (bytes == null) return false;
+      await _putFile(targetKey, bytes);
+    }
     await removeFavoriteLevelPath(targetPath);
     return true;
   }
@@ -692,6 +711,15 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
   @override
   Future<int> clearAllInternalCache() async {
     await _ensureReady();
+    if (_index.keys.any(isSupportedApkFileName)) {
+      final keys = _index.keys
+          .where((key) => !isSupportedApkFileName(key))
+          .toList();
+      for (final key in keys) {
+        await _removeFileKey(key);
+      }
+      return keys.length;
+    }
     final count = _index.length;
     _index.clear();
     _directories
@@ -705,6 +733,10 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
 
   @override
   Future<bool> prepareInternalCache(String sourcePath, String fileName) async {
+    if (isSupportedApkFileName(sourcePath) ||
+        isSupportedApkFileName(fileName)) {
+      return false;
+    }
     await _ensureReady();
     final sourceKey = _fileNameFromPath(sourcePath);
     if (_index.containsKey(sourceKey)) return true;
@@ -717,12 +749,14 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
     String fileName,
     String content,
   ) async {
+    if (isSupportedApkFileName(fileName)) return false;
     await _putFile(fileName, Uint8List.fromList(utf8.encode(content)));
     return true;
   }
 
   @override
   Future<Uint8List?> readLibraryFileBytes(String filePath) async {
+    if (isSupportedApkFileName(filePath)) return null;
     await _ensureReady();
     final key = _relativeFromWebPath(filePath);
     return _opfs.read(key);
@@ -733,6 +767,7 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
     String fileName,
     List<int> bytes,
   ) async {
+    if (isSupportedApkFileName(fileName)) return false;
     // Avoid an extra full-buffer copy for already-typed data (large .rsb.smf
     // imports pass a Uint8List straight through).
     final data = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
@@ -742,6 +777,7 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
 
   @override
   Future<PvzLevelFile?> loadLevel(String fileName) async {
+    if (isSupportedApkFileName(fileName)) return null;
     await _ensureReady();
     final content = await _opfs.read(fileName);
     if (content == null) return null;
@@ -756,6 +792,9 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
 
   @override
   Future<void> saveAndExport(String filePath, PvzLevelFile levelData) async {
+    if (isSupportedApkFileName(filePath)) {
+      throw ArgumentError('An APK is not a level output');
+    }
     final fileName = _fileNameFromPath(filePath);
     await _putFile(fileName, encodeLevelBytes(fileName, levelData));
   }
@@ -780,6 +819,20 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
       }
     }
     if (key == null) return;
+    if (isSupportedApkFileName(key)) {
+      final blob = await _opfs.readBlob(key);
+      if (blob == null) return;
+      // Keep the file-backed URL for the document lifetime so a multi-GB
+      // browser download is not revoked while the browser is still saving it.
+      final url = web.URL.createObjectURL(blob);
+      final anchor = web.HTMLAnchorElement()
+        ..href = url
+        ..download = _leafNameFromWebPath(key);
+      web.document.body?.append(anchor);
+      anchor.click();
+      anchor.remove();
+      return;
+    }
     final content = await _opfs.read(key);
     if (content == null) return;
     final downloadName = _leafNameFromWebPath(key);
@@ -799,7 +852,9 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
     if (_index.isEmpty) {
       return;
     }
-    final keys = _index.keys.toList()..sort();
+    final keys =
+        _index.keys.where((key) => !isSupportedApkFileName(key)).toList()
+          ..sort();
     final files = <({String path, Uint8List bytes})>[];
     for (final key in keys) {
       final bytes = await _opfs.read(key);
@@ -835,6 +890,10 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
       }
       if (relInFolder.isEmpty) {
         continue;
+      }
+      // Validate only this selected subtree, before reading any file contents.
+      if (isSupportedApkFileName(key)) {
+        throw ApkFolderZipUnsupportedException(normalized);
       }
       targets.add((key: key, zipPath: '$folderName/$relInFolder'));
     }
@@ -874,6 +933,7 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
     String newFileName,
     String assetContent,
   ) async {
+    if (isSupportedApkFileName(newFileName)) return false;
     await _ensureReady();
     final filePath = _webJoin(currentDirPath, newFileName);
     final key = _relativeFromWebPath(filePath);
@@ -890,6 +950,12 @@ class LevelRepositoryWebImpl extends LevelRepositoryBase {
     required String targetExtension,
     String? targetName,
   }) async {
+    if (isSupportedApkFileName(sourcePath) ||
+        isSupportedApkFileName(sourceName) ||
+        targetExtension.toLowerCase() == '.apk' ||
+        (targetName != null && isSupportedApkFileName(targetName))) {
+      return null;
+    }
     await _ensureReady();
     final srcName = _fileNameFromPath(sourcePath);
     final bytes = await _opfs.read(srcName);

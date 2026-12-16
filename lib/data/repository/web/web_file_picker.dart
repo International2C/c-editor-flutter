@@ -119,4 +119,6 @@ class WebFilePicker {
 
   Future<Uint8List?> readFileImportEntry(String name) async =>
       await _cache?.read(name);
+
+  Blob? fileImportBlob(String name) => _cache?.blob(name);
 }

@@ -76,7 +76,13 @@ class _ProtectGridItemChallengeScreenState
 
   void _sync() {
     _data.mustProtectCount = _data.gridItems.length;
-    _moduleObj.objData = _data.toJson();
+    _moduleObj.objData = GridItemRepository.ensurePlacementResources(
+      _data.toJson(),
+      _data.gridItems.map((item) => item.gridItemType),
+      previousPayload: _moduleObj.objData is Map
+          ? Map<String, dynamic>.from(_moduleObj.objData as Map)
+          : null,
+    );
     widget.onChanged();
     setState(() {});
   }
@@ -309,6 +315,7 @@ class _ProtectGridItemChallengeScreenState
             ...sorted.map(
               (item) => _GridItemTile(
                 item: item,
+                levelFile: widget.levelFile,
                 gridRows: _gridRows,
                 gridCols: _gridCols,
                 onDelete: () => _removeItem(item),
@@ -383,6 +390,7 @@ class _ProtectGridItemChallengeScreenState
                                             fit: BoxFit.contain,
                                             child: GridItemIcon(
                                               typeName: item.gridItemType,
+                                              levelFile: widget.levelFile,
                                               size: 32,
                                               fit: BoxFit.contain,
                                               borderRadius: 4,
@@ -411,6 +419,7 @@ class _ProtectGridItemChallengeScreenState
 class _GridItemTile extends StatelessWidget {
   const _GridItemTile({
     required this.item,
+    required this.levelFile,
     required this.gridRows,
     required this.gridCols,
     required this.onDelete,
@@ -419,6 +428,7 @@ class _GridItemTile extends StatelessWidget {
   });
 
   final ProtectGridItemData item;
+  final PvzLevelFile levelFile;
   final int gridRows;
   final int gridCols;
   final VoidCallback onDelete;
@@ -455,6 +465,7 @@ class _GridItemTile extends StatelessWidget {
               ),
             PresetAwareGridItemIcon(
               typeName: item.gridItemType,
+              levelFile: levelFile,
               size: 40,
               fit: BoxFit.contain,
             ),

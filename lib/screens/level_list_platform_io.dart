@@ -11,6 +11,11 @@ import 'package:share_plus/share_plus.dart';
 
 bool get isLevelFileShareSupported => !Platform.isLinux;
 
+String? levelFileMimeTypeForSharing(String path) =>
+    LevelRepository.isSupportedApkFileName(path)
+    ? 'application/vnd.android.package-archive'
+    : null;
+
 Future<void> shareLevelFile({
   required BuildContext context,
   required String itemPath,
@@ -36,6 +41,7 @@ Future<void> shareLevelFile({
 
     XFile shareFile;
     File? tempCopy;
+    final mimeType = levelFileMimeTypeForSharing(itemPath);
     if (Platform.isIOS) {
       final tempPath = p.join(
         (await getTemporaryDirectory()).path,
@@ -43,9 +49,9 @@ Future<void> shareLevelFile({
       );
       await source.copy(tempPath);
       tempCopy = File(tempPath);
-      shareFile = XFile(tempPath);
+      shareFile = XFile(tempPath, mimeType: mimeType);
     } else {
-      shareFile = XFile(itemPath);
+      shareFile = XFile(itemPath, mimeType: mimeType);
     }
 
     await Share.shareXFiles(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_editor/widgets/level_issue_banner.dart';
 import 'package:c_editor/widgets/camel_minigame_conflicts.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/registry/issue_registry.dart';
@@ -10,6 +11,7 @@ import 'package:c_editor/data/zombie_display_utils.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/widgets/editor_components.dart';
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:c_editor/widgets/wave_flag_strip.dart';
 import 'package:c_editor/widgets/wave_generator_zombie_tile.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
@@ -272,7 +274,8 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
   Widget _buildLabeledNumberField({
     required TextEditingController controller,
     required String label,
-    String? helperText,
+    String? hint,
+    num? min,
     required ValueChanged<String> onChanged,
   }) {
     final theme = Theme.of(context);
@@ -289,14 +292,17 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            helperText: helperText,
-            helperMaxLines: helperText == null ? null : 4,
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            errorMaxLines: 3,
           ),
           keyboardType: TextInputType.number,
+          autovalidateMode: AutovalidateMode.always,
+          validator: (text) =>
+              validateEditorNumber(context, text, integer: true, min: min),
           onChanged: onChanged,
         ),
+        if (hint != null) EditorFieldHint(hint),
       ],
     );
   }
@@ -332,7 +338,7 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
           tooltip: l10n?.back ?? 'Back',
           onPressed: widget.onBack,
         ),
-        backgroundColor: sectionTitleColor,
+        backgroundColor: purpleHeaderColor(theme.brightness),
         foregroundColor: Colors.white,
         title: buildEditorObjectAppBarTitle(
           context: context,
@@ -407,11 +413,10 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
             ),
             const SizedBox(height: 16),
             for (final warning in compatibilityWarnings) ...[
-              EditorWarningBanner(
+              LevelIssueBanner(
                 key: ValueKey(warning.id),
                 margin: EdgeInsets.zero,
-                title: warning.title,
-                message: warning.message,
+                issue: warning,
               ),
               const SizedBox(height: 16),
             ],
@@ -453,10 +458,11 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
                       label:
                           l10n?.flagWaveInterval ??
                           'Flag wave interval (FlagWaveInterval)',
-                      helperText: l10n?.waveGeneratorFlagIntervalHint,
+                      hint: l10n?.waveGeneratorFlagIntervalHint,
+                      min: 1,
                       onChanged: (v) {
                         final n = int.tryParse(v);
-                        if (n != null && n > 0) {
+                        if (n != null && n.isFinite) {
                           _data.flagWaveInterval = n;
                           _sync();
                         }
@@ -527,23 +533,26 @@ class _WaveGeneratorModuleScreenState extends State<WaveGeneratorModuleScreen> {
             ),
             const SizedBox(height: 16),
             Card(
-              child: SwitchListTile(
-                title: Text(
-                  l10n?.waveGeneratorRiseFromGround ?? 'Rise from ground mode',
+              child: ResponsiveSwitchTile(
+                tile: SwitchListTile(
+                  title: Text(
+                    l10n?.waveGeneratorRiseFromGround ??
+                        'Rise from ground mode',
+                  ),
+                  subtitle: Text(
+                    l10n?.waveGeneratorRiseFromGroundHint ??
+                        'IsRiseFromGroundMode',
+                  ),
+                  value: _data.isRiseFromGroundMode,
+                  onChanged: (v) {
+                    _data.isRiseFromGroundMode = v;
+                    if (v) {
+                      _data.spawnColStart = 2;
+                      _data.spawnColEnd = 2;
+                    }
+                    _sync();
+                  },
                 ),
-                subtitle: Text(
-                  l10n?.waveGeneratorRiseFromGroundHint ??
-                      'IsRiseFromGroundMode',
-                ),
-                value: _data.isRiseFromGroundMode,
-                onChanged: (v) {
-                  _data.isRiseFromGroundMode = v;
-                  if (v) {
-                    _data.spawnColStart = 2;
-                    _data.spawnColEnd = 2;
-                  }
-                  _sync();
-                },
               ),
             ),
             if (_data.isRiseFromGroundMode) ...[

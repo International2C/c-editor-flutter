@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -34,17 +35,21 @@ void main() {
     );
     expect(screenRegistry.screens, isNotEmpty);
     expect(screenRegistry.uiElements, isNotEmpty);
-    expect(
-      screenRegistry.screens.any((s) => s.screenId == 'settings'),
-      isTrue,
-    );
+    expect(screenRegistry.screens.any((s) => s.screenId == 'settings'), isTrue);
     expect(package.manifest.configurable, isTrue);
     expect(package.manifest.icon, 'icon.png');
-    expect(package.manifest.version, '1.1.0');
-
+    final sourceManifest =
+        jsonDecode(
+              File(p.join(pluginRoot.path, 'manifest.json')).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    expect(package.manifest.version, sourceManifest['version']);
 
     final outDir = Directory('build/hello_cplugin');
     if (outDir.existsSync()) {
+      if (!p.isWithin(Directory('build').absolute.path, outDir.absolute.path)) {
+        throw StateError('Sample output must remain inside the build folder');
+      }
       outDir.deleteSync(recursive: true);
     }
     outDir.createSync(recursive: true);

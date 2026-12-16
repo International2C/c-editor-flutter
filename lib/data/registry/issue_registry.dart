@@ -1,5 +1,7 @@
 import 'package:c_editor/data/statue_maze_validation.dart';
 import 'package:c_editor/data/oak_train_utils.dart';
+import 'package:c_editor/data/seeing_stars_validation.dart';
+import 'package:c_editor/data/qigong_armrack_validation.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/glacier_module_presets.dart';
@@ -30,6 +32,7 @@ class LevelModuleRef {
     required this.objClass,
     required this.objData,
     required this.isCurrentLevel,
+    this.object,
   });
 
   final String rtid;
@@ -37,6 +40,9 @@ class LevelModuleRef {
   final String objClass;
   final dynamic objData;
   final bool isCurrentLevel;
+
+  /// Different aliases may resolve to the same properties object.
+  final PvzObject? object;
 
   bool get isExpeditionTiles => isExpeditionTilesModule(
     alias: alias,
@@ -93,6 +99,7 @@ class LevelIssueContext {
             objClass: obj.objClass,
             objData: obj.objData,
             isCurrentLevel: true,
+            object: obj,
           ),
         );
       } else if (info.source == 'LevelModules') {
@@ -106,6 +113,7 @@ class LevelIssueContext {
             objClass: objClass,
             objData: ref?.objData,
             isCurrentLevel: false,
+            object: ref,
           ),
         );
       }
@@ -138,9 +146,91 @@ class LevelIssueContext {
 
   bool hasModule(String objClass) => moduleObjClasses.contains(objClass);
 
+  /// Challenge objects only run when referenced by a mounted challenge module.
+  bool hasActiveChallenge(String objClass) {
+    bool matches(dynamic value) {
+      if (value is List) return value.any(matches);
+      if (value is! String) return false;
+      final ref = RtidParser.parse(value);
+      if (ref == null) return false;
+      final object = switch (ref.source) {
+        'CurrentLevel' => parsed.objectMap[ref.alias],
+        'LevelModules' => ReferenceRepository.instance.objectForAlias(
+          ref.alias,
+        ),
+        _ => null,
+      };
+      return object?.objClass == objClass;
+    }
+
+    return modules.any(
+      (module) =>
+          module.objClass == objClass ||
+          (module.objClass == 'StarChallengeModuleProperties' &&
+              module.objData is Map &&
+              matches(module.objData['Challenges'])),
+    );
+  }
+
   bool hasModuleOrObject(String objClass) =>
       moduleObjClasses.contains(objClass) ||
       objectObjClasses.contains(objClass);
+
+  /// Native startup creates one runtime module per properties object, so a
+  /// repeated RTID or another alias of the same properties is one instance.
+  bool get hasMultiplePickupTutorialInstances {
+    final instances = Set<PvzObject>.identity();
+    for (final module in modules) {
+      if (module.objClass != 'PickupCollectableTutorialProperties' ||
+          module.object == null) {
+        continue;
+      }
+      instances.add(module.object!);
+      if (instances.length > 1) return true;
+    }
+    return false;
+  }
+
+  late final seeingStarsValidation = SeeingStarsValidation.fromLevel(
+    levelFile,
+    moduleRtids: levelDef?.modules,
+  );
+
+  late final qigongNeedsArmrack = QigongArmrackValidation.needsArmrackResources(
+    levelFile,
+    levelDef: levelDef,
+  );
+
+  /// Only configurations belonging to mounted cannon modules can run in game.
+  /// Stock LawnStrings references remain safe even when they resolve to Chinese.
+  Iterable<Map> get cannonKillConfigurations sync* {
+    for (final module in modules) {
+      if (module.objClass != LevelIssueRegistry.cannonMinigameModule) continue;
+      final data = module.objData;
+      if (data is! Map || data['ComboBrackets'] is! List) continue;
+      for (final combo in data['ComboBrackets'] as List) {
+        if (combo is Map) yield combo;
+      }
+    }
+  }
+
+  bool get hasChineseCannonExclamation => cannonKillConfigurations.any((combo) {
+    final captions = combo['Exclamations'];
+    return captions is List &&
+        captions.whereType<String>().any(
+          (caption) => _chineseCaption.hasMatch(caption),
+        );
+  });
+
+  bool get hasEmptyCannonExclamations => cannonKillConfigurations.any((combo) {
+    final captions = combo['Exclamations'];
+    return captions is! List ||
+        !captions.whereType<String>().any(
+          (caption) => caption.trim().isNotEmpty,
+        );
+  });
+
+  static final _chineseCaption = RegExp(r'[\u3400-\u9fff\uf900-\ufaff]');
 
   bool get hasTunnelDefend => modules.any(
     (m) => m.objClass == 'TunnelDefendModuleProperties' && !m.isExpeditionTiles,
@@ -262,11 +352,20 @@ class LevelIssueContext {
         .whereType<String>()
         .map((id) => id.toLowerCase())
         .toSet();
+    final isChooser = data.selectionMethod.toLowerCase() != 'preset';
     String? allowedPeaId(String rawId) {
       final id = _normalizePlantId(rawId);
       if (id == null ||
           blacklist.contains(id.toLowerCase()) ||
           !repo.hasPlantAttributeTag(id, 'pea')) {
+        return null;
+      }
+      final plant = repo.getPlantInfoById(id);
+      if (isChooser &&
+          plant != null &&
+          (plant.tags.contains(PlantTag.hidden) ||
+              plant.hasInternalTag('_internal_no42') ||
+              plant.hasInternalTag('_internal_mausoleum'))) {
         return null;
       }
       return id;
@@ -278,12 +377,10 @@ class LevelIssueContext {
     if (data.plantWhiteList.isNotEmpty) {
       return data.plantWhiteList.map(allowedPeaId).whereType<String>().toSet();
     }
-    return {
-      for (final plant in repo.allPlants)
-        if (plant.hasAttributeTag('pea') &&
-            !blacklist.contains(plant.id.toLowerCase()))
-          plant.id,
-    };
+    return repo.allPlants
+        .map((plant) => allowedPeaId(plant.id))
+        .whereType<String>()
+        .toSet();
   }
 
   static Set<String> _moduleDataPlayablePeaPlants(
@@ -526,15 +623,21 @@ class LevelIssue {
   bool get isError => severity == LevelIssueSeverity.error;
 }
 
-/// Pairwise module conflict definition (all listed classes present → error).
+/// Module conflict: all required classes and at least one alternative, if any.
 class ModuleConflictRule {
   const ModuleConflictRule({
     required this.conflictingClasses,
+    this.anyOfClasses = const {},
     this.descriptionKey,
   });
 
   final Set<String> conflictingClasses;
+  final Set<String> anyOfClasses;
   final String? descriptionKey;
+
+  bool matches(Set<String> classes) =>
+      conflictingClasses.every(classes.contains) &&
+      (anyOfClasses.isEmpty || anyOfClasses.any(classes.contains));
 }
 
 /// Single registry for level conflicts (errors), missing-module advisories,
@@ -547,6 +650,27 @@ class LevelIssueRegistry {
   static const zombieWinCondition = 'ZombiesAteYourBrainsProperties';
   static const zombiesDeadWinCon = 'ZombiesDeadWinConProperties';
   static const bronzeDeadWinCon = 'BronzeDeadWinConProperties';
+  static const cannonMinigameModule = 'CannonMinigameProperties';
+  static const cannonTutorialModule = 'PirateCannonTutorialProperties';
+
+  /// Both modules run a transition before normal play begins.
+  static const transitionModuleClasses = {
+    'StandardLevelIntroProperties',
+    'ZombossBattleIntroProperties',
+  };
+
+  // Each of these supplies its own opening sequence. The cannon tutorial must
+  // be the sole opener, including when another opener comes from a minigame.
+  static const cannonTutorialOtherOpeners = {
+    ...transitionModuleClasses,
+    'OakTrainIntroProperties',
+    'IntroSingleHandedProperties',
+    'ZombossLastStandMinigameProperties',
+    'LastStandMinigameProperties',
+    'CowboyMinigameProperties',
+    'CamelMinigameProperties',
+    'VaseBreakerPresetProperties',
+  };
 
   static const plantInternalTagToModule = {
     'parallel': 'UnchartedModeNo42UniverseModule',
@@ -560,45 +684,33 @@ class LevelIssueRegistry {
       descriptionKey: 'conflictDesc_SeedBankConveyor',
     ),
     ModuleConflictRule(
-      conflictingClasses: {
-        'VaseBreakerPresetProperties',
-        'StandardLevelIntroProperties',
-      },
+      conflictingClasses: {'VaseBreakerPresetProperties'},
+      anyOfClasses: transitionModuleClasses,
       descriptionKey: 'conflictDesc_VaseBreakerIntro',
     ),
     ModuleConflictRule(
-      conflictingClasses: {
-        'LastStandMinigameProperties',
-        'StandardLevelIntroProperties',
-      },
+      conflictingClasses: {'LastStandMinigameProperties'},
+      anyOfClasses: transitionModuleClasses,
       descriptionKey: 'conflictDesc_LastStandIntro',
     ),
     ModuleConflictRule(
-      conflictingClasses: {
-        'CowboyMinigameProperties',
-        'StandardLevelIntroProperties',
-      },
+      conflictingClasses: {'CowboyMinigameProperties'},
+      anyOfClasses: transitionModuleClasses,
       descriptionKey: 'conflictDesc_CowboyIntro',
     ),
     ModuleConflictRule(
-      conflictingClasses: {
-        'SingleHandedProperties',
-        'StandardLevelIntroProperties',
-      },
+      conflictingClasses: {'SingleHandedProperties'},
+      anyOfClasses: transitionModuleClasses,
       descriptionKey: 'conflictDesc_SingleHandedIntro',
     ),
     ModuleConflictRule(
-      conflictingClasses: {
-        'IntroSingleHandedProperties',
-        'StandardLevelIntroProperties',
-      },
+      conflictingClasses: {'IntroSingleHandedProperties'},
+      anyOfClasses: transitionModuleClasses,
       descriptionKey: 'conflictDesc_SingleHandedTutorialIntro',
     ),
     ModuleConflictRule(
-      conflictingClasses: {
-        'CamelMinigameProperties',
-        'StandardLevelIntroProperties',
-      },
+      conflictingClasses: {'CamelMinigameProperties'},
+      anyOfClasses: transitionModuleClasses,
       descriptionKey: 'conflictDesc_CamelMinigameIntro',
     ),
     ModuleConflictRule(
@@ -677,6 +789,15 @@ class LevelIssueRegistry {
 
   static final List<LevelIssueRule> rules = [
     // --- Conflicts (errors) ---
+    LevelIssueRule(
+      id: 'saveMowersCourtyardConflict',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) =>
+          ctx.hasModule('CustomLevelModuleProperties') &&
+          ctx.hasActiveChallenge('StarChallengeSaveMowersProps'),
+      title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
+      message: (_, l10n) => l10n.saveMowersCourtyardConflict,
+    ),
     ...conflictModuleRules.map(_conflictRule),
     LevelIssueRule(
       id: 'statueMazeMissingRotations',
@@ -744,6 +865,12 @@ class LevelIssueRegistry {
     ),
 
     // --- Advisories ---
+    LevelIssueRule(
+      id: 'pickupCollectableTutorialMultipleWarning',
+      isActive: (ctx) => ctx.hasMultiplePickupTutorialInstances,
+      title: (_, l10n) => l10n.pickupCollectableTutorialMultipleWarningTitle,
+      message: (_, l10n) => l10n.pickupCollectableTutorialMultipleWarning,
+    ),
     LevelIssueRule(
       id: kPeaSymbiosisDisableRecommendedIssueId,
       isActive: (ctx) =>
@@ -817,12 +944,70 @@ class LevelIssueRegistry {
       },
     ),
     LevelIssueRule(
+      id: 'cannonWaveGeneratorWarning',
+      isActive: (ctx) =>
+          ctx.hasModule(cannonMinigameModule) &&
+          ctx.hasModule('WaveGeneratorProperties'),
+      title: (_, l10n) => l10n.cannonWaveGeneratorWarningTitle,
+      message: (_, l10n) => l10n.cannonWaveGeneratorWarning,
+    ),
+    LevelIssueRule(
+      id: 'cannonTutorialIntroWarning',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) =>
+          ctx.hasModule(cannonTutorialModule) &&
+          cannonTutorialOtherOpeners.any(ctx.hasModule),
+      title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
+      message: (_, l10n) => l10n.cannonTutorialIntroWarning,
+    ),
+    LevelIssueRule(
+      id: 'cannonMechBossWarning',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) =>
+          ctx.hasModule(cannonMinigameModule) &&
+          ctx.hasModule(zombossBattleModule),
+      title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
+      message: (_, l10n) => l10n.cannonMechBossWarning,
+    ),
+    LevelIssueRule(
+      id: 'cannonNonMechBossWarning',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) =>
+          ctx.hasModule(cannonMinigameModule) &&
+          ctx.hasModule('ZombossLastStandMinigameProperties'),
+      title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
+      message: (_, l10n) => l10n.cannonNonMechBossWarning,
+    ),
+    LevelIssueRule(
+      id: 'cannonChineseExclamationWarning',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) => ctx.hasChineseCannonExclamation,
+      title: (_, l10n) => l10n.cannonChineseExclamationWarningTitle,
+      message: (_, l10n) => l10n.cannonChineseExclamationWarning,
+    ),
+    LevelIssueRule(
+      id: 'cannonEmptyExclamationWarning',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) => ctx.hasEmptyCannonExclamations,
+      title: (_, l10n) => l10n.cannonEmptyExclamationWarningTitle,
+      message: (_, l10n) => l10n.cannonEmptyExclamationWarning,
+    ),
+    LevelIssueRule(
       id: 'oakTrainTutorialIntroWarning',
       isActive: (ctx) =>
           ctx.hasModule('OakTrainIntroProperties') &&
-          ctx.hasModule('StandardLevelIntroProperties'),
+          transitionModuleClasses.any(ctx.hasModule),
       title: (_, l10n) => l10n.oakTrainTutorialIntroWarningTitle,
       message: (_, l10n) => l10n.oakTrainTutorialIntroWarning,
+    ),
+    LevelIssueRule(
+      id: 'oakTrainNonMechBossWarning',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) =>
+          ctx.hasModule('OakTrainProperties') &&
+          ctx.hasModule('ZombossLastStandMinigameProperties'),
+      title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
+      message: (_, l10n) => l10n.oakTrainNonMechBossWarning,
     ),
     LevelIssueRule(
       id: 'oakTrainUnderwaterWarning',
@@ -860,10 +1045,11 @@ class LevelIssueRegistry {
     ),
     LevelIssueRule(
       id: 'cowboyMinigameConveyorWarning',
+      severity: LevelIssueSeverity.error,
       isActive: (ctx) =>
           ctx.hasModule('CowboyMinigameProperties') &&
           !ctx.hasModule('ConveyorSeedBankProperties'),
-      title: (_, l10n) => l10n.cowboyMinigameDependencyWarningTitle,
+      title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
       message: (_, l10n) => l10n.cowboyMinigameConveyorWarning,
     ),
     LevelIssueRule(
@@ -879,11 +1065,33 @@ class LevelIssueRegistry {
     ),
     LevelIssueRule(
       id: 'seeingStarsCompatibilityWarning',
+      severity: LevelIssueSeverity.error,
       isActive: (ctx) =>
           ctx.hasModule(seeingStarsModule) &&
           ctx.hasModule('WaveGeneratorProperties'),
-      title: (_, l10n) => l10n.seeingStarsCompatibilityWarningTitle,
+      title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
       message: (_, l10n) => l10n.seeingStarsCompatibilityWarning,
+    ),
+    LevelIssueRule(
+      id: 'seeingStarsMissingWaveContainer',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) => ctx.seeingStarsValidation.missingWaveContainer,
+      title: (_, l10n) => l10n.seeingStarsMissingWaveContainerTitle,
+      message: (_, l10n) => l10n.seeingStarsMissingWaveContainerWarning,
+    ),
+    LevelIssueRule(
+      id: 'seeingStarsLoopOutOfRange',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) => ctx.seeingStarsValidation.loopOutOfRange,
+      title: (_, l10n) => l10n.seeingStarsLoopOutOfRangeTitle,
+      message: (_, l10n) => l10n.seeingStarsLoopOutOfRangeWarning,
+    ),
+    LevelIssueRule(
+      id: 'qigongMissingArmrack',
+      severity: LevelIssueSeverity.error,
+      isActive: (ctx) => ctx.qigongNeedsArmrack,
+      title: (_, l10n) => l10n.qigongMissingArmrackTitle,
+      message: (_, l10n) => l10n.qigongMissingArmrackWarning,
     ),
     LevelIssueRule(
       id: 'glacierModuleCompatibilityWarning',
@@ -999,7 +1207,7 @@ class LevelIssueRegistry {
         if (rows >= 6) return false;
         return LevelParser.has6RowDataInLevel(ctx.levelFile);
       },
-      title: (_, l10n) => l10n.warning,
+      title: (_, l10n) => l10n.warningStageSwitchedTo5RowsTitle,
       message: (_, l10n) => l10n.warningStageSwitchedTo5Rows,
     ),
   ];
@@ -1009,8 +1217,7 @@ class LevelIssueRegistry {
     return LevelIssueRule(
       id: 'conflict_$key',
       severity: LevelIssueSeverity.error,
-      isActive: (ctx) =>
-          rule.conflictingClasses.every(ctx.moduleObjClasses.contains),
+      isActive: (ctx) => rule.matches(ctx.moduleObjClasses),
       title: (_, l10n) => l10n.conflictTitle_ModuleLogic,
       message: (context, l10n) => rule.descriptionKey != null
           ? _conflictDescription(l10n, rule.descriptionKey!)
@@ -1027,7 +1234,7 @@ class LevelIssueRegistry {
     final title = l10n.conflictTitle_ModuleLogic;
     final result = <LevelIssue>[];
     for (final rule in conflictModuleRules) {
-      if (!rule.conflictingClasses.every(existingObjClasses.contains)) {
+      if (!rule.matches(existingObjClasses)) {
         continue;
       }
       final key = rule.descriptionKey ?? rule.conflictingClasses.join('_');
@@ -1115,6 +1322,7 @@ class LevelIssueRegistry {
     );
     final isLastStand = existing.contains('LastStandMinigameProperties');
     final isCowboyMinigame = existing.contains('CowboyMinigameProperties');
+    final isCannonMinigame = existing.contains(cannonMinigameModule);
     final isSingleHanded = existing.contains('SingleHandedProperties');
     final isSingleHandedTutorial = existing.contains(
       'IntroSingleHandedProperties',
@@ -1132,6 +1340,7 @@ class LevelIssueRegistry {
     }
     if (!existing.contains(zombieWinCondition) &&
         !isEvilDave &&
+        !isCannonMinigame &&
         !usesUnderwaterWorldAppearance) {
       missing.add(zombieWinCondition);
     }
@@ -1146,9 +1355,11 @@ class LevelIssueRegistry {
         !isVaseBreaker &&
         !isLastStand &&
         !isCowboyMinigame &&
+        !isCannonMinigame &&
         !isSingleHanded &&
         !isSingleHandedTutorial &&
         !ctx.hasModule('OakTrainIntroProperties') &&
+        !ctx.hasModule(cannonTutorialModule) &&
         !isZombossMechBattle &&
         !isZombossBattle &&
         !existing.contains(CamelMinigameUtils.moduleClass)) {
@@ -1185,6 +1396,9 @@ class LevelIssueRegistry {
         !ctx.hasModule('OakTrainProperties')) {
       missing.add('OakTrainProperties');
     }
+    if (ctx.hasModule(cannonTutorialModule) && !isCannonMinigame) {
+      missing.add(cannonMinigameModule);
+    }
     if (isLastStand && !existing.contains('SeedBankProperties')) {
       missing.add('SeedBankProperties');
     }
@@ -1196,10 +1410,9 @@ class LevelIssueRegistry {
                   ModuleRegistry.defaultMetadataKey &&
               !conflictModuleRules.any(
                 (rule) =>
-                    rule.conflictingClasses.contains(cls) &&
-                    rule.conflictingClasses.every(
-                      (other) => other == cls || existing.contains(other),
-                    ),
+                    (rule.conflictingClasses.contains(cls) ||
+                        rule.anyOfClasses.contains(cls)) &&
+                    rule.matches({...existing, cls}),
               ),
         )
         .toList();

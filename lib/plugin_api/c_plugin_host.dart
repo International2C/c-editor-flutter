@@ -46,11 +46,23 @@ abstract class CPluginHost {
   ///
   /// Prefer positional parameters so dart_eval bridging stays simple:
   /// `host.registerScreen('id', 'Title', (context) => MyScreen());`
+  /// [iconCodePoint] optionally declares the screen's Material icon. If omitted,
+  /// the Plugins UI reuses an unambiguous UI-element icon with the same title
+  /// key from this plugin, or falls back to the extension icon.
   void registerScreen(
     String id,
     String title,
-    CPluginScreenBuilder builder,
-  );
+    CPluginScreenBuilder builder, [
+    int? iconCodePoint,
+  ]);
+
+  /// Adds a plugin-owned option to the editor's Autosave settings.
+  /// Registration does not run saving code; the plugin checks the preference
+  /// when leaving its own screen and performs its own save/reset operation.
+  void registerAutosaveTarget(String id, String titleKey);
+
+  /// Whether the registered option is selected in the editor settings.
+  bool isAutosaveEnabled(BuildContext context, String id);
 
   /// Registers a button / menu item in the base editor (or level list).
   ///
@@ -102,9 +114,26 @@ abstract class CPluginHost {
       BuildContext context,
       String fileName,
       String filePath,
-    ) onActivate, [
+    )
+    onActivate, [
     int? iconCodePoint,
     String? fileExtensions,
+  ]);
+
+  /// Recognizes one custom file extension in the workspace while enabled.
+  ///
+  /// Native editor formats cannot be replaced. [onOpen] receives the opaque
+  /// library path; use the host's file APIs rather than interpreting that path.
+  void registerFileType(
+    String extension,
+    String titleKey,
+    Future<void> Function(
+      BuildContext context,
+      String fileName,
+      String filePath,
+    )
+    onOpen, [
+    int? iconCodePoint,
   ]);
 
   /// Opens the host level-preview UI for the open editor level, or for

@@ -18,7 +18,11 @@ class WebPickCache {
   final String name;
   final Map<String, File> entries;
 
+  /// Retain the browser's file-backed Blob without FileReader/arrayBuffer.
+  Blob? blob(String path) => entries[path];
+
   Future<Uint8List?> read(String path) async {
+    if (path.toLowerCase().endsWith('.apk')) return null;
     final file = entries[path];
     if (file == null) return null;
 

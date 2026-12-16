@@ -47,6 +47,26 @@ class $CPluginAssets implements $Instance {
           ],
         ),
       ),
+      'readBytes': BridgeMethodDef(
+        BridgeFunctionDef(
+          returns: BridgeTypeAnnotation(
+            BridgeTypeRef(CoreTypes.future, [
+              BridgeTypeAnnotation(
+                BridgeTypeRef(CoreTypes.list, [
+                  BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.int)),
+                ]),
+              ),
+            ]),
+          ),
+          params: [
+            BridgeParameter(
+              'relativePath',
+              BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.string)),
+              false,
+            ),
+          ],
+        ),
+      ),
     },
     wrap: true,
   );
@@ -73,8 +93,18 @@ class $CPluginAssets implements $Instance {
       case 'readString':
         return $Function((runtime, target, args) {
           final path = args[0]!.$value as String;
+          return $Future.wrap($value.readString(path).then((s) => $String(s)));
+        });
+      case 'readBytes':
+        return $Function((runtime, target, args) {
+          final path = args[0]!.$value as String;
           return $Future.wrap(
-            $value.readString(path).then((s) => $String(s)),
+            $value
+                .readBytes(path)
+                .then(
+                  (bytes) =>
+                      $List.wrap(bytes.map((byte) => $int(byte)).toList()),
+                ),
           );
         });
     }
@@ -116,6 +146,14 @@ class $CPluginHost implements $Instance {
               BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.function)),
               false,
             ),
+            BridgeParameter(
+              'iconCodePoint',
+              BridgeTypeAnnotation(
+                BridgeTypeRef(CoreTypes.int),
+                nullable: true,
+              ),
+              true,
+            ),
           ],
         ),
       ),
@@ -154,6 +192,40 @@ class $CPluginHost implements $Instance {
           ],
         ),
       ),
+      'registerAutosaveTarget': BridgeMethodDef(
+        BridgeFunctionDef(
+          returns: BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.voidType)),
+          params: [
+            BridgeParameter(
+              'id',
+              BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.string)),
+              false,
+            ),
+            BridgeParameter(
+              'titleKey',
+              BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.string)),
+              false,
+            ),
+          ],
+        ),
+      ),
+      'isAutosaveEnabled': BridgeMethodDef(
+        BridgeFunctionDef(
+          returns: BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.bool)),
+          params: [
+            BridgeParameter(
+              'context',
+              BridgeTypeAnnotation($BuildContext.$type),
+              false,
+            ),
+            BridgeParameter(
+              'id',
+              BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.string)),
+              false,
+            ),
+          ],
+        ),
+      ),
       'registerEditorAction': BridgeMethodDef(
         BridgeFunctionDef(
           returns: BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.voidType)),
@@ -175,6 +247,36 @@ class $CPluginHost implements $Instance {
             ),
             BridgeParameter(
               'onActivate',
+              BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.function)),
+              false,
+            ),
+            BridgeParameter(
+              'iconCodePoint',
+              BridgeTypeAnnotation(
+                BridgeTypeRef(CoreTypes.int),
+                nullable: true,
+              ),
+              true,
+            ),
+          ],
+        ),
+      ),
+      'registerFileType': BridgeMethodDef(
+        BridgeFunctionDef(
+          returns: BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.voidType)),
+          params: [
+            BridgeParameter(
+              'extension',
+              BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.string)),
+              false,
+            ),
+            BridgeParameter(
+              'titleKey',
+              BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.string)),
+              false,
+            ),
+            BridgeParameter(
+              'onOpen',
               BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.function)),
               false,
             ),
@@ -406,9 +508,7 @@ class $CPluginHost implements $Instance {
         ),
       ),
       'assets': BridgeMethodDef(
-        BridgeFunctionDef(
-          returns: BridgeTypeAnnotation($CPluginAssets.$type),
-        ),
+        BridgeFunctionDef(returns: BridgeTypeAnnotation($CPluginAssets.$type)),
       ),
       'hasOpenLevel': BridgeMethodDef(
         BridgeFunctionDef(
@@ -480,9 +580,9 @@ class $CPluginHost implements $Instance {
         return $Function((runtime, target, args) {
           final path = args[0]!.$value as String;
           return $Future.wrap(
-            $value.loadLevelJson(path).then(
-              (json) => json == null ? const $null() : $String(json),
-            ),
+            $value
+                .loadLevelJson(path)
+                .then((json) => json == null ? const $null() : $String(json)),
           );
         });
       case 'saveLevelJson':
@@ -502,9 +602,7 @@ class $CPluginHost implements $Instance {
       case 'writeConfigJson':
         return $Function((runtime, target, args) {
           final json = args[0]!.$value as String;
-          return $Future.wrap(
-            $value.writeConfigJson(json).then((_) => null),
-          );
+          return $Future.wrap($value.writeConfigJson(json).then((_) => null));
         });
       case 'clearConfig':
         return $Function((runtime, target, args) {
@@ -514,8 +612,7 @@ class $CPluginHost implements $Instance {
         return $Function((runtime, target, args) {
           final context = args[0]!.$value as BuildContext;
           final key = args[1]!.$value as String;
-          final fallback =
-              args.length > 2 ? args[2]?.$value as String? : null;
+          final fallback = args.length > 2 ? args[2]?.$value as String? : null;
           final named = args.length > 3
               ? coerceLocalizeArgs(args[3]?.$value)
               : null;
@@ -526,7 +623,15 @@ class $CPluginHost implements $Instance {
           final id = args[0]!.$value as String;
           final title = args[1]!.$value as String;
           final builder = args[2]! as EvalCallable;
-          $value.registerScreen(id, title, _wrapBuilder(runtime, builder));
+          final iconCodePoint = args.length > 3
+              ? (args[3]?.$value as num?)?.toInt()
+              : null;
+          $value.registerScreen(
+            id,
+            title,
+            _wrapBuilder(runtime, builder),
+            iconCodePoint,
+          );
           return null;
         });
       case 'registerUiElement':
@@ -547,6 +652,23 @@ class $CPluginHost implements $Instance {
           );
           return null;
         });
+      case 'registerAutosaveTarget':
+        return $Function((runtime, target, args) {
+          $value.registerAutosaveTarget(
+            args[0]!.$value as String,
+            args[1]!.$value as String,
+          );
+          return null;
+        });
+      case 'isAutosaveEnabled':
+        return $Function((runtime, target, args) {
+          return $bool(
+            $value.isAutosaveEnabled(
+              args[0]!.$value as BuildContext,
+              args[1]!.$value as String,
+            ),
+          );
+        });
       case 'registerEditorAction':
         return $Function((runtime, target, args) {
           final id = args[0]!.$value as String;
@@ -565,6 +687,16 @@ class $CPluginHost implements $Instance {
           );
           return null;
         });
+      case 'registerFileType':
+        return $Function((runtime, target, args) {
+          $value.registerFileType(
+            args[0]!.$value as String,
+            args[1]!.$value as String,
+            _wrapLevelFileActivate(runtime, args[2]! as EvalCallable),
+            args.length > 3 ? (args[3]?.$value as num?)?.toInt() : null,
+          );
+          return null;
+        });
       case 'registerLevelFileAction':
         return $Function((runtime, target, args) {
           final id = args[0]!.$value as String;
@@ -573,8 +705,9 @@ class $CPluginHost implements $Instance {
           final iconCodePoint = args.length > 3
               ? (args[3]?.$value as num?)?.toInt()
               : null;
-          final fileExtensions =
-              args.length > 4 ? args[4]?.$value as String? : null;
+          final fileExtensions = args.length > 4
+              ? args[4]?.$value as String?
+              : null;
           $value.registerLevelFileAction(
             id,
             titleKey,
@@ -587,10 +720,8 @@ class $CPluginHost implements $Instance {
       case 'openLevelPreview':
         return $Function((runtime, target, args) {
           final context = args[0]!.$value as BuildContext;
-          final filePath =
-              args.length > 1 ? args[1]?.$value as String? : null;
-          final fileName =
-              args.length > 2 ? args[2]?.$value as String? : null;
+          final filePath = args.length > 1 ? args[1]?.$value as String? : null;
+          final fileName = args.length > 2 ? args[2]?.$value as String? : null;
           return $Future.wrap(
             $value
                 .openLevelPreview(context, filePath, fileName)
@@ -606,11 +737,7 @@ class $CPluginHost implements $Instance {
     EvalCallable builder,
   ) {
     return (context) {
-      final result = builder.call(
-        runtime,
-        null,
-        [$BuildContext.wrap(context)],
-      );
+      final result = builder.call(runtime, null, [$BuildContext.wrap(context)]);
       if (result == null) {
         return const SizedBox.shrink();
       }
@@ -625,11 +752,9 @@ class $CPluginHost implements $Instance {
     EvalCallable onActivate,
   ) {
     return (context) async {
-      final result = onActivate.call(
-        runtime,
-        null,
-        [$BuildContext.wrap(context)],
-      );
+      final result = onActivate.call(runtime, null, [
+        $BuildContext.wrap(context),
+      ]);
       final value = result?.$value;
       if (value is Future) await value;
     };
@@ -639,20 +764,14 @@ class $CPluginHost implements $Instance {
     BuildContext context,
     String fileName,
     String filePath,
-  ) _wrapLevelFileActivate(
-    Runtime runtime,
-    EvalCallable onActivate,
-  ) {
+  )
+  _wrapLevelFileActivate(Runtime runtime, EvalCallable onActivate) {
     return (context, fileName, filePath) async {
-      final result = onActivate.call(
-        runtime,
-        null,
-        [
-          $BuildContext.wrap(context),
-          $String(fileName),
-          $String(filePath),
-        ],
-      );
+      final result = onActivate.call(runtime, null, [
+        $BuildContext.wrap(context),
+        $String(fileName),
+        $String(filePath),
+      ]);
       final value = result?.$value;
       if (value is Future) await value;
     };
@@ -685,8 +804,9 @@ $Value? bridgePvzAddButton(
   final size =
       (args.length > 1 ? args[1]?.$value as num? : null)?.toDouble() ?? 48;
   final label = args.length > 2 ? args[2]?.$value as String? : null;
-  final useSecondary =
-      args.length > 3 ? (args[3]?.$value as bool? ?? false) : false;
+  final useSecondary = args.length > 3
+      ? (args[3]?.$value as bool? ?? false)
+      : false;
   return $Widget.wrap(
     widgets.pvzAddButton(
       onPressed: () => onPressed.call(runtime, null, []),
@@ -697,16 +817,13 @@ $Value? bridgePvzAddButton(
   );
 }
 
-$Value? bridgeAddItemCard(
-  Runtime runtime,
-  $Value? target,
-  List<$Value?> args,
-) {
+$Value? bridgeAddItemCard(Runtime runtime, $Value? target, List<$Value?> args) {
   final onPressed = args[0]! as EvalCallable;
   final width =
       (args.length > 1 ? args[1]?.$value as num? : null)?.toDouble() ?? 100;
-  final minHeight =
-      args.length > 2 ? (args[2]?.$value as num?)?.toDouble() : null;
+  final minHeight = args.length > 2
+      ? (args[2]?.$value as num?)?.toDouble()
+      : null;
   return $Widget.wrap(
     widgets.addItemCard(
       onPressed: () => onPressed.call(runtime, null, []),

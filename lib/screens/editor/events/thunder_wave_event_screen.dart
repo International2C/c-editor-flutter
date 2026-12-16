@@ -1,3 +1,4 @@
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/pvz_models.dart';
@@ -196,22 +197,23 @@ class _ThunderWaveEventScreenState extends State<ThunderWaveEventScreen> {
                       ),
                       const SizedBox(height: 8),
                       TextFormField(
+                        autovalidateMode: AutovalidateMode.always,
+                        validator: (text) =>
+                            validateEditorNumber(context, text, min: 0, max: 1),
+
                         key: const ValueKey('killRate'),
                         initialValue: _data.killRate.toString(),
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           hintText: '0.0 - 1.0',
-                          border: const OutlineInputBorder(),
+                          border: OutlineInputBorder(),
                           isDense: true,
-                          helperText:
-                              l10n?.thunderWaveKillRateHint ??
-                              'Probability of killing plants on lightning strike (0.0–1.0)',
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                         onChanged: (v) {
                           final rate = double.tryParse(v);
-                          if (rate != null && rate >= 0 && rate <= 1) {
+                          if (rate != null && rate.isFinite) {
                             _data = ThunderWaveActionPropsData(
                               thunders: _data.thunders,
                               killRate: rate,
@@ -219,6 +221,10 @@ class _ThunderWaveEventScreenState extends State<ThunderWaveEventScreen> {
                             _sync();
                           }
                         },
+                      ),
+                      EditorFieldHint(
+                        l10n?.thunderWaveKillRateHint ??
+                            'Probability of killing plants on lightning strike (0.0–1.0)',
                       ),
                     ],
                   ),

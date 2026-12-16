@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/data/models/zomboss_custom_action_preset.dart';
 import 'package:c_editor/data/models/zomboss_mech_catalog.dart';
 import 'package:c_editor/data/pvz_models/PvzObject.dart';
@@ -261,11 +262,21 @@ class _CustomZombossMechActionEditorScreenState
               widget.catalog.actions.firstOrNull?.objclass ??
               '');
     final raw = _obj?.objData;
-    _data = raw is Map<String, dynamic>
-        ? Map<String, dynamic>.from(raw)
-        : raw is Map
-        ? Map<String, dynamic>.from(raw)
-        : {};
+    _data = raw is Map ? _cloneMap(Map<String, dynamic>.from(raw)) : {};
+    // Older parachute actions stored a fixed count. Saving them from the
+    // editor should write the two fields that the spawn handler reads.
+    if (_objclass == 'ZombieDropZombiesOnBoardActionDefinition' &&
+        !_data.containsKey('MinSpawn') &&
+        !_data.containsKey('MaxSpawn')) {
+      final legacyCount = _data['Count'] ?? _data['count'];
+      final count = int.tryParse(legacyCount?.toString().trim() ?? '');
+      if (count != null && count >= 0) {
+        _data.remove('Count');
+        _data.remove('count');
+        _data['MinSpawn'] = count;
+        _data['MaxSpawn'] = count;
+      }
+    }
     _baseActionAlias =
         ZombossMechActionUtils.inferBaseCatalogAction(
           catalog: widget.catalog,
@@ -932,8 +943,8 @@ class _CustomZombossMechActionEditorScreenState
       },
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: zombossMechAccent(context),
-          foregroundColor: Colors.white,
+          backgroundColor: purpleHeaderColor(Theme.of(context).brightness),
+          foregroundColor: Theme.of(context).colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: _confirmExit,
@@ -947,7 +958,7 @@ class _CustomZombossMechActionEditorScreenState
             IconButton(
               onPressed: _saveAndExit,
               tooltip: l10n?.save ?? 'Save',
-              icon: const Icon(Icons.save, color: Colors.white),
+              icon: const Icon(Icons.save),
             ),
           ],
         ),

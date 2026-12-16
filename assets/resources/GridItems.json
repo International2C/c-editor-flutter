@@ -7,38 +7,7 @@
   { "typeName": "gravestoneSunOnDestruction", "category": "scene", "icon": "gravestoneSunOnDestruction.webp" },
   { "typeName": "gravestone_battlez_sun", "category": "scene", "icon": "gravestoneSunOnDestruction.webp" },
   { "typeName": "pvz1grid", "category": "scene", "icon": "pvz1grid.webp" },
-  {
-    "typeName": "gravestone_tutorial",
-    "gameTypeName": "gravestone_egypt_memo",
-    "gridItemTypeAlias": "gravestone_memo",
-    "exclusivePresetGroup": "gravestone_egypt_memo",
-    "category": "scene",
-    "icon": "gravestone_tutorial.webp",
-    "source": "custom",
-    "companionObjects": [
-      {
-        "objclass": "GridItemGravestonePropertySheet",
-        "aliases": ["GridItemGravestoneDefaultMemo"],
-        "objdata": {
-          "Hitpoints": 700,
-          "HitRectOffsetX": 15,
-          "HitRectOffsetWidth": -30,
-          "GridItemLevelStats": [
-            { "HitPointsLevel": 1 },
-            { "HitPointsLevel": 2 },
-            { "HitPointsLevel": 3 },
-            { "HitPointsLevel": 4 },
-            { "HitPointsLevel": 5 }
-          ],
-          "ArtCenter": { "x": 98, "y": 127 },
-          "PopAnim": "POPANIM_GRAVESTONES_TUTORIAL_GRAVESTONE",
-          "DamageStateCount": 5,
-          "BreakEffect": "POPANIM_EFFECTS_TOMBSTONE_TUTORIAL_DAMAGE",
-          "BreakEffectSound": "Play_Zomb_Egypt_Grave_Crumble"
-        }
-      }
-    ]
-  },
+  { "typeName": "gravestone_tutorial", "category": "scene", "icon": "gravestone_tutorial.webp" },
   {
     "typeName": "armrack",
     "category": "scene",
@@ -90,6 +59,7 @@
   { "typeName": "score_3x_tile", "category": "scene", "icon": "score_3x_file.webp" },
   { "typeName": "score_5x_tile", "category": "scene", "icon": "score_5x_tile.webp" },
   { "typeName": "puddle", "category": "scene", "icon": "puddle.webp" },
+  { "typeName": "planted_platform", "category": "scene", "icon": "planted_platform.webp" },
   { "typeName": "zombiepotion_speed", "category": "trap", "icon": "zombiepotion_speed.webp" },
   { "typeName": "zombiepotion_toughness", "category": "trap", "icon": "zombiepotion_toughness.webp" },
   { "typeName": "zombiepotion_invisible", "category": "trap", "icon": "zombiepotion_invisible.webp" },

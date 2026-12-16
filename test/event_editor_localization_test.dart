@@ -266,6 +266,13 @@ void main() {
     const replacement = 'eighties_bass';
     final dialog = find.byType(AlertDialog);
     await chooseZombie(replacement);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.text(l10n.airdropZombieReplaceTitle),
+      ),
+      findsOneWidget,
+    );
     expect(find.text(l10n.airdropZombieReplaceWarning), findsOneWidget);
     expect(dropdown().value, zombieId);
     expect((event.objData as Map)['SpiderZombieName'], zombieId);

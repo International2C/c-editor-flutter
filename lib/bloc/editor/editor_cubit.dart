@@ -9,6 +9,7 @@ import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/repository/level_repository.dart';
 import 'package:c_editor/data/repository/plant_repository.dart';
 import 'package:c_editor/data/repository/reference_repository.dart';
+import 'package:c_editor/data/repository/gladiator_row_config_repository.dart';
 import 'package:c_editor/data/repository/resilience_config_repository.dart';
 import 'package:c_editor/data/repository/zombie_title_catalog_repository.dart';
 import 'package:c_editor/data/repository/zombie_properties_repository.dart';
@@ -50,6 +51,7 @@ class EditorCubit extends Cubit<EditorState> {
     emit(state.copyWith(isLoading: true));
     if (!AppBootstrap.isComplete) {
       await ReferenceRepository.init();
+      await GladiatorRowConfigRepository.init();
       await ZombiePropertiesRepository.init();
       await ResilienceConfigRepository.init();
       await ZombieTitleCatalogRepository.init();

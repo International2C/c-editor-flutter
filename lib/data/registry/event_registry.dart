@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/halloween_content.dart';
+import 'package:c_editor/data/firework_event_data.dart';
+import 'package:c_editor/data/snow_surge_event_data.dart';
 import '../pvz_models.dart';
 
 enum EventCategory { zombieSpawn, gridItemSpawn, environmental, other }
@@ -33,6 +35,25 @@ class EventMetadata {
 }
 
 class EventRegistry {
+  static EventMetadata _magicMirrorMetadata(String objClass) => EventMetadata(
+    titleKey: 'eventTitle_MagicMirrorWaveActionProps',
+    descriptionKey: 'eventDesc_MagicMirrorWaveActionProps',
+    icon: Icons.tablet,
+    color: const Color(0xFFBE5DBA),
+    darkColor: const Color(0xFFBD99BB),
+    category: EventCategory.gridItemSpawn,
+    defaultAlias: 'MagicMirrorEvent',
+    defaultObjClass: objClass,
+    initialDataFactory: () =>
+        MagicMirrorWaveActionData(arrays: [MagicMirrorArrayData()]),
+  );
+
+  // Imported styled mirrors share one selection entry with ordinary mirrors,
+  // while retaining their actual class in metadata and editor navigation.
+  static final _styledMagicMirror = _magicMirrorMetadata(
+    'WaveActionMagicMirrorTeleportationArrayProps2',
+  );
+
   static final Map<String, EventMetadata> _registry = {
     'SpawnZombiesJitteredWaveActionProps': EventMetadata(
       titleKey: 'eventTitle_SpawnZombiesJitteredWaveActionProps',
@@ -462,16 +483,8 @@ class EventRegistry {
       defaultObjClass: 'FairyTaleWindWaveActionProps',
       initialDataFactory: () => FairyTaleWindWaveActionData(),
     ),
-    'WaveActionMagicMirrorTeleportationArrayProps': EventMetadata(
-      titleKey: 'eventTitle_MagicMirrorWaveActionProps',
-      descriptionKey: 'eventDesc_MagicMirrorWaveActionProps',
-      icon: Icons.tablet,
-      color: const Color(0xFFBE5DBA),
-      darkColor: const Color(0xFFBD99BB),
-      category: EventCategory.gridItemSpawn,
-      defaultAlias: 'MagicMirrorEvent',
-      defaultObjClass: 'WaveActionMagicMirrorTeleportationArrayProps',
-      initialDataFactory: () => MagicMirrorWaveActionData(),
+    'WaveActionMagicMirrorTeleportationArrayProps': _magicMirrorMetadata(
+      'WaveActionMagicMirrorTeleportationArrayProps',
     ),
     'SpawnEagleFlagsWaveActionProps': EventMetadata(
       titleKey: 'eventTitle_SpawnEagleFlagsWaveActionProps',
@@ -534,6 +547,40 @@ class EventRegistry {
         } catch (_) {
           return '';
         }
+      },
+    ),
+    'NewYearFireCrackerWaveActionProps': EventMetadata(
+      titleKey: 'eventTitle_NewYearFireCrackerWaveActionProps',
+      descriptionKey: 'eventDesc_NewYearFireCrackerWaveActionProps',
+      icon: Icons.celebration,
+      color: const Color(0xFFE53935),
+      darkColor: const Color(0xFFEF9A9A),
+      category: EventCategory.gridItemSpawn,
+      defaultAlias: 'FirecrackerEvent',
+      defaultObjClass: 'NewYearFireCrackerWaveActionProps',
+      initialDataFactory: () =>
+          FireworkEventData(kind: FireworkEventKind.springFirecrackers),
+      summaryProvider: (obj) {
+        final data = obj.objData;
+        final items = data is Map ? data['FireCrackers'] : null;
+        return items is List ? '${items.length}' : '';
+      },
+    ),
+    'SummerFireworksWaveActionProps': EventMetadata(
+      titleKey: 'eventTitle_SummerFireworksWaveActionProps',
+      descriptionKey: 'eventDesc_SummerFireworksWaveActionProps',
+      icon: Icons.celebration,
+      color: const Color(0xFF8E24AA),
+      darkColor: const Color(0xFFCE93D8),
+      category: EventCategory.gridItemSpawn,
+      defaultAlias: 'SummerFireworksEvent',
+      defaultObjClass: 'SummerFireworksWaveActionProps',
+      initialDataFactory: () =>
+          FireworkEventData(kind: FireworkEventKind.summertimeFireworks),
+      summaryProvider: (obj) {
+        final data = obj.objData;
+        final items = data is Map ? data['SummerFireworksGroup'] : null;
+        return items is List ? '${items.length}' : '';
       },
     ),
     'WaveActionZombieTentProps': EventMetadata(
@@ -655,11 +702,28 @@ class EventRegistry {
         }
       },
     ),
+    SnowSurgeEventData.objClass: EventMetadata(
+      titleKey: 'eventTitle_SnowSurge',
+      descriptionKey: 'eventDesc_SnowSurge',
+      icon: Icons.tsunami,
+      color: const Color(0xFF0277BD),
+      darkColor: const Color(0xFF81D4FA),
+      category: EventCategory.environmental,
+      defaultAlias: 'SnowSurgeEvent',
+      defaultObjClass: SnowSurgeEventData.objClass,
+      initialDataFactory: () => SnowSurgeEventData(),
+    ),
   };
 
   static List<EventMetadata> getAll() => _registry.values.toList();
   static EventMetadata? getByObjClass(String? objClass) {
     if (objClass == null) return null;
+    if (objClass == 'WaveActionMagicMirrorTeleportationArrayProps2') {
+      return _styledMagicMirror;
+    }
+    if (objClass == 'MagicMirrorWaveActionProps') {
+      return _registry['WaveActionMagicMirrorTeleportationArrayProps'];
+    }
     return _registry[objClass];
   }
 }

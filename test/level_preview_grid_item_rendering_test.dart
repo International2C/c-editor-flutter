@@ -130,7 +130,11 @@ void main() {
               PvzObject(
                 aliases: const ['SpeedUpTile'],
                 objClass: 'SpeedUpTileModuleProperties',
-                objData: const {'Roads': []},
+                objData: const {
+                  'Roads': [
+                    {'GridX': 0, 'GridY': 0, 'Img': SpeedUpTileCatalog.right},
+                  ],
+                },
               ),
           ],
         );
@@ -297,9 +301,9 @@ void main() {
     final level = PvzLevelFile(
       objects: [
         PvzObject(
-          aliases: const ['InitialGridItems'],
-          objClass: 'InitialGridItemProperties',
-          objData: const {'InitialGridItemPlacements': []},
+          aliases: const ['InitialTide'],
+          objClass: 'TideProperties',
+          objData: const {'StartingWaveLocation': 1},
         ),
         PvzObject(
           aliases: ['LunarMineVeins'],

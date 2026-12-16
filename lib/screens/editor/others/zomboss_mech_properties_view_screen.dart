@@ -6,8 +6,10 @@ import 'package:c_editor/data/zomboss_mech_action_utils.dart';
 import 'package:c_editor/data/zomboss_mech_l10n.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
+import 'package:c_editor/theme/app_theme.dart';
 import 'package:c_editor/screens/editor/others/zomboss_mech_action_detail_screen.dart';
 import 'package:c_editor/widgets/zomboss_mech_editor_widgets.dart';
+import 'package:c_editor/widgets/editor_components.dart';
 
 class ZombossMechPropertiesViewScreen extends StatelessWidget {
   const ZombossMechPropertiesViewScreen({
@@ -52,8 +54,8 @@ class ZombossMechPropertiesViewScreen extends StatelessWidget {
       },
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: accent,
-          foregroundColor: Colors.white,
+          backgroundColor: purpleHeaderColor(theme.brightness),
+          foregroundColor: theme.colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: onBack,
@@ -290,8 +292,11 @@ class ZombossMechReadOnlyBoolRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(label),
-      trailing: Switch.adaptive(value: value, onChanged: null),
+      title: EditorResponsiveActionRow(
+        scaleBreakpointWithText: true,
+        content: Text(label),
+        action: Switch.adaptive(value: value, onChanged: null),
+      ),
     );
   }
 }

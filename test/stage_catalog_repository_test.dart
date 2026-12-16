@@ -228,9 +228,9 @@ void main() {
   group('Roman and Space Miner stage integration', () {
     const stages = {
       'UnchartedRomaStage': (
-        after: 'JourneyToTheWestStage',
+        after: 'UnchartedMausoleum2Stage',
         type: StageType.extra,
-        icon: 'Stage_TeamBoss.webp',
+        icon: 'Stage_Roman.webp',
       ),
       'TeamBossStage': (
         after: 'CardGameStage',
@@ -302,19 +302,26 @@ void main() {
         expect(custom.objClass, official['objclass']);
         expect(custom.objData, official['objdata']);
         final data = custom.objData as Map<String, dynamic>;
+        // Both Roman stage variants share the same named lawn appearance.
+        final appearanceAlias = alias == 'TeamBossStage'
+            ? 'UnchartedRomaStage'
+            : alias;
+        final appearanceIcon = alias == 'TeamBossStage'
+            ? 'Stage_Roman.webp'
+            : expected.icon;
         expect(
           CustomStageLevelUtils.displayStageBaseNameKey(
             objclass: custom.objClass,
             objdata: data,
           ),
-          'stage_$alias',
+          'stage_$appearanceAlias',
         );
         expect(
           CustomStageLevelUtils.displayLawnAppearanceIconFileName(
             objclass: custom.objClass,
             objdata: data,
           ),
-          expected.icon,
+          appearanceIcon,
         );
         expect(
           StageCatalogRepository.templateObjdataForStageObject(
@@ -333,7 +340,7 @@ void main() {
           resourceGroupNames: List<String>.from(data['ResourceGroupNames']),
           groupsToUnloadForAds: List<String>.from(data['GroupsToUnloadForAds']),
         );
-        expect(background?.image, expected.icon);
+        expect(background?.image, appearanceIcon);
 
         // Editing a custom copy must not change the built-in template.
         final editable = level.objects.single.objData as Map<String, dynamic>;
@@ -356,6 +363,28 @@ void main() {
       expect(resolver.resolveStem('TeamBossStage'), 'Roman');
       // Previously saved levels can still resolve their old preview banner.
       expect(resolver.resolveStem('RomanEmpireCustom'), 'Roman');
+      expect(
+        resolver.roundIconAssetForStem('Roman'),
+        'assets/images/round_icons/Stage_Roman.webp',
+      );
+      final banners = resolver.orderedStemsForStageAliases(
+        StageRepository.allItems.map((stage) => stage.alias),
+      );
+      expect(banners.indexOf('Roman'), banners.indexOf('Mausoleum2') + 1);
+
+      final backgrounds =
+          StageCatalogRepository.backgroundOptionsForDelayLoads([
+            'DelayLoad_Background_Uncharted_Mausoleum',
+            'DelayLoad_Background_Team_Boss',
+          ]);
+      final roman = backgrounds.indexWhere(
+        (option) => option.nameKey == 'stage_UnchartedRomaStage',
+      );
+      final mausoleum = backgrounds.indexWhere(
+        (option) => option.nameKey == 'stage_UnchartedMausoleum2Stage',
+      );
+      expect(roman, mausoleum + 1);
+      expect(backgrounds[roman].image, 'Stage_Roman.webp');
     });
   });
 
@@ -365,13 +394,10 @@ void main() {
       await StageCatalogRepository.init();
       await CustomStagePresetRepository.init();
 
+      expect(CustomStagePresetRepository.resourceGroups, isNotEmpty);
       expect(
         StageCatalogRepository.knownResourceGroups,
         containsAll(CustomStagePresetRepository.resourceGroups),
-      );
-      expect(
-        StageCatalogRepository.knownResourceGroups,
-        contains('Modern_Gravestone'),
       );
     },
   );

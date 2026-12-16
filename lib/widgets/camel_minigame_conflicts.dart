@@ -42,7 +42,7 @@ class CamelMinigameConflicts extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Icon(editorErrorIcon, color: colors.onErrorContainer),
                         const SizedBox(width: 12),

@@ -1,13 +1,15 @@
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:c_editor/data/level_parser.dart';
 import 'package:c_editor/data/module_instance_utils.dart';
 import 'package:c_editor/data/pvz_models.dart';
+import 'package:c_editor/data/registry/issue_registry.dart';
 import 'package:c_editor/data/repository/zomboss_battle_repository.dart';
 import 'package:c_editor/l10n/app_localizations.dart';
 import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/screens/editor/others/zomboss_battle_base_selection_screen.dart';
 import 'package:c_editor/widgets/editor_components.dart';
+import 'package:c_editor/widgets/level_issue_banner.dart';
 import 'package:c_editor/widgets/reserved_column_preview_grid.dart';
 import 'package:c_editor/widgets/separated_option_picker_field.dart';
 import 'package:c_editor/widgets/zomboss_mech_editor_widgets.dart';
@@ -263,6 +265,17 @@ class _ZombossBattleTabState extends State<ZombossBattleTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        for (final issue
+            in LevelIssueRegistry.forLevel(context, widget.levelFile).where(
+              (issue) =>
+                  issue.id == 'qigongMissingArmrack' ||
+                  issue.id == 'cannonNonMechBossWarning' ||
+                  issue.id == 'oakTrainNonMechBossWarning',
+            ))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: LevelIssueBanner(key: ValueKey(issue.id), issue: issue),
+          ),
         Text(
           l10n?.zombossBattleSelection ?? 'Zomboss selection',
           style: theme.textTheme.titleMedium?.copyWith(
@@ -323,15 +336,23 @@ class _ZombossBattleTabState extends State<ZombossBattleTab> {
 
               isFocused: _startingSunFocus.hasFocus,
             ),
-            builder: (context, decoration) => TextField(
+            builder: (context, decoration) => TextFormField(
+              autovalidateMode: AutovalidateMode.always,
+              validator: (text) => validateEditorNumber(
+                context,
+                text,
+                integer: true,
+                min: 0,
+                max: 9990,
+              ),
+
               controller: _startingSunController,
               focusNode: _startingSunFocus,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: decoration,
               onChanged: (text) {
                 final value = int.tryParse(text.trim());
-                if (value != null && value >= 0 && value <= 9990) {
+                if (value != null && value.isFinite) {
                   _data.startingSun = value;
                   _saveData();
                 }
@@ -399,19 +420,16 @@ class _ZombossBattleTabState extends State<ZombossBattleTab> {
         const SizedBox(height: 12),
         Tooltip(
           message: l10n?.zombossBattleSkipPlantingHint ?? '',
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n?.zombossBattleSkipPlantingLabel ?? 'Skip planting phase',
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ),
-              Switch(
-                value: _data.skipPlanting,
-                onChanged: (v) => _sync(extra: () => _data.skipPlanting = v),
-              ),
-            ],
+          child: EditorResponsiveActionRow(
+            scaleBreakpointWithText: true,
+            content: Text(
+              l10n?.zombossBattleSkipPlantingLabel ?? 'Skip planting phase',
+              style: theme.textTheme.bodyLarge,
+            ),
+            action: Switch(
+              value: _data.skipPlanting,
+              onChanged: (v) => _sync(extra: () => _data.skipPlanting = v),
+            ),
           ),
         ),
       ],

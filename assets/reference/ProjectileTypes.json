@@ -1284,8 +1284,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 0.8,
-          "Max": 0.8
+          "Min": 0.4,
+          "Max": 0.5
         },
         "AttachedPAM": "POPANIM_EFFECTS_ORCHIDMAGE_BULLET",
         "AttachedPAMOffset": {
@@ -1303,10 +1303,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_ORCHIDMAGE_HIT",
         "ImpactPAMAnimationToPlay": "attack_hit",
-        "InitialScale": {
-          "Min": 0.4,
-          "Max": 0.5
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1351,8 +1347,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 0.8,
-          "Max": 0.7
+          "Min": 0.4,
+          "Max": 0.5
         },
         "AttachedPAM": "POPANIM_EFFECTS_ORCHIDMAGE_BULLET",
         "AttachedPAMOffset": {
@@ -1370,10 +1366,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_ORCHIDMAGE_HIT",
         "ImpactPAMAnimationToPlay": "attack5_hit_on",
-        "InitialScale": {
-          "Min": 0.4,
-          "Max": 0.5
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1424,8 +1416,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 0.7,
-          "Max": 0.6
+          "Min": 0.4,
+          "Max": 0.5
         },
         "AttachedPAM": "POPANIM_EFFECTS_ORCHIDMAGE_BULLET",
         "AttachedPAMOffset": {
@@ -1443,10 +1435,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_ORCHIDMAGE_HIT",
         "ImpactPAMAnimationToPlay": "passive_hit",
-        "InitialScale": {
-          "Min": 0.4,
-          "Max": 0.5
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1492,8 +1480,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 0.8,
-          "Max": 0.7
+          "Min": 0.4,
+          "Max": 0.5
         },
         "AttachedPAM": "POPANIM_EFFECTS_ORCHIDMAGE_BULLET",
         "AttachedPAMOffset": {
@@ -1511,10 +1499,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_ORCHIDMAGE_HIT",
         "ImpactPAMAnimationToPlay": "plantfood2_hit",
-        "InitialScale": {
-          "Min": 0.4,
-          "Max": 0.5
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1560,8 +1544,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 0.8,
-          "Max": 0.7
+          "Min": 0.4,
+          "Max": 0.5
         },
         "AttachedPAM": "POPANIM_EFFECTS_ORCHIDMAGE_BULLET",
         "AttachedPAMOffset": {
@@ -1579,10 +1563,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_ORCHIDMAGE_HIT",
         "ImpactPAMAnimationToPlay": "plantfood_hit",
-        "InitialScale": {
-          "Min": 0.4,
-          "Max": 0.5
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1643,8 +1623,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 1.2,
-          "Max": 1.2
+          "Min": 0.9,
+          "Max": 1
         },
         "AttachedPAM": "POPANIM_EFFECTS_ZOMBIE_MONEYTREE_MONEY",
         "AttachedPAMOffset": {
@@ -1662,10 +1642,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_ZOMBIE_MONEYTREE_MONEY",
         "ImpactPAMAnimationToPlay": "money_hit",
-        "InitialScale": {
-          "Min": 0.9,
-          "Max": 1
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1720,8 +1696,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 1.2,
-          "Max": 1.2
+          "Min": 0.9,
+          "Max": 1
         },
         "AttachedPAM": "POPANIM_ZOMBIE_ZOMBIE_YEARMONSTER",
         "AttachedPAMOffset": {
@@ -1739,10 +1715,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_ZOMBIE_ZOMBIE_YEARMONSTER",
         "ImpactPAMAnimationToPlay": "land",
-        "InitialScale": {
-          "Min": 0.9,
-          "Max": 1
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1787,8 +1759,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 0.8,
-          "Max": 0.8
+          "Min": 0.4,
+          "Max": 0.5
         },
         "AttachedPAM": "POPANIM_EFFECTS_RIFLEBAMBOO_PROJECTILE",
         "AttachedPAMOffset": {
@@ -1806,10 +1778,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_IMPATIENS_SPLAT_PROJECTILE",
         "ImpactPAMAnimationToPlay": "animation_02",
-        "InitialScale": {
-          "Min": 0.4,
-          "Max": 0.5
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1854,8 +1822,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 0.8,
-          "Max": 0.7
+          "Min": 0.4,
+          "Max": 0.5
         },
         "AttachedPAM": "POPANIM_EFFECTS_RIFLEBAMBOO_PROJECTILE2",
         "AttachedPAMOffset": {
@@ -1873,10 +1841,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_IMPATIENS_SPLAT_PROJECTILE",
         "ImpactPAMAnimationToPlay": "animation_02",
-        "InitialScale": {
-          "Min": 0.4,
-          "Max": 0.5
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -1921,8 +1885,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 0.7,
-          "Max": 0.6
+          "Min": 0.4,
+          "Max": 0.5
         },
         "AttachedPAM": "POPANIM_EFFECTS_RIFLEBAMBOO_PROJECTILE3",
         "AttachedPAMOffset": {
@@ -1940,10 +1904,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_IMPATIENS_SPLAT_PROJECTILE",
         "ImpactPAMAnimationToPlay": "animation_02",
-        "InitialScale": {
-          "Min": 0.4,
-          "Max": 0.5
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -7829,7 +7789,6 @@
         },
         "DiesOnImpact": true,
         "ImpactSoundEvent": "Play_Plant_CauliPower_Transform",
-        "ImpactSoundThrottleTimer": 0.075,
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "",
         "ImpactPAMAnimationToPlay": "",
@@ -35276,7 +35235,6 @@
           "y": -87.5
         },
         "#comment": "Then mWidth, mHeight = the width and height of the rect scaled by half",
-        "AttachedPAMAnimationToPlay": "hq",
         "ImpactSoundEvent": "Play_Plant_Cactus_Impact",
         "ImpactPAM": "POPANIM_EFFECTS_GLUTTONYDRAGON_EFFECT",
         "ImpactPAMAnimationToPlay": "zhuosao",
@@ -40909,7 +40867,6 @@
         },
         "DiesOnImpact": true,
         "ImpactSoundEvent": "Play_Plant_CauliPower_Transform",
-        "ImpactSoundThrottleTimer": 0.075,
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_EFFECTS_VANILLA_SKILLPROJECTILE_HIT",
         "ImpactPAMAnimationToPlay": "animation",
@@ -48659,7 +48616,7 @@
         "AttachedPAMAnimationToPlay": "animation",
         "CollisionRect": {
           "mX": -30,
-          "mY": -30,
+          "mY": -15,
           "mWidth": 30,
           "mHeight": 30
         }
@@ -48784,7 +48741,7 @@
         "AttachedPAMAnimationToPlay": "animation",
         "CollisionRect": {
           "mX": -40,
-          "mY": -40,
+          "mY": -20,
           "mWidth": 40,
           "mHeight": 40
         }
@@ -48848,7 +48805,7 @@
         "AttachedPAMAnimationToPlay": "animation",
         "CollisionRect": {
           "mX": -40,
-          "mY": -40,
+          "mY": -20,
           "mWidth": 40,
           "mHeight": 40
         }
@@ -48925,7 +48882,7 @@
         "AttachedPAMAnimationToPlay": "animation",
         "CollisionRect": {
           "mX": -30,
-          "mY": -30,
+          "mY": -15,
           "mWidth": 30,
           "mHeight": 30
         }
@@ -48994,7 +48951,7 @@
         "AttachedPAMAnimationToPlay": "animation",
         "CollisionRect": {
           "mX": -30,
-          "mY": -30,
+          "mY": -15,
           "mWidth": 30,
           "mHeight": 30
         }
@@ -49374,7 +49331,7 @@
       "objdata": {
         "ClassName": "ZombieParticleProjectile",
         "DamageFlags": [
-          "shooter"
+          "none"
         ],
         "BaseDamage": 400,
         "CollisionFlags": [
@@ -49382,9 +49339,6 @@
           "ground_zombies",
           "off_ground_zombies",
           "ground"
-        ],
-        "DamageFlags": [
-          "none"
         ],
         "InitialVelocity": [
           {
@@ -49517,7 +49471,7 @@
       "objdata": {
         "ClassName": "GridItemLadderProjectile",
         "DamageFlags": [
-          "shooter"
+          "none"
         ],
         "BaseDamage": 400,
         "CollisionFlags": [
@@ -49525,9 +49479,6 @@
           "ground_zombies",
           "off_ground_zombies",
           "ground"
-        ],
-        "DamageFlags": [
-          "none"
         ],
         "InitialVelocity": [
           {
@@ -49572,7 +49523,7 @@
       "objdata": {
         "ClassName": "GridItemScreenDoorProjectile",
         "DamageFlags": [
-          "shooter"
+          "none"
         ],
         "BaseDamage": 400,
         "CollisionFlags": [
@@ -49580,9 +49531,6 @@
           "ground_zombies",
           "off_ground_zombies",
           "ground"
-        ],
-        "DamageFlags": [
-          "none"
         ],
         "InitialVelocity": [
           {
@@ -49752,7 +49700,7 @@
         "PeavineSlingPeaFireDefault"
       ],
       "objdata": {
-        "BaseDamage": 20,
+        "BaseDamage": 40,
         "RotateToMatchVelocity": true,
         "CollisionFlags": [
           "griditems",
@@ -49818,7 +49766,7 @@
         "PeavineSlingPeaBlueDefault"
       ],
       "objdata": {
-        "BaseDamage": 20,
+        "BaseDamage": 60,
         "RotateToMatchVelocity": true,
         "CollisionFlags": [
           "griditems",
@@ -49884,7 +49832,7 @@
         "AvatarPeavineSlingPeaBlueDefault"
       ],
       "objdata": {
-        "BaseDamage": 20,
+        "BaseDamage": 80,
         "RotateToMatchVelocity": true,
         "CollisionFlags": [
           "griditems",
@@ -51643,7 +51591,7 @@
           "x": -100,
           "y": -87.5
         },
-        "#comment": "Pick a location in the FLA, scale by -1/2",
+        "#comment": "Then mWidth, mHeight = the width and height of the rect scaled by half",
         "AttachedPAMAnimationToPlay": "animation",
         "ImpactPAM": "POPANIM_EFFECTS_DARTICHOKE_PROJECTILE_HIT",
         "ImpactPAMAnimationToPlay": "animation",
@@ -51654,9 +51602,6 @@
           "mWidth": 40,
           "mHeight": 40
         },
-        "#comment": "To pick values for CollisionRect start by identifying a collision rect in the FLA file.",
-        "#comment": "Then mX, mY = the vector to the top left of the rect from your pivot point (= AttachedPAMOffset * -2) scaled by 1/2",
-        "#comment": "Then mWidth, mHeight = the width and height of the rect scaled by half",
         "ImpactOffset": [
           {
             "Min": 0,
@@ -51715,7 +51660,7 @@
           "x": -100,
           "y": -87.5
         },
-        "#comment": "Pick a location in the FLA, scale by -1/2",
+        "#comment": "Then mWidth, mHeight = the width and height of the rect scaled by half",
         "AttachedPAMAnimationToPlay": "animation",
         "ImpactPAM": "POPANIM_EFFECTS_DARTICHOKE_CRITICAL_PROJECTILE_HIT",
         "ImpactPAMAnimationToPlay": "animation",
@@ -51726,9 +51671,6 @@
           "mWidth": 40,
           "mHeight": 40
         },
-        "#comment": "To pick values for CollisionRect start by identifying a collision rect in the FLA file.",
-        "#comment": "Then mX, mY = the vector to the top left of the rect from your pivot point (= AttachedPAMOffset * -2) scaled by 1/2",
-        "#comment": "Then mWidth, mHeight = the width and height of the rect scaled by half",
         "ImpactOffset": [
           {
             "Min": 0,
@@ -51789,7 +51731,7 @@
           "x": -100,
           "y": -87.5
         },
-        "#comment": "Pick a location in the FLA, scale by -1/2",
+        "#comment": "Then mWidth, mHeight = the width and height of the rect scaled by half",
         "AttachedPAMAnimationToPlay": "animation",
         "ImpactPAM": "POPANIM_EFFECTS_DARTICHOKE_LV5_BULLET_HIT",
         "ImpactPAMAnimationToPlay": "explose",
@@ -51800,9 +51742,6 @@
           "mWidth": 40,
           "mHeight": 40
         },
-        "#comment": "To pick values for CollisionRect start by identifying a collision rect in the FLA file.",
-        "#comment": "Then mX, mY = the vector to the top left of the rect from your pivot point (= AttachedPAMOffset * -2) scaled by 1/2",
-        "#comment": "Then mWidth, mHeight = the width and height of the rect scaled by half",
         "ImpactOffset": [
           {
             "Min": 0,
@@ -58473,8 +58412,8 @@
           }
         ],
         "InitialScale": {
-          "Min": 1.2,
-          "Max": 1.2
+          "Min": 0.9,
+          "Max": 1
         },
         "AttachedPAM": "POPANIM_ZOMBIE_ZOMBIE_ICEYEARMONSTER",
         "AttachedPAMOffset": {
@@ -58492,10 +58431,6 @@
         "ImpactSoundThrottleTimer": 0.075,
         "ImpactPAM": "POPANIM_ZOMBIE_ZOMBIE_ICEYEARMONSTER",
         "ImpactPAMAnimationToPlay": "",
-        "InitialScale": {
-          "Min": 0.9,
-          "Max": 1
-        },
         "ImpactOffset": [
           {
             "Min": 0,
@@ -63122,17 +63057,14 @@
         "ClassName": "HelpdeskLaptopProjectile",
         "BaseDamage": 1000,
         "DamageFlags": [
-          "shooter"
+          "lobbed",
+          "catapult",
+          "all_zombies"
         ],
         "CollisionFlags": [
           "ground",
           "ground_zombies",
           "off_ground_zombies"
-        ],
-        "DamageFlags": [
-          "lobbed",
-          "catapult",
-          "all_zombies"
         ],
         "InitialVelocity": [
           {
@@ -65545,15 +65477,14 @@
         "CollisionFlags": [
           "ground"
         ],
-        "DamageFlags": [],
+        "DamageFlags": [
+          "lobbed"
+        ],
         "DiesOnImpact": true,
         "HasShadow": false,
         "AttachedPAM": "POPANIM_EFFECTS_ZOMBIE_PLUSHIE_CART_SUN",
         "AttachedPAMAnimationToPlay": "fly",
         "RotateToMatchVelocity": false,
-        "DamageFlags": [
-          "lobbed"
-        ],
         "InitialVelocity": [
           {
             "Min": 0,
@@ -66069,10 +66000,6 @@
           "lobbed",
           "catapult"
         ],
-        "InitialScale": {
-          "Min": 1,
-          "Max": 1
-        },
         "InitialScale": {
           "Min": 1,
           "Max": 1

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/models/zomboss_mech_catalog.dart';
 import 'package:c_editor/data/models/zomboss_robot_spawn_entry.dart';
@@ -211,6 +212,35 @@ class ZombossMechActionFieldsEditor extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: Theme.of(context).textTheme.titleSmall),
+            if (objclass == 'ZombossDropSandbagActionDefinition' &&
+                field.name == 'ValidDroppingRegion' &&
+                fieldNamePrefix.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                child: Card(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            AppLocalizations.of(
+                              context,
+                            )!.zombossMechSandbagDroppingRegionHint,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ZombossMechActionFieldsEditor(
               mechId: mechId,
               fields: field.objectFields,
@@ -287,6 +317,7 @@ class ZombossMechActionFieldsEditor extends StatelessWidget {
       return Padding(
         padding: padding,
         child: _StringListField(
+          key: ValueKey(_fullFieldName(field)),
           label: label,
           values: values,
           editable: editable,
@@ -298,6 +329,10 @@ class ZombossMechActionFieldsEditor extends StatelessWidget {
       );
     }
 
+    final preserveSpawnCountString =
+        objclass == 'ZombieDropZombiesOnBoardActionDefinition' &&
+        (field.name == 'MinSpawn' || field.name == 'MaxSpawn') &&
+        data[field.name] is String;
     return Padding(
       padding: padding,
       child: _ScalarField(
@@ -306,7 +341,7 @@ class ZombossMechActionFieldsEditor extends StatelessWidget {
         value: data[field.name],
         editable: editable,
         onChanged: (v) {
-          data[field.name] = v;
+          data[field.name] = preserveSpawnCountString ? v.toString() : v;
           onChanged();
         },
       ),
@@ -504,8 +539,9 @@ class _ObjectListField extends StatelessWidget {
   }
 }
 
-class _StringListField extends StatelessWidget {
+class _StringListField extends StatefulWidget {
   const _StringListField({
+    super.key,
     required this.label,
     required this.values,
     required this.editable,
@@ -518,6 +554,40 @@ class _StringListField extends StatelessWidget {
   final ValueChanged<List<String>> onChanged;
 
   @override
+  State<_StringListField> createState() => _StringListFieldState();
+}
+
+class _StringListEntry {
+  _StringListEntry(this.value);
+  String value;
+}
+
+class _StringListFieldState extends State<_StringListField> {
+  late List<_StringListEntry> _entries;
+
+  @override
+  void initState() {
+    super.initState();
+    _entries = widget.values.map(_StringListEntry.new).toList();
+  }
+
+  @override
+  void didUpdateWidget(_StringListField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Local edits already match the model. Keep their field identities,
+    // selection and IME composition; replace rows only for external changes.
+    if (!listEquals(
+      widget.values,
+      _entries.map((entry) => entry.value).toList(),
+    )) {
+      _entries = widget.values.map(_StringListEntry.new).toList();
+    }
+  }
+
+  void _publish() =>
+      widget.onChanged(_entries.map((entry) => entry.value).toList());
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Column(
@@ -526,45 +596,49 @@ class _StringListField extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(label, style: Theme.of(context).textTheme.titleSmall),
+              child: Text(
+                widget.label,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             ),
-            if (editable)
+            if (widget.editable)
               IconButton(
                 tooltip: l10n?.add ?? 'Add',
-                onPressed: () => onChanged([...values, '']),
+                onPressed: () {
+                  setState(() => _entries.add(_StringListEntry('')));
+                  _publish();
+                },
                 icon: const Icon(Icons.add_circle_outline),
               ),
           ],
         ),
-        for (final indexed in values.indexed)
+        for (final indexed in _entries.indexed)
           Padding(
+            key: ObjectKey(indexed.$2),
             padding: const EdgeInsets.only(top: 8),
             child: TextFormField(
-              key: ValueKey('string-list-${indexed.$1}-${indexed.$2}'),
-              initialValue: indexed.$2,
-              readOnly: !editable,
+              initialValue: indexed.$2.value,
+              readOnly: !widget.editable,
               decoration:
                   editorInputDecoration(
                     context,
                     labelText: '${indexed.$1 + 1}',
                   ).copyWith(
-                    suffixIcon: editable
+                    suffixIcon: widget.editable
                         ? IconButton(
                             tooltip: l10n?.remove ?? 'Remove',
                             onPressed: () {
-                              final next = List<String>.from(values)
-                                ..removeAt(indexed.$1);
-                              onChanged(next);
+                              setState(() => _entries.removeAt(indexed.$1));
+                              _publish();
                             },
                             icon: const Icon(Icons.close),
                           )
                         : null,
                   ),
-              onChanged: editable
+              onChanged: widget.editable
                   ? (value) {
-                      final next = List<String>.from(values);
-                      next[indexed.$1] = value;
-                      onChanged(next);
+                      indexed.$2.value = value;
+                      _publish();
                     }
                   : null,
             ),
@@ -653,11 +727,13 @@ class _ScalarFieldState extends State<_ScalarField> {
     switch (field.type) {
       case 'bool':
         final checked = widget.value == true;
-        return SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(label),
-          value: checked,
-          onChanged: widget.editable ? (v) => widget.onChanged(v) : null,
+        return ResponsiveSwitchTile(
+          tile: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(label),
+            value: checked,
+            onChanged: widget.editable ? (v) => widget.onChanged(v) : null,
+          ),
         );
       case 'int':
         if (ZombossMechActionUtils.usesLabeledIntInput(field)) {

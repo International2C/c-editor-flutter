@@ -31,7 +31,7 @@ class WaveGeneratorWaveData extends PvzModel {
 
   factory WaveGeneratorWaveData.fromJson(Map<String, dynamic> json) {
     return WaveGeneratorWaveData(
-      disableRandomSpawns: json['DisableRandomSpawns'] as bool? ?? true,
+      disableRandomSpawns: json['DisableRandomSpawns'] as bool? ?? false,
       zombies:
           (json['Zombies'] as List<dynamic>?)
               ?.map(

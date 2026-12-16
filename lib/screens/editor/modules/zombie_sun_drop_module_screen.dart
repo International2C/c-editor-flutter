@@ -1,3 +1,4 @@
+import 'package:c_editor/widgets/editor_numeric_text_field.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:c_editor/data/pvz_models.dart';
@@ -8,10 +9,11 @@ import 'package:c_editor/l10n/resource_names.dart';
 import 'package:c_editor/widgets/asset_image.dart'
     show AssetImageWidget, imageAltCandidates;
 import 'package:c_editor/theme/app_theme.dart'
-    show pvzPurpleDark, pvzPurpleLight;
+    show pvzPurpleDark, pvzPurpleLight, purpleHeaderColor;
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/utils/target_zombie_check.dart';
 import 'package:c_editor/widgets/editor_object_alias.dart';
+import 'package:c_editor/widgets/selection_list_confirmation.dart';
 
 /// Zombie Sun Drop module: editable sun drop values for tiers 1–6.
 /// The serialized list retains ten values for game-format compatibility.
@@ -42,11 +44,18 @@ class _ZombieSunDropModuleScreenState extends State<ZombieSunDropModuleScreen> {
   late String _alias;
   late PvzObject _moduleObj;
   late RiftTimedSunModuleData _data;
+  final _scrollController = ScrollController(keepScrollOffset: false);
   @override
   void initState() {
     super.initState();
     _alias = aliasFromRtid(widget.rtid);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   void _loadData() {
@@ -157,14 +166,14 @@ class _ZombieSunDropModuleScreenState extends State<ZombieSunDropModuleScreen> {
           localizedName: resolveModuleTitleByObjClass(context, _objClass),
           isEvent: false,
           objClass: _objClass,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.surface,
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: widget.onBack,
         ),
-        backgroundColor: appBarColor,
-        foregroundColor: Colors.white,
+        backgroundColor: purpleHeaderColor(theme.brightness),
+        foregroundColor: theme.colorScheme.surface,
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),
@@ -191,69 +200,77 @@ class _ZombieSunDropModuleScreenState extends State<ZombieSunDropModuleScreen> {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: ModuleAliasInputField(
-              rtid: widget.rtid,
-              alias: _alias,
-              levelFile: widget.levelFile,
-              onAliasChanged: _handleAliasChanged,
-              onChanged: widget.onChanged,
-              accentColor: appBarColor,
+      body: SelectionListConfirmation(
+        controller: _scrollController,
+        itemCount: _data.sunDrops.length,
+        builder: (context, listPadding, lastItemKey) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: ModuleAliasInputField(
+                rtid: widget.rtid,
+                alias: _alias,
+                levelFile: widget.levelFile,
+                onAliasChanged: _handleAliasChanged,
+                onChanged: widget.onChanged,
+                accentColor: appBarColor,
+              ),
             ),
-          ),
-          Expanded(
-            child: _data.sunDrops.isEmpty
-                ? Center(
-                    child: Text(
-                      l10n?.zombieSunDropEmpty ?? 'No entries. Tap + to add.',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+            Expanded(
+              child: _data.sunDrops.isEmpty
+                  ? Center(
+                      child: Text(
+                        l10n?.zombieSunDropEmpty ?? 'No entries. Tap + to add.',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: listPadding,
+                      itemCount: _data.sunDrops.length,
+                      itemBuilder: (context, index) {
+                        final item = _data.sunDrops[index];
+                        return _ZombieSunDropItemCard(
+                          key: index == _data.sunDrops.length - 1
+                              ? lastItemKey
+                              : null,
+                          item: item,
+                          themeColor: appBarColor,
+                          onEdit: () => _openEditDialog(item),
+                          onDelete: () => _deleteItem(item),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+        confirmation: FloatingActionButton(
+          onPressed: () {
+            widget.onRequestZombieSelection((selectedIds) {
+              final l10n = AppLocalizations.of(context);
+              for (final id in selectedIds) {
+                if (isTargetZombieBlocked(id, widget.levelFile)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        l10n?.targetZombieRequiresOakTrain ??
+                            'Target zombies require the OakTrain module. Please add OakTrain to the level first.',
                       ),
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _data.sunDrops.length,
-                    itemBuilder: (context, index) {
-                      final item = _data.sunDrops[index];
-                      return _ZombieSunDropItemCard(
-                        item: item,
-                        themeColor: appBarColor,
-                        onEdit: () => _openEditDialog(item),
-                        onDelete: () => _deleteItem(item),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          widget.onRequestZombieSelection((selectedIds) {
-            final l10n = AppLocalizations.of(context);
-            for (final id in selectedIds) {
-              if (isTargetZombieBlocked(id, widget.levelFile)) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      l10n?.targetZombieRequiresOakTrain ??
-                          'Target zombies require the OakTrain module. Please add OakTrain to the level first.',
-                    ),
-                  ),
-                );
-                return;
+                  );
+                  return;
+                }
               }
-            }
-            _addZombies(selectedIds);
-          });
-        },
-        backgroundColor: appBarColor,
-        foregroundColor: Colors.white,
-        child: const Icon(Icons.add),
+              _addZombies(selectedIds);
+            });
+          },
+          backgroundColor: appBarColor,
+          foregroundColor: theme.colorScheme.surface,
+          child: const Icon(Icons.add),
+        ),
       ),
     );
   }
@@ -261,6 +278,7 @@ class _ZombieSunDropModuleScreenState extends State<ZombieSunDropModuleScreen> {
 
 class _ZombieSunDropItemCard extends StatelessWidget {
   const _ZombieSunDropItemCard({
+    super.key,
     required this.item,
     required this.themeColor,
     required this.onEdit,
@@ -443,14 +461,22 @@ class _SunValuesEditDialogState extends State<_SunValuesEditDialog> {
                             focusColor: widget.themeColor,
                             isFocused: _focusNodes[i].hasFocus,
                           ),
-                          builder: (context, decoration) => TextField(
+                          builder: (context, decoration) => TextFormField(
+                            autovalidateMode: AutovalidateMode.always,
+                            validator: (text) => validateEditorNumber(
+                              context,
+                              text,
+                              integer: true,
+                              min: 0,
+                            ),
+
                             focusNode: _focusNodes[i],
                             controller: _controllers[i],
                             decoration: decoration,
                             keyboardType: TextInputType.number,
                             onChanged: (v) {
                               final n = int.tryParse(v);
-                              if (n != null && n >= 0) {
+                              if (n != null && n.isFinite) {
                                 setState(() => _values[i] = n);
                               }
                             },
@@ -466,14 +492,22 @@ class _SunValuesEditDialogState extends State<_SunValuesEditDialog> {
                             focusColor: widget.themeColor,
                             isFocused: _focusNodes[j].hasFocus,
                           ),
-                          builder: (context, decoration) => TextField(
+                          builder: (context, decoration) => TextFormField(
+                            autovalidateMode: AutovalidateMode.always,
+                            validator: (text) => validateEditorNumber(
+                              context,
+                              text,
+                              integer: true,
+                              min: 0,
+                            ),
+
                             focusNode: _focusNodes[j],
                             controller: _controllers[j],
                             decoration: decoration,
                             keyboardType: TextInputType.number,
                             onChanged: (v) {
                               final n = int.tryParse(v);
-                              if (n != null && n >= 0) {
+                              if (n != null && n.isFinite) {
                                 setState(() => _values[j] = n);
                               }
                             },

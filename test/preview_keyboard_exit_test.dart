@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:c_editor/bloc/settings/settings_cubit.dart';
+import 'package:c_editor/services/app_update_work_state.dart';
 import 'package:c_editor/widgets/app_message.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'dart:ui' as ui;
@@ -146,6 +149,44 @@ Future<void> _deletePlants(WidgetTester tester) async {
 
 void main() {
   tearDown(AppMessage.hide);
+  testWidgets('update tracker follows preview edits, export and disposal', (
+    tester,
+  ) async {
+    final completed = Completer<PreviewExportResult>();
+    var exporting = false;
+    await _openGenerator(
+      tester,
+      exporter: (_, _) {
+        exporting = true;
+        return completed.future;
+      },
+    );
+    final tracker = AppUpdateWorkTracker.instance;
+    expect(tracker.current.hasUnsavedPreview, isTrue);
+    expect(tracker.current.isExportingPreview, isFalse);
+    await tester.tap(find.byTooltip('Export image'));
+    for (var attempt = 0; attempt < 100 && !exporting; attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(exporting, isTrue);
+    expect(tracker.current.isExportingPreview, isTrue);
+    completed.complete(
+      PreviewExportResult(path: 'update-tracker.png', bytes: Uint8List(0)),
+    );
+    await _finishExport(tester);
+    expect(tracker.current.isExportingPreview, isFalse);
+    expect(tracker.current.hasUnsavedPreview, isFalse);
+    await _deletePlants(tester);
+    expect(tracker.current.hasUnsavedPreview, isTrue);
+    await tester.pumpWidget(const SizedBox());
+    expect(tracker.current.hasUnsavedPreview, isFalse);
+    expect(tracker.current.isExportingPreview, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final fail in [false, true]) {
     testWidgets(
       'preview autosave ${fail ? "failure retains document and permits retry" : "succeeds before leaving"}',

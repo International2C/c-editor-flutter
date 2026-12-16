@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:c_editor/data/pvz_alias_utils.dart';
+import 'package:c_editor/data/module_removal_plan.dart';
 import 'package:c_editor/data/pvz_models.dart';
 import 'package:c_editor/data/registry/module_registry.dart';
 import 'package:c_editor/data/rtid_parser.dart';
@@ -63,20 +64,23 @@ abstract final class ModuleInstanceUtils {
     return duplicateRtid;
   }
 
-  /// Removes exactly the referenced module object and its one module-list
-  /// entry. Other instances with the same objclass remain untouched.
+  /// Removes one module-list entry and its unshared local object. When requested,
+  /// also removes its owned, unshared containers/configurations. The deletion
+  /// plan is recalculated here so a stale preview cannot delete newly shared data.
   static PvzObject? removeModule({
     required PvzLevelFile levelFile,
     required LevelDefinitionData levelDef,
     required String rtid,
+    bool removeRelated = false,
   }) {
-    levelDef.modules.remove(rtid);
-    final info = RtidParser.parse(rtid);
-    if (info?.source != 'CurrentLevel') return null;
-    final objectIndex = levelFile.objects.indexWhere(
-      (object) => object.aliases?.contains(info!.alias) == true,
+    final plan = ModuleRemovalPlan.forModule(
+      levelFile: levelFile,
+      levelDef: levelDef,
+      rtid: rtid,
+      includeRelated: removeRelated,
     );
-    if (objectIndex < 0) return null;
-    return levelFile.objects.removeAt(objectIndex);
+    levelDef.modules.remove(rtid);
+    levelFile.objects.removeWhere(plan.objectsToRemove.contains);
+    return plan.moduleObject;
   }
 }

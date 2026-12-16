@@ -78,28 +78,22 @@ void main() {
     );
   });
 
-  test('Early Autumn sits between Modern Graveyard and Lost Volcano', () {
-    final presets = CustomStagePresetRepository.presets;
-    final aliases = presets.map((preset) => preset.alias).toList();
-    final modern = presets.firstWhere(
-      (preset) => preset.alias == 'ModernGraveyardCustom',
-    );
-
-    expect(
-      aliases.indexOf('OneSidedAtlantisCustom'),
-      lessThan(aliases.indexOf('ModernGraveyardCustom')),
-    );
-    expect(
-      aliases.indexOf('ModernGraveyardCustom') + 1,
-      aliases.indexOf('AutumnEarlyStageCustom'),
-    );
-    expect(
-      aliases.indexOf('AutumnEarlyStageCustom') + 1,
-      aliases.indexOf('LostVolcanoCustom'),
-    );
-    expect(modern.objclass, 'ModernStageProperties');
-    expect(modern.objdata['ResourceGroupNames'], contains('Modern_Gravestone'));
-  });
+  test(
+    'Early Autumn follows Atlantis without the retired Modern Graveyard preset',
+    () {
+      final presets = CustomStagePresetRepository.presets;
+      final aliases = presets.map((preset) => preset.alias).toList();
+      expect(aliases, isNot(contains('ModernGraveyardCustom')));
+      expect(
+        aliases.indexOf('OneSidedAtlantisCustom') + 1,
+        aliases.indexOf('AutumnEarlyStageCustom'),
+      );
+      expect(
+        aliases.indexOf('AutumnEarlyStageCustom') + 1,
+        aliases.indexOf('LostVolcanoCustom'),
+      );
+    },
+  );
 
   test(
     'Early Autumn preset exports its source configuration and appearance',

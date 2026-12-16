@@ -82,6 +82,17 @@ CHALLENGES: dict[str, dict[str, tuple[str, str]]] = {
         "ru": ("Разморозить растения", "Разморозить X растений"),
         "zh": ("解冻植物", "解冻 X 株植物"),
     },
+    "StarChallengePlantFreezeProps": {
+        "en": (
+            "Plant Freeze Limit Challenge",
+            "Do not let more than a specified number of plants be frozen in ice blocks.",
+        ),
+        "ru": (
+            "Лимит замороженных растений",
+            "Не допускайте, чтобы число растений, замороженных в ледяных глыбах, превышало заданный предел",
+        ),
+        "zh": ("限制植物结冰挑战", "不要让超过一定数量的植物被冻成冰块"),
+    },
     "StarChallengeBlowZombieProps": {
         "en": ("Blow zombie", "Blow away X zombies"),
         "ru": ("Сдуть зомби", "Сдуть X зомби"),
@@ -339,6 +350,7 @@ CHALLENGE_PROPERTIES: dict[str, list[str]] = {
     "StarChallengePlantsLostProps": ["MaximumPlantsLost"],
     "StarChallengeSimultaneousPlantsProps": ["MaximumPlants"],
     "StarChallengeUnfreezePlantsProps": ["Count"],
+    "StarChallengePlantFreezeProps": ["Count"],
     "StarChallengeBlowZombieProps": ["Count"],
     "StarChallengeTargetScoreProps": ["TargetScore"],
     "ApplyZombieConditionsChallengeProps": [

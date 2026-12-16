@@ -13,6 +13,7 @@ import 'package:c_editor/widgets/asset_image.dart'
 import 'package:c_editor/widgets/custom_stage_editor_widgets.dart';
 import 'package:c_editor/widgets/editor_components.dart';
 import 'package:c_editor/widgets/selection_grid_layout.dart';
+import 'package:c_editor/widgets/responsive_segmented_button.dart';
 
 enum _StagePickerTab { builtin, custom }
 
@@ -316,25 +317,29 @@ class _StageSelectionScreenState extends State<StageSelectionScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: SegmentedButton<_StagePickerTab>(
-                    segments: [
-                      ButtonSegment(
-                        value: _StagePickerTab.builtin,
-                        label: Text(
-                          l10n?.stageSelectionTabBuiltin ?? 'Built-in',
+                  child: ResponsiveSegmentedButton<_StagePickerTab>(
+                    child: SegmentedButton<_StagePickerTab>(
+                      segments: [
+                        ButtonSegment(
+                          value: _StagePickerTab.builtin,
+                          label: Text(
+                            l10n?.stageSelectionTabBuiltin ?? 'Built-in',
+                          ),
+                          icon: const Icon(Icons.grass),
                         ),
-                        icon: const Icon(Icons.grass),
-                      ),
-                      ButtonSegment(
-                        value: _StagePickerTab.custom,
-                        label: Text(l10n?.stageSelectionTabCustom ?? 'Custom'),
-                        icon: const Icon(Icons.edit_note),
-                      ),
-                    ],
-                    selected: {_tab},
-                    onSelectionChanged: (values) {
-                      _setTab(values.first);
-                    },
+                        ButtonSegment(
+                          value: _StagePickerTab.custom,
+                          label: Text(
+                            l10n?.stageSelectionTabCustom ?? 'Custom',
+                          ),
+                          icon: const Icon(Icons.edit_note),
+                        ),
+                      ],
+                      selected: {_tab},
+                      onSelectionChanged: (values) {
+                        _setTab(values.first);
+                      },
+                    ),
                   ),
                 ),
                 if (_tab == _StagePickerTab.builtin) ...[

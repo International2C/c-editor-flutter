@@ -49,6 +49,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(
+            lookupAppLocalizations(
+              const Locale('zh'),
+            ).spawnGravestonesCrashProneItemsTitle,
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(find.text(_warning), findsOneWidget);
       expect(changeCount, 0);
       expect(
@@ -92,7 +103,7 @@ void main() {
       final warningText = tester.widget<Text>(
         find.descendant(of: warning, matching: find.text(_warning)),
       );
-      expect(warningText.style?.color, theme.colorScheme.error);
+      expect(warningText.style?.color, theme.colorScheme.onErrorContainer);
     });
   }
 }
